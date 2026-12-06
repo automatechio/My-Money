@@ -1,13 +1,14 @@
 # PROGRESS
 
 ## Current
-Next ticket: A5 — Database.
-Start with A5 in `Docs/05-build-plan.md`, the schema and migration rules in `Docs/03-data-model.md`, and the database sections of `Docs/02-architecture.md`. Implement and test the specified Drift schema, seed data, indexes and migrations.
-A5 in progress: schema v1, 20 indexes, seeds, UTC millisecond converter, foreign keys, WAL, generated Drift records, and three ledger checks are implemented. File reopen and Android SQLite window functions verified. Remaining: active-plan integrity check requires the D1 distribution engine, and an application-owned persistent database path when wiring the first consumer. Do not mark A5 complete until the plan check is resolved.
+Next ticket: A6 — App shell and navigation.
+Start with A6 in `Docs/05-build-plan.md`, navigation sections of `Docs/02-architecture.md`, `lib/main.dart` and the theme controller. The distribution engine has been implemented early to support A5; complete the combined engine checkpoint after D2. Supply an application-owned persistent database path when the first database consumer is wired.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
 ## Done
+- A5 Database — 2026-12-06 — SQLite schema, seeds, indexes, ledger and active-plan integrity checks; Android window functions and file reopen verified.
+- D1 Distribution engine implementation — 2026-12-06 — Exact integer allocation, direct income, typed failures and randomized conservation tests; combined engine checkpoint remains scheduled after D2.
 - A4 Core components and gallery — 2026-12-06 — Shared components, theme goldens and interaction tests; release arm64 build checked for absence of the gallery route and labels.
 - A3 Design tokens and themes — 2026-12-06 — Added three themes, offline fonts, theme controller, motion and contrast tests. 34 tests passed.
 - A2 Core types — 2026-12-06 — Exact signed piastres, basis points, formatting, typed results and failures, clock and UUID contracts. Full suite: 29 tests; both core money files have 100% line coverage.
@@ -18,6 +19,7 @@ Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 A
 (none yet)
 
 ## Decisions log
+- 2026-12-06 — Single-branch income is added to its target after distributing by-plan income, so it does not alter other branches. Active-plan checking verifies the combined income total and both computed and effective limits.
 - 2026-12-06 — Adjusted tertiary text colours for all three themes to pass 4.5:1 contrast on standard surfaces, as documented in the design system.
 - Doc fix #1: docs/03-data-model.md §13 — added midnight_gold to theme_mode enum and changed default to dark (schema version remains 1 pre-release).
 - Doc fix #2: docs/03-data-model.md §12.3 — added seed branch "Bills" (kind bills, mode fixed).

@@ -171,4 +171,45 @@ void main() {
       if (await dir.exists()) await dir.delete(recursive: true);
     }
   });
+  test(
+    'active plan integrity detects incorrect allocations and carry totals',
+    () async {
+      final branch =
+          (await db
+                  .customSelect("SELECT id FROM branches WHERE name='Food'")
+                  .getSingle())
+              .read<String>('id');
+      await db.transaction(() async {
+        await db.customStatement('PRAGMA defer_foreign_keys = ON');
+        await db.customStatement(
+          "INSERT INTO containers (id,name,icon,color,type,created_at,updated_at,cached_balance) VALUES ('c','Wallet','wallet','#ffffff','cash',0,0,100)",
+        );
+        await db.customStatement(
+          "INSERT INTO entries (id,container_id,kind,amount,title,occurred_at,created_at,updated_at) VALUES ('open','c','opening',0,'Opening',0,0,0)",
+        );
+        await db.customStatement(
+          "INSERT INTO monthly_plans (id,period_start,period_end,status,total_income,created_at,updated_at) VALUES ('p','2026-12-01','2026-12-31','active',100,0,0)",
+        );
+        await db.customStatement(
+          "INSERT INTO entries (id,container_id,kind,amount,title,occurred_at,created_at,updated_at,plan_income_id) VALUES ('e','c','income',100,'Income',0,0,0,'pi')",
+        );
+        await db.customStatement(
+          "INSERT INTO plan_incomes (id,plan_id,entry_id,amount,created_at) VALUES ('pi','p','e',100,0)",
+        );
+        await db.customStatement(
+          "INSERT INTO plan_branch_limits (id,plan_id,branch_id,limit_mode,limit_value,computed_limit,carried_in,effective_limit,created_at,updated_at) VALUES ('l','p',?,'percent',2500,25,10,35,0,0)",
+          [branch],
+        );
+      });
+      expect(await db.planLimitIssues(), 0);
+      await db.customStatement(
+        "UPDATE plan_branch_limits SET computed_limit = 26, effective_limit = 36 WHERE id='l'",
+      );
+      expect(await db.planLimitIssues(), 1);
+      await db.customStatement(
+        "UPDATE plan_branch_limits SET computed_limit = 25, effective_limit = 99 WHERE id='l'",
+      );
+      expect(await db.planLimitIssues(), 1);
+    },
+  );
 }

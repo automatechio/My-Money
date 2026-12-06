@@ -1,0 +1,102 @@
+import 'package:rasid/core/errors/app_failure.dart';
+import 'package:rasid/core/money/money.dart';
+import 'package:rasid/core/result/result.dart';
+import 'package:rasid/domain/enums/database_enums.dart';
+
+/// Allocation rule. Fixed values are piastres, percentages are basis points.
+final class DistributionRule {
+  const DistributionRule({
+    required this.branchId,
+    required this.mode,
+    required this.value,
+  });
+  final String branchId;
+  final LimitMode mode;
+  final int? value;
+}
+
+/// All values are exact piastres. Targeted amounts are included in assigned.
+final class DistributionResult {
+  DistributionResult({
+    required Map<String, Money> limits,
+    required this.assigned,
+    required this.unassigned,
+  }) : limits = Map.unmodifiable(limits);
+  final Map<String, Money> limits;
+  final Money assigned;
+  final Money unassigned;
+}
+
+/// Distributes by-plan income, then adds direct income to its target branch.
+/// Direct income is separate so it does not change other branches' limits.
+Result<DistributionResult> distributeIncome({
+  required Money income,
+  required List<DistributionRule> rules,
+  Map<String, Money> directIncome = const {},
+}) {
+  if (income.isNegative) return const FailureResult(ValidationFailure());
+  final seen = <String>{};
+  final amounts = <String, BigInt>{};
+  DistributionRule? remainder;
+  var assigned = BigInt.zero;
+  for (final rule in rules) {
+    if (rule.branchId.isEmpty || !seen.add(rule.branchId)) {
+      return const FailureResult(ValidationFailure());
+    }
+    final value = rule.value;
+    if (rule.mode == LimitMode.remainder) {
+      if (value != null) return const FailureResult(ValidationFailure());
+      if (remainder != null) {
+        return const FailureResult(MultipleRemainderBranchesFailure());
+      }
+      remainder = rule;
+      continue;
+    }
+    if (value == null ||
+        value < 0 ||
+        (rule.mode == LimitMode.percent && value > 10000)) {
+      return const FailureResult(ValidationFailure());
+    }
+    final amount = rule.mode == LimitMode.fixed
+        ? BigInt.from(value)
+        : (BigInt.from(income.value) * BigInt.from(value)) ~/
+              BigInt.from(10000);
+    assigned += amount;
+    amounts[rule.branchId] = amount;
+  }
+  final remaining = BigInt.from(income.value) - assigned;
+  if (remaining.isNegative) {
+    final overage = -remaining;
+    if (!overage.isValidInt) return const FailureResult(ValidationFailure());
+    return FailureResult(
+      PlanOverAllocatedFailure(Money.fromExactPiastres(overage)),
+    );
+  }
+  if (remainder != null) {
+    amounts[remainder.branchId] = remaining;
+    assigned += remaining;
+  }
+  for (final entry in directIncome.entries) {
+    if (!seen.contains(entry.key) || entry.value.isNegative) {
+      return const FailureResult(ValidationFailure());
+    }
+    amounts[entry.key] = amounts[entry.key]! + BigInt.from(entry.value.value);
+    assigned += BigInt.from(entry.value.value);
+  }
+  if (!assigned.isValidInt ||
+      amounts.values.any((amount) => !amount.isValidInt)) {
+    return const FailureResult(ValidationFailure());
+  }
+  return Success(
+    DistributionResult(
+      limits: {
+        for (final entry in amounts.entries)
+          entry.key: Money.fromExactPiastres(entry.value),
+      },
+      assigned: Money.fromExactPiastres(assigned),
+      unassigned: Money.fromExactPiastres(
+        remainder == null ? remaining : BigInt.zero,
+      ),
+    ),
+  );
+}

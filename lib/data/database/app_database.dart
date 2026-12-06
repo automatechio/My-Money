@@ -5,9 +5,13 @@ import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:rasid/core/date/app_clock.dart';
 import 'package:rasid/core/ids/id_generator.dart';
+import 'package:rasid/core/money/money.dart';
+import 'package:rasid/core/result/result.dart';
 import 'package:rasid/data/database/converters/utc_milliseconds.dart';
 import 'package:rasid/data/database/indexes.dart';
 import 'package:rasid/data/database/tables/schema_tables.dart';
+import 'package:rasid/domain/engine/distribution_engine.dart';
+import 'package:rasid/domain/enums/database_enums.dart';
 
 part 'app_database.g.dart';
 
@@ -54,6 +58,12 @@ class AppDatabase extends _$AppDatabase {
         final problems = await integrityChecks();
         if (problems.values.any((count) => count != 0)) {
           throw StateError('Database integrity check failed: $problems');
+        }
+        final planProblems = await planLimitIssues();
+        if (planProblems != 0) {
+          debugPrint(
+            'Database plan integrity warning: $planProblems affected plan(s).',
+          );
         }
       }
     },
@@ -145,5 +155,87 @@ class AppDatabase extends _$AppDatabase {
       result[entry.key] = (await customSelect(entry.value).get()).length;
     }
     return result;
+  }
+
+  /// Counts active plans with invalid rules, income, or stored allocations.
+  Future<int> planLimitIssues() async {
+    final plans = await (select(
+      monthlyPlans,
+    )..where((p) => p.status.equals('active'))).get();
+    var issues = 0;
+    for (final plan in plans) {
+      final limits = await (select(
+        planBranchLimits,
+      )..where((l) => l.planId.equals(plan.id))).get();
+      final incomes = await (select(
+        planIncomes,
+      )..where((i) => i.planId.equals(plan.id))).get();
+      final rules = <DistributionRule>[];
+      var invalid = false;
+      for (final limit in limits) {
+        final mode = LimitMode.values
+            .where((value) => value.sqlValue == limit.limitMode)
+            .firstOrNull;
+        if (mode == null) {
+          invalid = true;
+          break;
+        }
+        rules.add(
+          DistributionRule(
+            branchId: limit.branchId,
+            mode: mode,
+            value: limit.limitValue,
+          ),
+        );
+      }
+      var byPlan = BigInt.zero;
+      var total = BigInt.zero;
+      final direct = <String, BigInt>{};
+      for (final income in incomes) {
+        final amount = BigInt.from(income.amount);
+        total += amount;
+        if (amount <= BigInt.zero) {
+          invalid = true;
+          break;
+        }
+        if (income.distribution == 'by_plan' && income.targetBranchId == null) {
+          byPlan += amount;
+        } else if (income.distribution == 'single_branch' &&
+            income.targetBranchId != null) {
+          final target = income.targetBranchId!;
+          direct[target] = (direct[target] ?? BigInt.zero) + amount;
+        } else {
+          invalid = true;
+          break;
+        }
+      }
+      if (invalid ||
+          total != BigInt.from(plan.totalIncome) ||
+          !byPlan.isValidInt ||
+          direct.values.any((value) => !value.isValidInt)) {
+        issues++;
+        continue;
+      }
+      final result = distributeIncome(
+        income: Money.fromExactPiastres(byPlan),
+        rules: rules,
+        directIncome: {
+          for (final entry in direct.entries)
+            entry.key: Money.fromExactPiastres(entry.value),
+        },
+      );
+      if (result is! Success<DistributionResult> ||
+          limits.any(
+            (limit) =>
+                result.value.limits[limit.branchId]?.value !=
+                    limit.computedLimit ||
+                BigInt.from(limit.computedLimit) +
+                        BigInt.from(limit.carriedIn) !=
+                    BigInt.from(limit.effectiveLimit),
+          )) {
+        issues++;
+      }
+    }
+    return issues;
   }
 }
