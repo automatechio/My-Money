@@ -17,7 +17,7 @@ class AppGallery extends ConsumerStatefulWidget {
 }
 
 class _AppGalleryState extends ConsumerState<AppGallery> {
-  bool selected = false;
+  final Set<int> selected = {};
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
@@ -86,9 +86,11 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
           onPressed: null,
         ),
         AppCard(
+          onTap: () {},
           child: Column(
             children: [
               const MoneyText(money: Money.piastres(125050)),
+              const MoneyText(money: Money.piastres(125050), obscured: true),
               const AnimatedMoneyText(money: Money.piastres(-8500)),
               StatePill(
                 label: 'On track',
@@ -103,9 +105,15 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
         const AppTextField(label: 'Disabled field', enabled: false),
         const SectionHeader(title: 'Filters'),
         AppFilterChips(
-          options: const {1: 'Income'},
-          selected: selected ? {1} : <int>{},
-          onChanged: (_, value) => setState(() => selected = value),
+          options: const {1: 'Income', 2: 'Expense'},
+          selected: selected,
+          onChanged: (id, value) => setState(() {
+            if (value) {
+              selected.add(id);
+            } else {
+              selected.remove(id);
+            }
+          }),
         ),
         const LoadingSkeleton(shape: SkeletonShape.card),
         SizedBox(height: t.space.sm),
