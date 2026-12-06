@@ -40,10 +40,33 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
         for (final variant in AppButtonVariant.values)
           Padding(
             padding: EdgeInsetsDirectional.only(bottom: t.space.sm),
-            child: AppButton(
-              label: variant.name,
-              variant: variant,
-              onPressed: () {},
+            child: Wrap(
+              spacing: t.space.sm,
+              runSpacing: t.space.sm,
+              children: [
+                AppButton(
+                  label: variant.name,
+                  variant: variant,
+                  onPressed: () {},
+                ),
+                AppButton(
+                  label: '${variant.name} disabled',
+                  variant: variant,
+                  onPressed: null,
+                ),
+                AppButton(
+                  label: '${variant.name} loading',
+                  variant: variant,
+                  onPressed: null,
+                  isLoading: true,
+                ),
+                AppButton(
+                  label: '${variant.name} success',
+                  variant: variant,
+                  onPressed: null,
+                  isSuccess: true,
+                ),
+              ],
             ),
           ),
         const AppButton(label: 'Disabled', onPressed: null),

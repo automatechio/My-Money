@@ -62,15 +62,33 @@ class AppButton extends StatelessWidget {
         ),
         child: TextButton(
           onPressed: isLoading || isSuccess ? null : onPressed,
-          style: TextButton.styleFrom(
-            backgroundColor: background,
-            foregroundColor: foreground,
-            minimumSize: Size(0, height),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(t.radius.sm),
-            ),
-            textStyle: t.text.label,
-          ),
+          style:
+              TextButton.styleFrom(
+                backgroundColor: background,
+                foregroundColor: foreground,
+                minimumSize: Size(0, height),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(t.radius.sm),
+                ),
+                textStyle: t.text.label,
+              ).copyWith(
+                overlayColor: WidgetStateProperty.resolveWith((states) {
+                  if (states.contains(WidgetState.pressed) ||
+                      states.contains(WidgetState.hovered) ||
+                      states.contains(WidgetState.focused)) {
+                    return t.color.selectionTint;
+                  }
+                  return Colors.transparent;
+                }),
+                side: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.focused)
+                      ? BorderSide(
+                          color: t.color.focusRing,
+                          width: t.space.borderWidth * 2,
+                        )
+                      : BorderSide.none,
+                ),
+              ),
           child: isSuccess
               ? Icon(Icons.check, color: t.color.success)
               : isLoading

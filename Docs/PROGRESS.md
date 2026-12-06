@@ -3,7 +3,7 @@
 ## Current
 Next ticket: A4 — Core component library and gallery.
 Start with A4 in `Docs/05-build-plan.md`, relevant sections of `Docs/04-design-system.md`, and `lib/core/theme/`. Split A4 into reviewable component groups as needed.
-A4 in progress: shared controls, overlays, status widgets, digit transitions, error shake, sliding selection, shimmer, debug gallery and theme goldens are implemented. Remaining A4 work: complete gallery state coverage and interaction tests for all component variants, including focus, hover, pressed and error states. Do not advance to A5 until A4 acceptance is verified.
+A4 in progress: shared controls, overlays, status widgets, animations, debug gallery and theme goldens are implemented. Button variants now expose hover and focus styling, with interaction tests and gallery previews for disabled, loading and success states. Remaining A4 work: verify visual states and interactions for the other components and complete gallery coverage. Do not advance to A5 until A4 acceptance is verified.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 

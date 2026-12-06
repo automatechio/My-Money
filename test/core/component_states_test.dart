@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasid/core/theme/app_theme.dart';
 import 'package:rasid/shared/presentation/widgets/app_controls.dart';
@@ -31,6 +32,15 @@ void main() {
       await mouse.addPointer(location: tester.getCenter(target));
       await mouse.moveTo(tester.getCenter(target));
       await tester.pump();
+      final style = tester.widget<TextButton>(find.byType(TextButton)).style!;
+      expect(
+        style.overlayColor!.resolve({WidgetState.hovered}),
+        isNot(Colors.transparent),
+      );
+      expect(style.side!.resolve({WidgetState.focused})!.width, greaterThan(0));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, isNotNull);
       expect(
         tester.widget<TextButton>(find.byType(TextButton)).onPressed,
         isNotNull,
