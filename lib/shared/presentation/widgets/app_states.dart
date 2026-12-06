@@ -105,12 +105,14 @@ class _LoadingSkeletonState extends State<LoadingSkeleton>
         height: height,
         width: widget.shape == SkeletonShape.donut ? height : double.infinity,
         decoration: BoxDecoration(
-          color: Color.lerp(
-            t.color.skeletonBase,
-            t.color.skeletonHighlight,
-            controller.value < .5
-                ? controller.value * 2
-                : (1 - controller.value) * 2,
+          gradient: LinearGradient(
+            begin: AlignmentDirectional(-2 + controller.value * 4, 0),
+            end: AlignmentDirectional(-1 + controller.value * 4, 0),
+            colors: [
+              t.color.skeletonBase,
+              t.color.skeletonHighlight,
+              t.color.skeletonBase,
+            ],
           ),
           borderRadius: BorderRadius.circular(
             widget.shape == SkeletonShape.donut ? t.radius.full : t.radius.md,

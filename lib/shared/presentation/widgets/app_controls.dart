@@ -1,4 +1,6 @@
 // ignore_for_file: deprecated_member_use
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/shared/presentation/widgets/press_feedback.dart';
@@ -75,6 +77,7 @@ class AppButton extends StatelessWidget {
               ? SizedBox.square(
                   dimension: t.space.iconSize,
                   child: CircularProgressIndicator(
+                    value: MotionConfig.of(context).reducedMotion ? .75 : null,
                     strokeWidth: t.space.borderWidth * 2,
                     color: foreground,
                   ),
@@ -166,7 +169,7 @@ class AppCard extends StatelessWidget {
 }
 
 /// A labelled form field. Error and disabled states are supplied by the caller.
-class AppTextField extends StatelessWidget {
+class AppTextField extends StatefulWidget {
   const AppTextField({
     required this.label,
     this.controller,
@@ -185,15 +188,51 @@ class AppTextField extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   @override
-  Widget build(BuildContext context) => TextField(
-    controller: controller,
-    enabled: enabled,
-    decoration: InputDecoration(
-      labelText: label,
-      helperText: helper,
-      errorText: error,
-      prefixIcon: leading,
-      suffixIcon: trailing,
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shake = AnimationController(vsync: this);
+  @override
+  void didUpdateWidget(AppTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.error != null &&
+        widget.error != oldWidget.error &&
+        !MotionConfig.of(context).reducedMotion) {
+      _shake.duration = _tokens(context).motion.fast;
+      _shake.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _shake,
+    builder: (context, child) => Transform.translate(
+      offset: Offset(
+        _shake.isAnimating
+            ? math.sin(_shake.value * math.pi * 4) * _tokens(context).space.xs
+            : 0,
+        0,
+      ),
+      child: child,
+    ),
+    child: TextField(
+      controller: widget.controller,
+      enabled: widget.enabled,
+      decoration: InputDecoration(
+        labelText: widget.label,
+        helperText: widget.helper,
+        errorText: widget.error,
+        prefixIcon: widget.leading,
+        suffixIcon: widget.trailing,
+      ),
     ),
   );
 }
@@ -261,14 +300,60 @@ class SegmentedToggle<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T>? onChanged;
   @override
-  Widget build(BuildContext context) => SegmentedButton<T>(
-    segments: [
-      for (final option in options.entries)
-        ButtonSegment(value: option.key, label: Text(option.value)),
-    ],
-    selected: {value},
-    onSelectionChanged: onChanged == null
-        ? null
-        : (values) => onChanged!(values.single),
-  );
+  Widget build(BuildContext context) {
+    final t = _tokens(context);
+    final values = options.keys.toList();
+    assert(values.isNotEmpty && values.contains(value));
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth / values.length;
+        return SizedBox(
+          height: t.space.touchTarget,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: t.color.surfaceSunken,
+                    borderRadius: BorderRadius.circular(t.radius.sm),
+                  ),
+                ),
+              ),
+              AnimatedPositionedDirectional(
+                start: width * values.indexOf(value),
+                top: 0,
+                bottom: 0,
+                width: width,
+                duration: MotionConfig.of(context).duration(t.motion.base),
+                curve: t.motion.standard,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: t.color.selectionTint,
+                    borderRadius: BorderRadius.circular(t.radius.sm),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (final option in options.entries)
+                    Expanded(
+                      child: Semantics(
+                        selected: option.key == value,
+                        button: true,
+                        child: TextButton(
+                          onPressed: onChanged == null
+                              ? null
+                              : () => onChanged!(option.key),
+                          child: Text(option.value),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }

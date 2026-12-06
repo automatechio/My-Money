@@ -62,33 +62,53 @@ class AnimatedMoneyText extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
     final motion = MotionConfig.of(context);
-    return AnimatedSwitcher(
-      key: ValueKey(obscured),
-      duration: motion.duration(t.motion.medium),
-      transitionBuilder: (child, animation) {
-        final fade = FadeTransition(opacity: animation, child: child);
-        if (motion.reducedMotion) return fade;
-        return SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, .2),
-            end: Offset.zero,
-          ).animate(animation),
-          child: fade,
-        );
-      },
-      child: MoneyText(
-        key: ValueKey((
-          obscured ? null : money.value,
-          obscured,
-          showCurrency,
-          showSign,
-        )),
-        money: money,
-        style: style,
-        showSign: showSign,
-        showCurrency: showCurrency,
-        colorBySign: colorBySign,
-        obscured: obscured,
+    final locale = Localizations.localeOf(context).toString();
+    final formatted = MoneyFormatter(locale: locale)
+        .format(
+          money,
+          currencyCode: showCurrency ? AppConstants.defaultCurrency : '',
+          obscured: obscured,
+        )
+        .trimRight();
+    final value = showSign && !obscured && !money.isNegative && !money.isZero
+        ? '+$formatted'
+        : formatted;
+    final effectiveStyle = (style ?? t.text.numericM).copyWith(
+      color: colorBySign
+          ? (money.isNegative ? t.color.expense : t.color.income)
+          : null,
+    );
+    if (obscured) {
+      return Text(value, key: const ValueKey('hidden'), style: effectiveStyle);
+    }
+    return Semantics(
+      label: value,
+      child: ExcludeSemantics(
+        child: Wrap(
+          key: const ValueKey('visible'),
+          children: [
+            for (final (index, character) in value.split('').indexed)
+              AnimatedSwitcher(
+                duration: motion.duration(t.motion.medium),
+                transitionBuilder: (child, animation) {
+                  final fade = FadeTransition(opacity: animation, child: child);
+                  if (motion.reducedMotion) return fade;
+                  return SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, .2),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: fade,
+                  );
+                },
+                child: Text(
+                  character,
+                  key: ValueKey('$index:$character'),
+                  style: effectiveStyle,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

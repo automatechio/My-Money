@@ -1,8 +1,10 @@
 # Rasīd project instructions
 
-Start with the Current section of [Docs/PROGRESS.md](Docs/PROGRESS.md). Read the named ticket only in [the build plan](Docs/05-build-plan.md), its direct code dependencies, and the referenced specification sections. Inspect the working tree before edits. Expand the reading scope if evidence conflicts or a shared contract changes.
+Read this file at the start of each task, including when the user says “next”. Start with the Current section of [Docs/PROGRESS.md](Docs/PROGRESS.md). Read the named ticket only in [the build plan](Docs/05-build-plan.md), its direct code dependencies, and the referenced specification sections. Inspect the working tree before edits. Expand the reading scope if evidence conflicts or a shared contract changes.
 
 Work one ticket at a time. Before editing, identify the affected files, approach and tests. Respect local user changes. Write and run ticket tests, run the full Flutter suite and analyzer, then update Current with the next ticket and its starting references. Check the milestone gate at the end of a milestone. Follow the user's manual push workflow.
+
+At the end of each task, briefly explain what the next ticket will implement and test.
 
 Always preserve integer piastres, integer basis points, signed ledger entries, atomic writes and offline privacy. Domain engines are pure Dart. Use centralized strings and tokens, RTL-safe layouts and repository contracts.
 

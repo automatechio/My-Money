@@ -55,6 +55,12 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
           icon: Icons.settings,
           label: 'Settings',
           onPressed: () {},
+          badge: true,
+        ),
+        const AppIconButton(
+          icon: Icons.close,
+          label: 'Disabled',
+          onPressed: null,
         ),
         AppCard(
           child: Column(
@@ -71,6 +77,7 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
         ),
         const AppTextField(label: 'Amount', helper: 'Enter an amount'),
         const AppTextField(label: 'Invalid', error: 'Check this value'),
+        const AppTextField(label: 'Disabled field', enabled: false),
         const SectionHeader(title: 'Filters'),
         AppFilterChips(
           options: const {1: 'Income'},

@@ -71,7 +71,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('1,250.50 EGP'), findsOneWidget);
+    expect(find.bySemanticsLabel('1,250.50 EGP'), findsOneWidget);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark,
