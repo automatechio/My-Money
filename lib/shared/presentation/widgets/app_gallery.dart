@@ -1,0 +1,134 @@
+// ignore_for_file: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rasid/core/money/money.dart';
+import 'package:rasid/core/theme/app_tokens.dart';
+import 'package:rasid/core/theme/theme_controller.dart';
+import 'package:rasid/shared/presentation/widgets/app_controls.dart';
+import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
+import 'package:rasid/shared/presentation/widgets/app_states.dart';
+import 'package:rasid/shared/presentation/widgets/money_text.dart';
+
+/// Developer gallery for shared components and theme previews.
+class AppGallery extends ConsumerStatefulWidget {
+  const AppGallery({super.key});
+  @override
+  ConsumerState<AppGallery> createState() => _AppGalleryState();
+}
+
+class _AppGalleryState extends ConsumerState<AppGallery> {
+  bool selected = false;
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).extension<AppTokens>()!;
+    return AppScaffold(
+      title: 'Component gallery',
+      children: [
+        SegmentedToggle<AppThemeMode>(
+          options: const {
+            AppThemeMode.dark: 'Dark',
+            AppThemeMode.light: 'Light',
+            AppThemeMode.midnightGold: 'Gold',
+          },
+          value: ref.watch(themeControllerProvider) == AppThemeMode.system
+              ? AppThemeMode.dark
+              : ref.watch(themeControllerProvider),
+          onChanged: (mode) =>
+              ref.read(themeControllerProvider.notifier).select(mode),
+        ),
+        SizedBox(height: t.space.md),
+        for (final variant in AppButtonVariant.values)
+          Padding(
+            padding: EdgeInsetsDirectional.only(bottom: t.space.sm),
+            child: AppButton(
+              label: variant.name,
+              variant: variant,
+              onPressed: () {},
+            ),
+          ),
+        const AppButton(label: 'Disabled', onPressed: null),
+        const AppButton(label: 'Loading', onPressed: null, isLoading: true),
+        const AppButton(label: 'Success', onPressed: null, isSuccess: true),
+        for (final size in AppButtonSize.values)
+          AppButton(label: size.name, size: size, onPressed: () {}),
+        AppIconButton(
+          icon: Icons.settings,
+          label: 'Settings',
+          onPressed: () {},
+        ),
+        AppCard(
+          child: Column(
+            children: [
+              const MoneyText(money: Money.piastres(125050)),
+              const AnimatedMoneyText(money: Money.piastres(-8500)),
+              StatePill(
+                label: 'On track',
+                icon: Icons.check,
+                color: t.color.success,
+              ),
+            ],
+          ),
+        ),
+        const AppTextField(label: 'Amount', helper: 'Enter an amount'),
+        const AppTextField(label: 'Invalid', error: 'Check this value'),
+        const SectionHeader(title: 'Filters'),
+        AppFilterChips(
+          options: const {1: 'Income'},
+          selected: selected ? {1} : <int>{},
+          onChanged: (_, value) => setState(() => selected = value),
+        ),
+        const LoadingSkeleton(shape: SkeletonShape.card),
+        SizedBox(height: t.space.sm),
+        const LoadingSkeleton(shape: SkeletonShape.row),
+        SizedBox(height: t.space.sm),
+        const LoadingSkeleton(shape: SkeletonShape.donut),
+        EmptyState(
+          title: 'No items',
+          message: 'Add your first item',
+          actionLabel: 'Add',
+          onAction: () {},
+        ),
+        ErrorState(
+          message: 'Could not load',
+          retryLabel: 'Retry',
+          onRetry: () {},
+        ),
+        Builder(
+          builder: (context) => AppButton(
+            label: 'Snackbar',
+            onPressed: () =>
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(AppSnackbar.build(context, message: 'Saved')),
+          ),
+        ),
+        AppButton(
+          label: 'Dialog',
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (context) => AppDialog(
+              title: 'Confirm',
+              body: const Text('Continue?'),
+              actions: [
+                AppButton(
+                  label: 'Close',
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+          ),
+        ),
+        AppButton(
+          label: 'Sheet',
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            builder: (context) => const AppSheet(
+              title: 'Sheet',
+              closeLabel: 'Close',
+              body: Text('Sheet content'),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

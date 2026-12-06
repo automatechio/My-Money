@@ -17,6 +17,11 @@ class AppSpacing {
   double get lg => 24;
   double get xl => 32;
   double get xxl => 48;
+  double get buttonSmall => 36;
+  double get touchTarget => 48;
+  double get buttonLarge => 56;
+  double get iconSize => 24;
+  double get borderWidth => 1;
   double get screen => md;
   double get card => md;
   double get section => lg;
@@ -107,6 +112,7 @@ class AppMotion {
   Duration get medium => const Duration(milliseconds: 340);
   Duration get slow => const Duration(milliseconds: 520);
   Duration get deliberate => const Duration(milliseconds: 720);
+  Duration get shimmer => const Duration(milliseconds: 1200);
   Curve get standard => const Cubic(0.2, 0, 0, 1);
   Curve get decelerate => const Cubic(0.05, 0.7, 0.1, 1);
   Curve get accelerate => const Cubic(0.3, 0, 1, 1);
