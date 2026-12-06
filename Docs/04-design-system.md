@@ -196,7 +196,7 @@ borderStrong	rgba(255,255,255,0.16)
 divider	rgba(255,255,255,0.06)
 textPrimary	#F4F4F8
 textSecondary	#A9A9B8
-textTertiary	#6E6E7E
+textTertiary	#9999A9
 textOnAccent	#FFFFFF
 accent	violet500 (#6B3FE7)
 accentHover	violet400
@@ -233,7 +233,7 @@ borderStrong	rgba(18,18,24,0.20)
 divider	rgba(18,18,24,0.07)
 textPrimary	#16161E
 textSecondary	#55556A
-textTertiary	#9292A4
+textTertiary	#666678
 textOnAccent	#FFFFFF
 accent	violet500
 accentHover	violet600
@@ -272,7 +272,7 @@ borderStrong	rgba(216,184,92,0.30)
 divider	rgba(255,255,255,0.06)
 textPrimary	#F3EEE2
 textSecondary	#AEB0A4
-textTertiary	#71756A
+textTertiary	#A3A799
 textOnAccent	#1A1405
 accent	gold400 (#D9B85C)
 accentHover	gold300
@@ -298,6 +298,7 @@ skeletonHighlight	#242C38
 Copy table
 Copy for Sheets
 3.6 Colour usage rules
+The tertiary text colours above were adjusted in A3 to meet 4.5:1 contrast on every standard surface. The original specified values did not meet that target.
 Expense amounts are neutral text + a minus sign. Red is reserved exclusively for over-budget and error. This keeps the app calm; constant red on every purchase trains the eye to ignore it.
 Income amounts use the income colour + a plus sign.
 Never signal state by colour alone. Always pair with an icon, label, or the minus/plus sign (accessibility).

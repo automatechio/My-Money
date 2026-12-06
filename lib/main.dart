@@ -1,19 +1,36 @@
-import 'package:flutter/widgets.dart';
+// Flutter's Material API remains the UI framework for this application.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rasid/core/theme/app_theme.dart';
+import 'package:rasid/core/theme/app_tokens.dart';
+import 'package:rasid/core/theme/theme_controller.dart';
 
-void main() {
-  runApp(const RasidApp());
-}
+void main() => runApp(const ProviderScope(child: RasidApp()));
 
-/// Placeholder root widget for ticket A1 until theme and shell arrive.
+/// Root application widget. Navigation is introduced in A6.
 class RasidApp extends StatelessWidget {
-  /// Creates the root application widget.
   const RasidApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const Directionality(
-      textDirection: TextDirection.ltr,
-      child: SizedBox.shrink(),
-    );
-  }
+  Widget build(BuildContext context) => Consumer(
+    builder: (context, ref, child) {
+      final selection = ref.watch(themeControllerProvider);
+      final brightness = MediaQuery.platformBrightnessOf(context);
+      final theme = switch (selection) {
+        AppThemeMode.dark => AppTheme.dark,
+        AppThemeMode.light => AppTheme.light,
+        AppThemeMode.midnightGold => AppTheme.midnightGold,
+        AppThemeMode.system =>
+          brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
+      };
+      return MaterialApp(
+        theme: theme,
+        themeAnimationDuration: MotionConfig.of(context)
+            .duration(const AppMotion().medium),
+        themeAnimationCurve: const AppMotion().standard,
+        home: const SizedBox.shrink(),
+      );
+    },
+  );
 }
