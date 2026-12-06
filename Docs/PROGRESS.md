@@ -1,12 +1,13 @@
 # PROGRESS
 
 ## Current
-Next ticket: A6 — App shell and navigation.
-Start with A6 in `Docs/05-build-plan.md`, navigation sections of `Docs/02-architecture.md`, `lib/main.dart` and the theme controller. The distribution engine has been implemented early to support A5; complete the combined engine checkpoint after D2. Supply an application-owned persistent database path when the first database consumer is wired.
+Next ticket: A7 — Settings repository and theme persistence.
+Start with A7 in `Docs/05-build-plan.md`, the settings schema in `Docs/03-data-model.md`, `lib/data/database/app_database.dart` and `lib/core/theme/theme_controller.dart`. Supply an application-owned persistent database path when wiring the first database consumer. Complete the combined distribution and progress engine checkpoint after D2.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
 ## Done
+- A6 App shell and navigation — 2026-12-06 — Four preserved tab stacks, quick actions and temporary live theme selector. Widget tests and Android emulator launch, settings and quick-add sheet verified.
 - A5 Database — 2026-12-06 — SQLite schema, seeds, indexes, ledger and active-plan integrity checks; Android window functions and file reopen verified.
 - D1 Distribution engine implementation — 2026-12-06 — Exact integer allocation, direct income, typed failures and randomized conservation tests; combined engine checkpoint remains scheduled after D2.
 - A4 Core components and gallery — 2026-12-06 — Shared components, theme goldens and interaction tests; release arm64 build checked for absence of the gallery route and labels.

@@ -3,13 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasid/main.dart';
+import 'package:rasid/navigation/app_router.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
 void main() {
   testWidgets('debug gallery opens and changes theme', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: RasidApp()));
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    navigator.pushNamed('/_gallery');
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const RasidApp()),
+    );
+    container.read(appRouterProvider).go('/_gallery');
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Component gallery'), findsWidgets);

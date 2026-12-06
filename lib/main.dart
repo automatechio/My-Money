@@ -1,11 +1,10 @@
-import 'package:flutter/foundation.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rasid/core/theme/app_theme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
-import 'package:rasid/shared/presentation/widgets/app_gallery.dart';
+import 'package:rasid/navigation/app_router.dart';
 
 void main() => runApp(const ProviderScope(child: RasidApp()));
 
@@ -25,13 +24,12 @@ class RasidApp extends StatelessWidget {
         AppThemeMode.system =>
           brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
       };
-      return MaterialApp(
+      return MaterialApp.router(
         theme: theme,
-        routes: {if (kDebugMode) '/_gallery': (_) => const AppGallery()},
+        routerConfig: ref.watch(appRouterProvider),
         themeAnimationDuration: MotionConfig.of(context)
             .duration(const AppMotion().medium),
         themeAnimationCurve: const AppMotion().standard,
-        home: const SizedBox.shrink(),
       );
     },
   );

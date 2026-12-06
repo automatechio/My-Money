@@ -161,12 +161,14 @@ class AppScaffold extends StatelessWidget {
     this.actions,
     this.floatingActionButton,
     this.bottomNavigationBar,
+    this.scrollController,
     super.key,
   });
   final String title;
   final List<Widget> children;
   final List<Widget>? actions;
   final Widget? floatingActionButton, bottomNavigationBar;
+  final ScrollController? scrollController;
   @override
   Widget build(BuildContext context) {
     final t = _tokens(context);
@@ -174,6 +176,7 @@ class AppScaffold extends StatelessWidget {
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: bottomNavigationBar,
       body: CustomScrollView(
+        controller: scrollController,
         slivers: [
           SliverAppBar.large(title: Text(title), actions: actions),
           SliverPadding(

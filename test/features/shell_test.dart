@@ -1,0 +1,144 @@
+// ignore_for_file: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/theme/app_theme.dart';
+import 'package:rasid/features/shell/presentation/app_shell.dart';
+import 'package:rasid/main.dart';
+import 'package:rasid/navigation/app_router.dart';
+
+void main() {
+  testWidgets('reselecting the active tab scrolls its content to the top', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 350);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const ProviderScope(child: RasidApp()));
+    await tester.pumpAndSettle();
+    final controller = tester
+        .widget<PlaceholderTab>(find.byType(PlaceholderTab).first)
+        .controller;
+    expect(controller.position.maxScrollExtent, greaterThan(0));
+    controller.jumpTo(controller.position.maxScrollExtent);
+    await tester.pump();
+    final savedOffset = controller.offset;
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppTabBar),
+        matching: find.text(AppStrings.plan),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppTabBar),
+        matching: find.text(AppStrings.home),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.offset, savedOffset);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppTabBar),
+        matching: find.text(AppStrings.home),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.offset, 0);
+  });
+  testWidgets(
+    'tabs preserve their navigation stacks and hide the add button in settings',
+    (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const RasidApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final router = container.read(appRouterProvider);
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/home');
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+      router.go('/home/container/example');
+      await tester.pumpAndSettle();
+      Future<void> tab(String label) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AppTabBar),
+            matching: find.text(label),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await tab(AppStrings.plan);
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/plan');
+      await tab(AppStrings.home);
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        '/home/container/example',
+      );
+      await tab(AppStrings.home);
+      expect(router.routerDelegate.currentConfiguration.uri.path, '/home');
+      await tab(AppStrings.activity);
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+      await tab(AppStrings.settings);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      await tester.tap(find.text(AppStrings.light));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).theme,
+        AppTheme.light,
+      );
+    },
+  );
+  for (final (label, path) in [
+    (AppStrings.purchase, '/entry/purchase'),
+    (AppStrings.income, '/entry/income'),
+    (AppStrings.transfer, '/transfer'),
+  ]) {
+    testWidgets(
+      'quick action $label navigates and returns to the current tab',
+      (tester) async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const RasidApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(FloatingActionButton));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        final router = container.read(appRouterProvider);
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is PlaceholderDestination && widget.title == label,
+          ),
+          findsOneWidget,
+        );
+        expect(
+          router
+              .routerDelegate
+              .currentConfiguration
+              .matches
+              .last
+              .matchedLocation,
+          path,
+        );
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(router.routerDelegate.currentConfiguration.uri.path, '/home');
+      },
+    );
+  }
+}
