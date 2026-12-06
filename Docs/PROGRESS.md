@@ -1,10 +1,11 @@
 # PROGRESS
 
 ## Current
-Next ticket: A1
+Next ticket: A2
 
 ## Done
 - A0 Doc sync — 2026-12-06 — Applied Doc fix #1 through #9 across docs/03-data-model.md, AGENTS.md, and docs/05-build-plan.md.
+- A1 Project, dependencies and tooling — 2026-12-06 — Created Flutter project rasid (minSdk 24), AGENTS §5 packages, strict analysis_options.yaml, folder skeleton, app_constants.dart, .gitignore, and smoke test.
 
 ## Known issues
 (none yet)
@@ -19,8 +20,8 @@ Next ticket: A1
 - Doc fix #7: AGENTS.md §3.2 & §9 — replaced shorthand paths lib/core/money.dart and lib/core/strings.dart with lib/core/money/money.dart and lib/core/strings/app_strings.dart.
 - Doc fix #8: docs/05-build-plan.md D1 — fixed 103.75% overage at 20,000 EGP income from 150000 piastres to 75000 piastres (750 EGP).
 - Doc fix #9: AGENTS.md §16 & docs/05-build-plan.md D2 — updated Pace safe-per-day golden example to 20 remaining days including today (9000 piastres = 90.00 EGP/day) and preserved elapsed 3870 bp.
-- Generated code policy: <fill in during A1>
-- Android minimum SDK: <fill in during A1>
+- Generated code policy: commit generated files (.g.dart) so every reviewed commit builds without hidden local codegen steps.
+- Android minimum SDK: 24 (Android 7.0) — matches Flutter 3.50 default and required by flutter_secure_storage 11.2.0, local_auth_android 2.3.1, and flutter_local_notifications 23.0.4.
 - SQLite window-function support: <fill in during A5>
 
 ## Doc issues found

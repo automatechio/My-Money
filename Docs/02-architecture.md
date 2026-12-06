@@ -970,7 +970,7 @@ Basis-point allocation:
 
 allocation = incomePiastres * basisPoints ~/ 10000
 
-Before implementation, the engine must account for possible integer overflow on multiplication. Dart integers do not overflow on the Dart VM, but code must still reject absurd values through domain limits instead of accepting unbounded input.
+On mobile, native Dart int arithmetic has a signed 64-bit range. The intermediate product can exceed that range even when the final allocation fits. During A2, document the supported Money range, validate parsing and arithmetic against it, and use exact intermediates or a proven overflow-safe calculation. Test the largest supported input, one beyond it, and rounding at the limit.
 
 10.4 Formatting
 
