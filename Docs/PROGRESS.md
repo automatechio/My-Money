@@ -1,9 +1,12 @@
 # PROGRESS
 
 ## Current
-Next ticket: A2
+Next ticket: A3 — Design tokens and the three themes.
+Start with A3 in `Docs/05-build-plan.md`, sections 2–6 and 10 of `Docs/04-design-system.md`, then `lib/core/theme/`, `lib/main.dart` and the font-assets section in `pubspec.yaml`. A3 has no database dependency.
+Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 
 ## Done
+- A2 Core types — 2026-12-06 — Exact signed piastres, basis points, formatting, typed results and failures, clock and UUID contracts. Full suite: 29 tests; both core money files have 100% line coverage.
 - A0 Doc sync — 2026-12-06 — Applied Doc fix #1 through #9 across docs/03-data-model.md, AGENTS.md, and docs/05-build-plan.md.
 - A1 Project, dependencies and tooling — 2026-12-06 — Created Flutter project rasid (minSdk 24), AGENTS §5 packages, strict analysis_options.yaml, folder skeleton, app_constants.dart, .gitignore, and smoke test.
 

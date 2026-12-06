@@ -970,7 +970,7 @@ Basis-point allocation:
 
 allocation = incomePiastres * basisPoints ~/ 10000
 
-On mobile, native Dart int arithmetic has a signed 64-bit range. The intermediate product can exceed that range even when the final allocation fits. During A2, document the supported Money range, validate parsing and arithmetic against it, and use exact intermediates or a proven overflow-safe calculation. Test the largest supported input, one beyond it, and rounding at the limit.
+Money accepts the full signed 64-bit SQLite INTEGER range in piastres (−9223372036854775808 through 9223372036854775807). Forms parse unsigned amounts by default; explicitly signed forms can enable negative input. Invalid or out-of-range input returns ValidationFailure. Checked arithmetic uses exact intermediates and raises RangeError if the final result cannot be represented. User-facing operations must translate range violations into validation failures at their boundary. Basis-point allocation floors toward negative infinity and accepts rates above 100% for progress calculations; branch-specific limits belong to branch validation.
 
 10.4 Formatting
 
