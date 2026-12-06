@@ -18,6 +18,7 @@ class AppGallery extends ConsumerStatefulWidget {
 
 class _AppGalleryState extends ConsumerState<AppGallery> {
   final Set<int> selected = {};
+  bool alternateAmount = false;
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
@@ -91,7 +92,14 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
             children: [
               const MoneyText(money: Money.piastres(125050)),
               const MoneyText(money: Money.piastres(125050), obscured: true),
-              const AnimatedMoneyText(money: Money.piastres(-8500)),
+              AnimatedMoneyText(
+                money: Money.piastres(alternateAmount ? 125050 : -8500),
+              ),
+              AppButton(
+                label: 'Change amount',
+                onPressed: () =>
+                    setState(() => alternateAmount = !alternateAmount),
+              ),
               StatePill(
                 label: 'On track',
                 icon: Icons.check,
@@ -131,14 +139,21 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
           retryLabel: 'Retry',
           onRetry: () {},
         ),
-        Builder(
-          builder: (context) => AppButton(
-            label: 'Snackbar',
-            onPressed: () =>
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(AppSnackbar.build(context, message: 'Saved')),
+        for (final kind in AppSnackbarKind.values)
+          Builder(
+            builder: (context) => AppButton(
+              label: 'Snackbar ${kind.name}',
+              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                AppSnackbar.build(
+                  context,
+                  message: kind.name,
+                  kind: kind,
+                  actionLabel: 'Undo',
+                  onAction: () {},
+                ),
+              ),
+            ),
           ),
-        ),
         AppButton(
           label: 'Dialog',
           onPressed: () => showDialog<void>(
@@ -159,10 +174,14 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
           label: 'Sheet',
           onPressed: () => showModalBottomSheet<void>(
             context: context,
-            builder: (context) => const AppSheet(
+            builder: (context) => AppSheet(
               title: 'Sheet',
               closeLabel: 'Close',
-              body: Text('Sheet content'),
+              body: const Text('Sheet content'),
+              footer: AppButton(
+                label: 'Done',
+                onPressed: () => Navigator.pop(context),
+              ),
             ),
           ),
         ),

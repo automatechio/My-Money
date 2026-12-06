@@ -1,13 +1,13 @@
 # PROGRESS
 
 ## Current
-Next ticket: A4 — Core component library and gallery.
-Start with A4 in `Docs/05-build-plan.md`, relevant sections of `Docs/04-design-system.md`, and `lib/core/theme/`. Split A4 into reviewable component groups as needed.
-A4 in progress: shared controls, overlays, status widgets, animations, debug gallery and theme goldens are implemented. Interaction tests cover buttons, card actions, filters, empty and error actions, dialogs, sheets, and money privacy. The gallery demonstrates button states and independently selectable filters. Remaining A4 work: verify the gallery covers every requested state and component, including snackbar variants, sheet footer and animated amount changes, and check release exclusion. Do not advance to A5 until A4 acceptance is verified.
+Next ticket: A5 — Database.
+Start with A5 in `Docs/05-build-plan.md`, the schema and migration rules in `Docs/03-data-model.md`, and the database sections of `Docs/02-architecture.md`. Implement and test the specified Drift schema, seed data, indexes and migrations.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
 ## Done
+- A4 Core components and gallery — 2026-12-06 — Shared components, theme goldens and interaction tests; release arm64 build checked for absence of the gallery route and labels.
 - A3 Design tokens and themes — 2026-12-06 — Added three themes, offline fonts, theme controller, motion and contrast tests. 34 tests passed.
 - A2 Core types — 2026-12-06 — Exact signed piastres, basis points, formatting, typed results and failures, clock and UUID contracts. Full suite: 29 tests; both core money files have 100% line coverage.
 - A0 Doc sync — 2026-12-06 — Applied Doc fix #1 through #9 across docs/03-data-model.md, AGENTS.md, and docs/05-build-plan.md.
