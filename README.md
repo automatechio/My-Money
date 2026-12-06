@@ -4,6 +4,8 @@
 
 من المجلد اللي فيه `pubspec.yaml`، شغّل `flutter pub get` ثم `flutter analyze` و`flutter test`. لتجربة التطبيق على جهاز Android متصل أو محاكي، شغّل `flutter run`.
 
+Verified development toolchain: Flutter 3.50.1 stable, Dart 3.14.0 and Android compile SDK 37. Android devices running API 24 or later are supported.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.
