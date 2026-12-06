@@ -3,6 +3,7 @@
 ## Current
 Next ticket: A5 — Database.
 Start with A5 in `Docs/05-build-plan.md`, the schema and migration rules in `Docs/03-data-model.md`, and the database sections of `Docs/02-architecture.md`. Implement and test the specified Drift schema, seed data, indexes and migrations.
+A5 in progress: schema v1, 20 indexes, seeds, UTC millisecond converter, foreign keys, WAL, generated Drift records, and three ledger checks are implemented. File reopen and Android SQLite window functions verified. Remaining: active-plan integrity check requires the D1 distribution engine, and an application-owned persistent database path when wiring the first consumer. Do not mark A5 complete until the plan check is resolved.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
@@ -29,7 +30,7 @@ Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 A
 - Doc fix #9: AGENTS.md §16 & docs/05-build-plan.md D2 — updated Pace safe-per-day golden example to 20 remaining days including today (9000 piastres = 90.00 EGP/day) and preserved elapsed 3870 bp.
 - Generated code policy: commit generated files (.g.dart) so every reviewed commit builds without hidden local codegen steps.
 - Android minimum SDK: 24 (Android 7.0) — matches Flutter 3.50 default and required by flutter_secure_storage 11.2.0, local_auth_android 2.3.1, and flutter_local_notifications 23.0.4.
-- SQLite window-function support: <fill in during A5>
+- SQLite window-function support: Android API 36 x86_64 emulator, bundled SQLite 3.54.1, `row_number() OVER (...)` returned 1 on 2026-12-06. Windows in-memory query also passed.
 
 ## Doc issues found
 (none yet)

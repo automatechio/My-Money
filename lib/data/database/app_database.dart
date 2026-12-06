@@ -1,0 +1,149 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
+import 'package:rasid/core/date/app_clock.dart';
+import 'package:rasid/core/ids/id_generator.dart';
+import 'package:rasid/data/database/converters/utc_milliseconds.dart';
+import 'package:rasid/data/database/indexes.dart';
+import 'package:rasid/data/database/tables/schema_tables.dart';
+
+part 'app_database.g.dart';
+
+@DriftDatabase(
+  tables: [
+    Containers,
+    Entries,
+    Reconciliations,
+    Categories,
+    Branches,
+    MonthlyPlans,
+    PlanBranchLimits,
+    PlanIncomes,
+    CategoryBranchMap,
+    Settings,
+    NotificationEvents,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(
+    super.executor, {
+    this.clock = const SystemAppClock(),
+    this.ids = const UuidIdGenerator(),
+  });
+  factory AppDatabase.open(File file) =>
+      AppDatabase(NativeDatabase.createInBackground(file));
+  final AppClock clock;
+  final IdGenerator ids;
+  @override
+  int get schemaVersion => 1;
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => transaction(() async {
+      await m.createAll();
+      for (final sql in databaseIndexes) {
+        await customStatement(sql);
+      }
+      await _seed();
+    }),
+    beforeOpen: (_) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+      await customStatement('PRAGMA journal_mode = WAL');
+      if (kDebugMode) {
+        final problems = await integrityChecks();
+        if (problems.values.any((count) => count != 0)) {
+          throw StateError('Database integrity check failed: $problems');
+        }
+      }
+    },
+  );
+
+  Future<void> _seed() async {
+    final now = clock.nowUtc();
+    await into(settings).insert(SettingsCompanion.insert(updatedAt: now));
+    const branchSeeds = <(String, String, String, int?)>[
+      ('Savings', 'save', 'percent', 2000),
+      ('Rent', 'bills', 'fixed', 0),
+      ('Bills', 'bills', 'fixed', 0),
+      ('Subscriptions', 'bills', 'fixed', 0),
+      ('Food', 'spend', 'percent', 2500),
+      ('Transport', 'spend', 'percent', 1000),
+      ('Spending', 'spend', 'percent', 1500),
+      ('Fun', 'spend', 'remainder', null),
+    ];
+    final branchIds = <String, String>{};
+    for (final (index, seed) in branchSeeds.indexed) {
+      final id = ids.next();
+      branchIds[seed.$1] = id;
+      await into(branches).insert(
+        BranchesCompanion.insert(
+          id: id,
+          name: seed.$1,
+          icon: seed.$1.toLowerCase(),
+          color: '#6B3FE7',
+          kind: seed.$2,
+          limitMode: seed.$3,
+          limitValue: Value(seed.$4),
+          sortOrder: Value(index),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+    }
+    const seeds = <(String, String, String, String?)>[
+      ('Food & Groceries', 'out', 'food', 'Food'),
+      ('Transport', 'out', 'transport', 'Transport'),
+      ('Bills & Utilities', 'out', 'bills', 'Bills'),
+      ('Subscriptions', 'out', 'subscriptions', 'Subscriptions'),
+      ('Shopping', 'out', 'shopping', 'Spending'),
+      ('Health', 'out', 'health', 'Spending'),
+      ('Entertainment', 'out', 'entertainment', 'Fun'),
+      ('Fees & Charges', 'out', 'fees', 'Spending'),
+      ('Salary', 'in', 'salary', null),
+      ('Freelance', 'in', 'freelance', null),
+      ('Transfer', 'both', 'transfer', null),
+      ('Adjustment', 'both', 'adjustment', null),
+      ('Other', 'both', 'other', null),
+    ];
+    for (final (index, seed) in seeds.indexed) {
+      final id = ids.next();
+      await into(categories).insert(
+        CategoriesCompanion.insert(
+          id: id,
+          name: seed.$1,
+          direction: Value(seed.$2),
+          icon: seed.$3,
+          color: '#6B3FE7',
+          sortOrder: Value(index),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      final branch = seed.$4;
+      if (branch != null) {
+        await into(categoryBranchMap).insert(
+          CategoryBranchMapCompanion.insert(
+            categoryId: id,
+            branchId: branchIds[branch]!,
+            updatedAt: now,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Counts invariant violations without exposing financial details to logs.
+  Future<Map<String, int>> integrityChecks() async {
+    const checks = <String, String>{
+      'balances': 'SELECT c.id FROM containers c LEFT JOIN entries e ON e.container_id = c.id AND e.deleted_at IS NULL GROUP BY c.id HAVING c.cached_balance != COALESCE(SUM(e.amount), 0)',
+      'opening': "SELECT c.id FROM containers c LEFT JOIN entries e ON e.container_id = c.id AND e.kind = 'opening' AND e.deleted_at IS NULL GROUP BY c.id HAVING COUNT(e.id) != 1",
+      'transfers': "SELECT transfer_group_id FROM entries WHERE transfer_group_id IS NOT NULL AND kind IN ('transfer_out','transfer_in') AND deleted_at IS NULL GROUP BY transfer_group_id HAVING COUNT(*) != 2",
+    };
+    final result = <String, int>{};
+    for (final entry in checks.entries) {
+      result[entry.key] = (await customSelect(entry.value).get()).length;
+    }
+    return result;
+  }
+}
