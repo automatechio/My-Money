@@ -1,12 +1,14 @@
 # PROGRESS
 
 ## Current
-Next ticket: A7 — Settings repository and theme persistence.
-Start with A7 in `Docs/05-build-plan.md`, the settings schema in `Docs/03-data-model.md`, `lib/data/database/app_database.dart` and `lib/core/theme/theme_controller.dart`. Supply an application-owned persistent database path when wiring the first database consumer. Complete the combined distribution and progress engine checkpoint after D2.
+Next ticket: B1 — Container repository, following Gate A.
+Start with B1 in `Docs/05-build-plan.md`, the container and entry schema in `Docs/03-data-model.md`, and the repository contracts in `Docs/02-architecture.md`. Complete the combined distribution and progress engine checkpoint after D2.
+Gate A: Android emulator checked for the shell, quick-add sheet and persistent Light/Midnight Gold themes. Physical-phone verification and iOS build remain unverified.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
 ## Done
+- A7 Settings persistence — 2026-12-06 — Settings DAO/repository and serialized theme updates use an app-private database; Android emulator confirmed theme persistence after restart.
 - A6 App shell and navigation — 2026-12-06 — Four preserved tab stacks, quick actions and temporary live theme selector. Widget tests and Android emulator launch, settings and quick-add sheet verified.
 - A5 Database — 2026-12-06 — SQLite schema, seeds, indexes, ledger and active-plan integrity checks; Android window functions and file reopen verified.
 - D1 Distribution engine implementation — 2026-12-06 — Exact integer allocation, direct income, typed failures and randomized conservation tests; combined engine checkpoint remains scheduled after D2.
@@ -17,9 +19,11 @@ Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 A
 - A1 Project, dependencies and tooling — 2026-12-06 — Created Flutter project rasid (minSdk 24), AGENTS §5 packages, strict analysis_options.yaml, folder skeleton, app_constants.dart, .gitignore, and smoke test.
 
 ## Known issues
-(none yet)
+- Gate A physical-device verification is outstanding — Android phone — low.
+- iOS storage channel is implemented but not built or exercised on this Windows host — iOS — medium.
 
 ## Decisions log
+- 2026-12-06 — The existing dependency allowlist excludes path-provider packages; obtain app-private database directories through platform channels on Android and iOS.
 - 2026-12-06 — Single-branch income is added to its target after distributing by-plan income, so it does not alter other branches. Active-plan checking verifies the combined income total and both computed and effective limits.
 - 2026-12-06 — Adjusted tertiary text colours for all three themes to pass 4.5:1 contrast on standard surfaces, as documented in the design system.
 - Doc fix #1: docs/03-data-model.md §13 — added midnight_gold to theme_mode enum and changed default to dark (schema version remains 1 pre-release).

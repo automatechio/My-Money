@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/theme/app_color_scheme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
@@ -241,11 +242,20 @@ class SettingsPlaceholder extends ConsumerWidget {
   final ScrollController controller;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(themeControllerProvider);
+    final themeState = ref.watch(themeControllerProvider);
+    final selected = themeState.value ?? AppThemeMode.dark;
     return AppScaffold(
       title: AppStrings.settings,
       scrollController: controller,
       children: [
+        if (themeState.hasError)
+          ListTile(
+            title: const Text(AppStrings.settingsError),
+            trailing: TextButton(
+              onPressed: () => ref.invalidate(themeControllerProvider),
+              child: const Text(AppStrings.retry),
+            ),
+          ),
         Text(
           AppStrings.appearance,
           style: Theme.of(context).extension<AppTokens>()!.text.headingM,
@@ -269,8 +279,16 @@ class SettingsPlaceholder extends ConsumerWidget {
             leading: ExcludeSemantics(child: Icon(Icons.circle, color: color)),
             trailing: selected == mode ? const Icon(Icons.check) : null,
             selected: selected == mode,
-            onTap: () =>
-                ref.read(themeControllerProvider.notifier).select(mode),
+            onTap: () async {
+              final result = await ref
+                  .read(themeControllerProvider.notifier)
+                  .select(mode);
+              if (result is FailureResult<void> && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text(AppStrings.settingsSaveError)),
+                );
+              }
+            },
           ),
       ],
     );

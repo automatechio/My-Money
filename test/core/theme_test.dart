@@ -9,6 +9,8 @@ import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
 import 'package:rasid/main.dart';
 
+import '../fixtures/test_container.dart';
+
 void main() {
   double contrast(Color a, Color b) {
     final l1 = a.computeLuminance();
@@ -65,7 +67,7 @@ void main() {
     expect(a.copyWith().color, a.color);
   });
   testWidgets('theme selection and reduced motion propagate', (tester) async {
-    final container = ProviderContainer();
+    final container = testContainer();
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const RasidApp()),
@@ -74,9 +76,12 @@ void main() {
       tester.widget<MaterialApp>(find.byType(MaterialApp)).theme,
       AppTheme.dark,
     );
-    container
+    final write = container
         .read(themeControllerProvider.notifier)
         .select(AppThemeMode.midnightGold);
+    await tester.runAsync(() async {
+      await write;
+    });
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     final intermediate = Theme.of(tester.element(find.byType(SizedBox).last))

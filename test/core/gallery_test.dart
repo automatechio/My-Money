@@ -6,9 +6,11 @@ import 'package:rasid/main.dart';
 import 'package:rasid/navigation/app_router.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
+import '../fixtures/test_container.dart';
+
 void main() {
   testWidgets('debug gallery opens and changes theme', (tester) async {
-    final container = ProviderContainer();
+    final container = testContainer();
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const RasidApp()),

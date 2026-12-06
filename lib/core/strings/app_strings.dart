@@ -20,4 +20,7 @@ abstract final class AppStrings {
   static const emptyActivity = 'Your activity will appear here.';
   static const placeholder = 'This feature is coming soon.';
   static const notFound = 'Page not found';
+  static const settingsError = 'Settings could not be loaded.';
+  static const settingsSaveError = 'Theme could not be saved. Try again.';
+  static const retry = 'Retry';
 }

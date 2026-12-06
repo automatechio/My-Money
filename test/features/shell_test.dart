@@ -8,6 +8,8 @@ import 'package:rasid/features/shell/presentation/app_shell.dart';
 import 'package:rasid/main.dart';
 import 'package:rasid/navigation/app_router.dart';
 
+import '../fixtures/test_container.dart';
+
 void main() {
   testWidgets('reselecting the active tab scrolls its content to the top', (
     tester,
@@ -16,7 +18,11 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const ProviderScope(child: RasidApp()));
+    final container = testContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const RasidApp()),
+    );
     await tester.pumpAndSettle();
     final controller = tester
         .widget<PlaceholderTab>(find.byType(PlaceholderTab).first)
@@ -52,7 +58,7 @@ void main() {
   testWidgets(
     'tabs preserve their navigation stacks and hide the add button in settings',
     (tester) async {
-      final container = ProviderContainer();
+      final container = testContainer();
       addTearDown(container.dispose);
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -105,7 +111,7 @@ void main() {
     testWidgets(
       'quick action $label navigates and returns to the current tab',
       (tester) async {
-        final container = ProviderContainer();
+        final container = testContainer();
         addTearDown(container.dispose);
         await tester.pumpWidget(
           UncontrolledProviderScope(

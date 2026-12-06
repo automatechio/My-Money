@@ -1,4 +1,6 @@
 // ignore_for_file: deprecated_member_use
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rasid/core/money/money.dart';
@@ -31,11 +33,14 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
             AppThemeMode.light: 'Light',
             AppThemeMode.midnightGold: 'Gold',
           },
-          value: ref.watch(themeControllerProvider) == AppThemeMode.system
+          value:
+              (ref.watch(themeControllerProvider).value ?? AppThemeMode.dark) ==
+                  AppThemeMode.system
               ? AppThemeMode.dark
-              : ref.watch(themeControllerProvider),
-          onChanged: (mode) =>
-              ref.read(themeControllerProvider.notifier).select(mode),
+              : (ref.watch(themeControllerProvider).value ?? AppThemeMode.dark),
+          onChanged: (mode) => unawaited(
+            ref.read(themeControllerProvider.notifier).select(mode),
+          ),
         ),
         SizedBox(height: t.space.md),
         for (final variant in AppButtonVariant.values)

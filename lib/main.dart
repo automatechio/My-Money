@@ -15,7 +15,8 @@ class RasidApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Consumer(
     builder: (context, ref, child) {
-      final selection = ref.watch(themeControllerProvider);
+      final selection =
+          ref.watch(themeControllerProvider).value ?? AppThemeMode.dark;
       final brightness = MediaQuery.platformBrightnessOf(context);
       final theme = switch (selection) {
         AppThemeMode.dark => AppTheme.dark,
