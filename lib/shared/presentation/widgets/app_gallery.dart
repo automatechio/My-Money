@@ -3,12 +3,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rasid/core/icons/icon_palette.dart';
+import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
 import 'package:rasid/shared/presentation/widgets/app_controls.dart';
 import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
+import 'package:rasid/shared/presentation/widgets/icon_color_picker.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
 /// Developer gallery for shared components and theme previews.
@@ -21,6 +24,8 @@ class AppGallery extends ConsumerStatefulWidget {
 class _AppGalleryState extends ConsumerState<AppGallery> {
   final Set<int> selected = {};
   bool alternateAmount = false;
+  String selectedIcon = IconRegistry.fallbackKey;
+  String selectedColor = IconPalette.options.first.hex;
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
@@ -116,6 +121,12 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
         const AppTextField(label: 'Amount', helper: 'Enter an amount'),
         const AppTextField(label: 'Invalid', error: 'Check this value'),
         const AppTextField(label: 'Disabled field', enabled: false),
+        IconColorPicker(
+          iconKey: selectedIcon,
+          colorHex: selectedColor,
+          onIconChanged: (value) => setState(() => selectedIcon = value),
+          onColorChanged: (value) => setState(() => selectedColor = value),
+        ),
         const SectionHeader(title: 'Filters'),
         AppFilterChips(
           options: const {1: 'Income', 2: 'Expense'},

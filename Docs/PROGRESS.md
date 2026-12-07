@@ -9,6 +9,7 @@ Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
 ## Done
+- B3 Icon registry and picker ? 2026-12-07 ? Bundled stable icon keys, accessible colour and icon picker, legacy-value fallback and three theme goldens; full suite 169 tests.
 - B2 Entry repository and balance engine — 2026-12-07 — Atomic entry writes, protected linked operations, insufficient-funds checks, paged running-balance queries, and pure calculation.
 - B1 Container repository — 2026-12-07 — Atomic creation and opening-balance updates, metadata, archive/restore, ordering, reactive lists and grouped net worth; 11 repository tests.
 - A7 Settings persistence — 2026-12-06 — Settings DAO/repository and serialized theme updates use an app-private database; Android emulator confirmed theme persistence after restart.
@@ -26,6 +27,7 @@ Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 A
 - iOS storage channel is implemented but not built or exercised on this Windows host — iOS — medium.
 
 ## Decisions log
+- 2026-12-07 ? B3 uses bundled Flutter Material icons, covers seeded keys and preserves existing valid custom colours until explicitly changed.
 - 2026-12-06 — The existing dependency allowlist excludes path-provider packages; obtain app-private database directories through platform channels on Android and iOS.
 - 2026-12-06 — Single-branch income is added to its target after distributing by-plan income, so it does not alter other branches. Active-plan checking verifies the combined income total and both computed and effective limits.
 - 2026-12-06 — Adjusted tertiary text colours for all three themes to pass 4.5:1 contrast on standard surfaces, as documented in the design system.
