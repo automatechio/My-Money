@@ -7,6 +7,7 @@ import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/database/daos/containers_dao.dart';
+import 'package:rasid/data/repositories/balance_cache.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 
@@ -57,14 +58,6 @@ final class DriftContainerRepository implements ContainerRepository {
     final row = await dao.find(id);
     if (row == null) throw const _Abort(NotFoundFailure());
     return row;
-  }
-
-  Future<void> _recomputeBalance(String id) async {
-    final sum = await dao.balance(id);
-    await dao.updateContainer(
-      id,
-      ContainersCompanion(cachedBalance: Value(sum)),
-    );
   }
 
   Future<Result<T>> _write<T>(Future<T> Function() operation) async {
@@ -128,7 +121,7 @@ final class DriftContainerRepository implements ContainerRepository {
         updatedAt: now,
       ),
     );
-    await _recomputeBalance(id);
+    await BalanceCache(dao).recompute(id, now);
     return _map(await _required(id));
   });
 
@@ -183,8 +176,7 @@ final class DriftContainerRepository implements ContainerRepository {
       entries.single.id,
       EntriesCompanion(amount: Value(opening.value), updatedAt: Value(now)),
     );
-    await _recomputeBalance(id);
-    await dao.updateContainer(id, ContainersCompanion(updatedAt: Value(now)));
+    await BalanceCache(dao).recompute(id, now);
     return _map(await _required(id));
   });
 
