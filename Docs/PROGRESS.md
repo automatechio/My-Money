@@ -1,15 +1,16 @@
 # PROGRESS
 
 ## Current
-Next ticket: B3 — Icon registry and IconColorPicker.
-Start with B3 in `Docs/05-build-plan.md` and the icon and colour sections of `Docs/04-design-system.md`. B2 provides `EntryRepository` and `entryRepositoryProvider` for the later entry form. Complete the combined distribution and progress engine checkpoint after D2.
+Next ticket: B5 - Home tab.
+Start with B5 in `Docs/05-build-plan.md`, the container repository and the B4 container form. Complete the combined distribution and progress engine checkpoint after D2.
 User wants to know when to try the app on a phone: provide an installable test APK once B6 entry creation and B7 container log are working, and report the milestone explicitly. Financial safety and backup arrive later in milestone F.
 Gate A: Android emulator checked for the shell, quick-add sheet and persistent Light/Midnight Gold themes. Physical-phone verification and iOS build remain unverified.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
 ## Done
-- B3 Icon registry and picker ? 2026-12-07 ? Bundled stable icon keys, accessible colour and icon picker, legacy-value fallback and three theme goldens; full suite 169 tests.
+- B4 Container form - 2026-12-07 - Create and edit forms, atomic metadata and opening-balance updates, validation and duplicate-submit protection; full suite 180 tests.
+- B3 Icon registry and picker - 2026-12-07 - Bundled stable icon keys, accessible colour and icon picker, legacy-value fallback and three theme goldens; full suite 169 tests.
 - B2 Entry repository and balance engine — 2026-12-07 — Atomic entry writes, protected linked operations, insufficient-funds checks, paged running-balance queries, and pure calculation.
 - B1 Container repository — 2026-12-07 — Atomic creation and opening-balance updates, metadata, archive/restore, ordering, reactive lists and grouped net worth; 11 repository tests.
 - A7 Settings persistence — 2026-12-06 — Settings DAO/repository and serialized theme updates use an app-private database; Android emulator confirmed theme persistence after restart.
@@ -27,7 +28,8 @@ Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 A
 - iOS storage channel is implemented but not built or exercised on this Windows host — iOS — medium.
 
 ## Decisions log
-- 2026-12-07 ? B3 uses bundled Flutter Material icons, covers seeded keys and preserves existing valid custom colours until explicitly changed.
+- 2026-12-07 - Edit container metadata and its actual opening ledger entry in one transaction; read the opening entry separately from current balance.
+- 2026-12-07 - B3 uses bundled Flutter Material icons, covers seeded keys and preserves existing valid custom colours until explicitly changed.
 - 2026-12-06 — The existing dependency allowlist excludes path-provider packages; obtain app-private database directories through platform channels on Android and iOS.
 - 2026-12-06 — Single-branch income is added to its target after distributing by-plan income, so it does not alter other branches. Active-plan checking verifies the combined income total and both computed and effective limits.
 - 2026-12-06 — Adjusted tertiary text colours for all three themes to pass 4.5:1 contrast on standard surfaces, as documented in the design system.

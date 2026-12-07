@@ -152,6 +152,63 @@ final class DriftContainerRepository implements ContainerRepository {
       });
 
   @override
+  Future<Result<Money>> getOpeningAmount(String id) => _write(() async {
+    await _required(id);
+    final entries = await dao.openingEntries(id);
+    if (entries.length != 1) throw const _Abort(MissingOpeningEntryFailure());
+    return Money.piastres(entries.single.amount);
+  });
+
+  @override
+  Future<Result<MoneyContainer>> editWithOpening(
+    String id,
+    ContainerDetails details,
+    Money opening,
+  ) => _write(() async {
+    if (!_valid(details)) throw const _Abort(ValidationFailure());
+    final current = await _required(id);
+    final entries = await dao.openingEntries(id);
+    if (entries.length != 1) throw const _Abort(MissingOpeningEntryFailure());
+    final original = entries.single;
+    if (current.isArchived != 0 && opening.value != original.amount) {
+      throw const _Abort(ArchivedContainerFailure());
+    }
+    if (current.isArchived == 0) await _unique(details.name, exceptId: id);
+    final newBalance =
+        BigInt.from(await dao.balance(id)) -
+        BigInt.from(original.amount) +
+        BigInt.from(opening.value);
+    if (!newBalance.isValidInt ||
+        (!details.allowNegative &&
+            (opening.isNegative || newBalance.isNegative))) {
+      throw const _Abort(ValidationFailure());
+    }
+    final now = clock.nowUtc();
+    await dao.updateContainer(
+      id,
+      ContainersCompanion(
+        name: Value(details.name.trim()),
+        icon: Value(details.icon),
+        color: Value(details.color),
+        type: Value(details.type.sqlValue),
+        description: Value(details.description),
+        currency: Value(details.currency),
+        allowNegative: Value(details.allowNegative ? 1 : 0),
+        includeInTotal: Value(details.includeInTotal ? 1 : 0),
+        updatedAt: Value(now),
+      ),
+    );
+    if (opening.value != original.amount) {
+      await dao.updateEntry(
+        original.id,
+        EntriesCompanion(amount: Value(opening.value), updatedAt: Value(now)),
+      );
+      await BalanceCache(dao).recompute(id, now);
+    }
+    return _map(await _required(id));
+  });
+
+  @override
   Future<Result<MoneyContainer>> changeOpeningAmount(
     String id,
     Money opening,

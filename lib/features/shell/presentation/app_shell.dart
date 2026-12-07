@@ -219,8 +219,12 @@ class PlaceholderTab extends StatelessWidget {
         EmptyState(
           title: title,
           message: message,
-          actionLabel: AppStrings.add,
-          onAction: () => showQuickActions(context),
+          actionLabel: title == AppStrings.home
+              ? AppStrings.createContainer
+              : AppStrings.add,
+          onAction: title == AppStrings.home
+              ? () => context.push('/home/containers/new')
+              : () => showQuickActions(context),
         ),
       ],
     );

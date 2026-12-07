@@ -38,6 +38,58 @@ void main() {
     await db.close();
   });
 
+  test(
+    'opening read and combined edit use the ledger and roll back on failure',
+    () async {
+      final created = (await repository.create(
+        wallet,
+        const Money.piastres(1000),
+      ) as Success<MoneyContainer>).value;
+      const renamed = ContainerDetails(
+        name: 'Renamed',
+        icon: 'wallet',
+        color: '#123456',
+        type: ContainerType.cash,
+      );
+      expect(
+        (await repository.getOpeningAmount(
+          created.id,
+        ) as Success<Money>).value.value,
+        1000,
+      );
+      await db.customStatement(
+        "CREATE TRIGGER reject_opening_update BEFORE UPDATE OF amount ON entries BEGIN SELECT RAISE(ABORT, 'test'); END",
+      );
+      final failed = await repository.editWithOpening(
+        created.id,
+        renamed,
+        const Money.piastres(2000),
+      );
+      expect(
+        (failed as FailureResult<MoneyContainer>).failure,
+        isA<StorageFailure>(),
+      );
+      expect(
+        (await repository.watchOne(created.id).first)!.details.name,
+        'Wallet',
+      );
+      expect(
+        (await repository.getOpeningAmount(
+          created.id,
+        ) as Success<Money>).value.value,
+        1000,
+      );
+      await db.customStatement('DROP TRIGGER reject_opening_update');
+      final changed = await repository.editWithOpening(
+        created.id,
+        renamed,
+        const Money.piastres(2000),
+      );
+      expect((changed as Success<MoneyContainer>).value.balance.value, 2000);
+      expect(changed.value.details.name, 'Renamed');
+    },
+  );
+
   test('create stores one opening entry and derives the cache', () async {
     final result = await repository.create(
       wallet,

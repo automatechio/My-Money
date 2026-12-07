@@ -1,5 +1,34 @@
 abstract final class AppStrings {
   static const obscuredAmount = '••••••';
+  static const createContainer = 'Create container';
+  static const editContainer = 'Edit container';
+  static const containerName = 'Name';
+  static const containerType = 'Type';
+  static const containerDescription = 'Description';
+  static const allowNegative = 'Allow negative balance';
+  static const includeInTotal = 'Include in net worth';
+  static const save = 'Save';
+  static const openingBalanceWarning =
+      'This changes all balances after this date';
+  static const containerNameRequired = 'Enter a name.';
+  static const containerNameTooLong = 'Name must be 30 characters or fewer.';
+  static const containerDescriptionTooLong =
+      'Description must be 200 characters or fewer.';
+  static const containerOpeningInvalid = 'Enter a valid opening balance.';
+  static const containerNameDuplicate =
+      'A container with this name already exists.';
+  static const containerBalanceInvalid =
+      'Check the opening balance and whether negative balances are allowed.';
+  static const containerArchivedError = 'This container is archived.';
+  static const containerNotFound = 'This container could not be found.';
+  static const containerLoadError = 'Could not load this container.';
+  static const containerSaveError = 'Could not save the container. Try again.';
+  static const containerTypeCash = 'Cash';
+  static const containerTypeBank = 'Bank account';
+  static const containerTypeCard = 'Card';
+  static const containerTypeMobileWallet = 'Mobile wallet';
+  static const containerTypeSavings = 'Savings';
+  static const containerTypeOther = 'Other';
   static const openingBalance = 'Opening balance';
   static const iconPickerTitle = 'Icon';
   static const colorPickerTitle = 'Colour';

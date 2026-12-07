@@ -56,6 +56,16 @@ abstract interface class ContainerRepository {
     Money opening,
   );
   Future<Result<MoneyContainer>> edit(String id, ContainerDetails details);
+
+  /// Reads the ledger opening entry, which can differ from the current balance.
+  Future<Result<Money>> getOpeningAmount(String id);
+
+  /// Saves metadata and opening amount together in a single transaction.
+  Future<Result<MoneyContainer>> editWithOpening(
+    String id,
+    ContainerDetails details,
+    Money opening,
+  );
   Future<Result<MoneyContainer>> changeOpeningAmount(String id, Money opening);
   Future<Result<void>> reorder(List<String> activeIds);
   Future<Result<void>> archive(
