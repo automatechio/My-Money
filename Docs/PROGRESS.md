@@ -1,13 +1,14 @@
 # PROGRESS
 
 ## Current
-Next ticket: B1 — Container repository, following Gate A.
-Start with B1 in `Docs/05-build-plan.md`, the container and entry schema in `Docs/03-data-model.md`, and the repository contracts in `Docs/02-architecture.md`. Complete the combined distribution and progress engine checkpoint after D2.
+Next ticket: B2 — Entry repository and balance engine.
+Start with B2 in `Docs/05-build-plan.md`, the entry schema and indexes in `Docs/03-data-model.md`, and `lib/data/repositories/drift_container_repository.dart`. Preserve transactional balance recomputation, linked-transfer protections and existing container behavior. Complete the combined distribution and progress engine checkpoint after D2.
 Gate A: Android emulator checked for the shell, quick-add sheet and persistent Light/Midnight Gold themes. Physical-phone verification and iOS build remain unverified.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
 ## Done
+- B1 Container repository — 2026-12-07 — Atomic creation and opening-balance updates, metadata, archive/restore, ordering, reactive lists and grouped net worth; 11 repository tests.
 - A7 Settings persistence — 2026-12-06 — Settings DAO/repository and serialized theme updates use an app-private database; Android emulator confirmed theme persistence after restart.
 - A6 App shell and navigation — 2026-12-06 — Four preserved tab stacks, quick actions and temporary live theme selector. Widget tests and Android emulator launch, settings and quick-add sheet verified.
 - A5 Database — 2026-12-06 — SQLite schema, seeds, indexes, ledger and active-plan integrity checks; Android window functions and file reopen verified.

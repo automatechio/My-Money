@@ -1,5 +1,6 @@
 abstract final class AppStrings {
   static const obscuredAmount = '••••••';
+  static const openingBalance = 'Opening balance';
   static const home = 'Home';
   static const plan = 'Plan';
   static const activity = 'Activity';
