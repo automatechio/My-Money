@@ -10,6 +10,7 @@ import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/features/containers/presentation/container_form_screen.dart';
+import 'package:rasid/features/home/presentation/home_tab.dart';
 import 'package:rasid/features/shell/presentation/app_shell.dart';
 import 'package:rasid/shared/presentation/widgets/app_gallery.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
@@ -36,11 +37,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/home',
-                builder: (context, state) => PlaceholderTab(
-                  title: AppStrings.home,
-                  message: AppStrings.emptyHome,
-                  controller: controllers[0],
-                ),
+                builder: (context, state) =>
+                    HomeTab(controller: controllers[0]),
                 routes: [
                   GoRoute(
                     path: 'containers/new',

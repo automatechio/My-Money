@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/theme/app_theme.dart';
+import 'package:rasid/features/home/presentation/home_tab.dart';
 import 'package:rasid/features/shell/presentation/app_shell.dart';
 import 'package:rasid/main.dart';
 import 'package:rasid/navigation/app_router.dart';
@@ -24,11 +25,9 @@ void main() {
       UncontrolledProviderScope(container: container, child: const RasidApp()),
     );
     await tester.pumpAndSettle();
-    final controller = tester
-        .widget<PlaceholderTab>(find.byType(PlaceholderTab).first)
-        .controller;
+    final controller = tester.widget<HomeTab>(find.byType(HomeTab)).controller;
     expect(controller.position.maxScrollExtent, greaterThan(0));
-    controller.jumpTo(controller.position.maxScrollExtent);
+    controller.jumpTo(controller.position.maxScrollExtent / 2);
     await tester.pump();
     final savedOffset = controller.offset;
     await tester.tap(

@@ -12,12 +12,14 @@ class MoneyText extends StatelessWidget {
     this.style,
     this.showSign = false,
     this.showCurrency = true,
+    this.currencyCode = AppConstants.defaultCurrency,
     this.colorBySign = false,
     this.obscured = false,
     super.key,
   });
   final Money money;
   final TextStyle? style;
+  final String currencyCode;
   final bool showSign, showCurrency, colorBySign, obscured;
   @override
   Widget build(BuildContext context) {
@@ -26,7 +28,7 @@ class MoneyText extends StatelessWidget {
     final value = MoneyFormatter(locale: locale)
         .format(
           money,
-          currencyCode: showCurrency ? AppConstants.defaultCurrency : '',
+          currencyCode: showCurrency ? currencyCode : '',
           obscured: obscured,
         )
         .trimRight();
@@ -51,12 +53,14 @@ class AnimatedMoneyText extends StatelessWidget {
     this.style,
     this.showSign = false,
     this.showCurrency = true,
+    this.currencyCode = AppConstants.defaultCurrency,
     this.colorBySign = false,
     this.obscured = false,
     super.key,
   });
   final Money money;
   final TextStyle? style;
+  final String currencyCode;
   final bool showSign, showCurrency, colorBySign, obscured;
   @override
   Widget build(BuildContext context) {
@@ -66,7 +70,7 @@ class AnimatedMoneyText extends StatelessWidget {
     final formatted = MoneyFormatter(locale: locale)
         .format(
           money,
-          currencyCode: showCurrency ? AppConstants.defaultCurrency : '',
+          currencyCode: showCurrency ? currencyCode : '',
           obscured: obscured,
         )
         .trimRight();

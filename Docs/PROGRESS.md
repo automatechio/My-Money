@@ -1,14 +1,15 @@
 # PROGRESS
 
 ## Current
-Next ticket: B5 - Home tab.
-Start with B5 in `Docs/05-build-plan.md`, the container repository and the B4 container form. Complete the combined distribution and progress engine checkpoint after D2.
+Next ticket: B6 - Amount keypad and entry form.
+Start with B6 in `Docs/05-build-plan.md`, the entry repository, money parser, shared sheet and quick action routes. Complete the combined distribution and progress engine checkpoint after D2.
 User wants to know when to try the app on a phone: provide an installable test APK once B6 entry creation and B7 container log are working, and report the milestone explicitly. Financial safety and backup arrive later in milestone F.
 Gate A: Android emulator checked for the shell, quick-add sheet and persistent Light/Midnight Gold themes. Physical-phone verification and iOS build remain unverified.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
 ## Done
+- B5 Home tab - 2026-12-13 - Live per-currency totals, container creation and edit access, persisted drag ordering and recoverable errors. Full suite: 189 tests.
 - B4 Container form - 2026-12-07 - Create and edit forms, atomic metadata and opening-balance updates, validation and duplicate-submit protection; full suite 180 tests.
 - B3 Icon registry and picker - 2026-12-07 - Bundled stable icon keys, accessible colour and icon picker, legacy-value fallback and three theme goldens; full suite 169 tests.
 - B2 Entry repository and balance engine — 2026-12-07 — Atomic entry writes, protected linked operations, insufficient-funds checks, paged running-balance queries, and pure calculation.

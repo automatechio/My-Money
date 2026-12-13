@@ -107,7 +107,7 @@ class AppButton extends StatelessWidget {
                       Icon(leadingIcon),
                       SizedBox(width: t.space.sm),
                     ],
-                    Text(label),
+                    Flexible(child: Text(label, textAlign: TextAlign.center)),
                     if (trailingIcon != null) ...[
                       SizedBox(width: t.space.sm),
                       Icon(trailingIcon),

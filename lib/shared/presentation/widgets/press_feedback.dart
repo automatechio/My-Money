@@ -23,13 +23,13 @@ class _PressFeedbackState extends State<PressFeedback> {
     final motion = MotionConfig.of(context);
     return Listener(
       onPointerDown: (_) {
-        if (widget.enabled) setState(() => pressed = true);
+        if (mounted && widget.enabled) setState(() => pressed = true);
       },
       onPointerUp: (_) {
-        if (pressed) setState(() => pressed = false);
+        if (mounted && pressed) setState(() => pressed = false);
       },
       onPointerCancel: (_) {
-        if (pressed) setState(() => pressed = false);
+        if (mounted && pressed) setState(() => pressed = false);
       },
       child: AnimatedScale(
         scale: pressed && !motion.reducedMotion ? .97 : 1,

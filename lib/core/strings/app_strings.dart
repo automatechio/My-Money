@@ -102,6 +102,16 @@ abstract final class AppStrings {
   static const midnightGold = 'Midnight Gold';
   static const system = 'System';
   static const emptyHome = 'Your containers will appear here.';
+  static const createFirstContainer = 'Create your first container';
+  static const netWorth = 'Net worth';
+  static const yourContainers = 'Your containers';
+  static const archivedContainers = 'Archived containers';
+  static const thisMonth = 'This month';
+  static const thisMonthPlaceholder = 'Your monthly plan will appear here.';
+  static const homeLoadError = 'Could not load your containers.';
+  static const reorderError = 'Could not save the container order. Try again.';
+  static const reorderContainer = 'Reorder container';
+
   static const emptyPlan = 'Your income plan will appear here.';
   static const emptyActivity = 'Your activity will appear here.';
   static const placeholder = 'This feature is coming soon.';
