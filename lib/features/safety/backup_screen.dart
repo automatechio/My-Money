@@ -1,7 +1,7 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rasid/application/providers/safety_provider.dart';
+import 'package:rasid/application/services/backup_service.dart';
 import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
@@ -21,7 +21,7 @@ class _Backup extends ConsumerState<BackupScreen> {
       busy = true;
       message = null;
     });
-    final service = ref.read(safetyProvider);
+    final service = ref.read(backupServiceProvider);
     try {
       if (!restore) {
         if (await service.export()) message = SafetyStrings.done;

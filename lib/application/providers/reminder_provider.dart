@@ -11,6 +11,7 @@ final reminderProvider = Provider(
 final reminderWatcher = Provider<void>((ref) {
   final db = ref.watch(appDatabaseProvider);
   final service = ref.watch(reminderProvider);
+  unawaited(service.syncSchedule().catchError((Object _) {}));
   Timer? debounce;
   void schedule() {
     debounce?.cancel();

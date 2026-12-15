@@ -2,16 +2,22 @@
 
 ## Current
 Next ticket: F5/F6 device acceptance and Gate E payday-cycle validation.
-Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release candidate 1.0.0+2. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
+Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.1+3. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
+
+## Android 1.0.1+3 - 2026-12-15
+- Extracted plan commands with a concurrent-submit guard and separated backup operations from app lock.
+- Restored the Arabic project map. Run release.cmd for versioned signed APKs and release notes in ../Releases.
+- Analysis clean, 226 tests passed. Verified signatures, package IDs and version codes for all three APKs.
+- API 36 x86_64 emulator upgraded from 4002 to 4003 with the same first install time and UpdateCheck wallet intact. After the process exited, a forced JobScheduler run finished successfully. Check actual notification delivery under power saving on a phone.
 
 ## Release candidate - 2026-12-15
 - B6-B9: purchase/income keypad, container history, activity search and archive flows.
 - C1-C4: paired transfers, fees, reconciliation adjustments and history.
 - D2-D7: periods, progress, templates, plans, payday and settings.
-- E1-E7: usage views, entry hints, charts, local alerts and month-end review. Alerts are checked on database changes and hourly while the app runs. Closed-app scheduled delivery is pending.
+- E1-E7: usage views, entry hints, charts, local alerts and month-end review. Alerts are checked on database changes and hourly while the app runs. Android background checks added in 1.0.1.
 - F1-F4: lock, privacy, Android document picker and versioned backup validation. Restore validates in a separate database before confirmation and repeats validation in the replacement transaction.
 - Automated checks: 225 Flutter tests passed, including a 5,000-entry query fixture, rollover and corrupted backups. Static analysis clean. The fixture verifies correctness, not display frame rate.
 - F5/F6: personal Android release build. Physical-device, screen-reader, cold-start, frame-rate, save-latency and full payday-cycle acceptance remain open.
@@ -20,7 +26,7 @@ Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 A
 - Delivery: sibling path Releases/v1.0.0-rc2 with three APKs and SHA256SUMS.txt.
 
 ## Done
-- Project cleanup and architecture review ? 2026-12-15 ? See [project map](../PROJECT_MAP.md) for local archives, release paths, module ownership and follow-ups. Split safety screens, notification service and entry budget query/preview.
+- Project cleanup and architecture review - 2026-12-15 - See [project map](../PROJECT_MAP.md) for local archives, release paths, module ownership and follow-ups. Split safety screens, notification service and entry budget query/preview.
 - B5 Home tab - 2026-12-13 - Live per-currency totals, container creation and edit access, persisted drag ordering and recoverable errors. Full suite: 189 tests.
 - B4 Container form - 2026-12-07 - Create and edit forms, atomic metadata and opening-balance updates, validation and duplicate-submit protection; full suite 180 tests.
 - B3 Icon registry and picker - 2026-12-07 - Bundled stable icon keys, accessible colour and icon picker, legacy-value fallback and three theme goldens; full suite 169 tests.

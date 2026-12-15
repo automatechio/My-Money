@@ -7,7 +7,6 @@ import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/database/daos/settings_dao.dart';
-import 'package:rasid/data/repositories/backup_repository.dart';
 
 final safetyProvider = Provider(
   (ref) => AppLockService(ref.watch(appDatabaseProvider)),
@@ -67,17 +66,4 @@ class AppLockService {
       );
   Future<int> timeout() async =>
       int.tryParse(await storage.read(key: 'timeout') ?? '') ?? 0;
-  Future<bool> export() async =>
-      await channel.invokeMethod<String>(
-        'export',
-        await BackupRepository(db).export(),
-      ) !=
-      null;
-  Future<String?> importFile() async {
-    final raw = await channel.invokeMethod<String>('import');
-    if (raw != null) await BackupRepository(db).validate(raw);
-    return raw;
-  }
-
-  Future<void> restore(String raw) => BackupRepository(db).restore(raw);
 }

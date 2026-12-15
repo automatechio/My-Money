@@ -44,7 +44,7 @@ class _BranchEditor extends ConsumerState<BranchEditorScreen> {
     if (busy) return;
     setState(() => busy = true);
     final result = await ref
-        .read(_branchesRepo)
+        .read(planCommandsProvider)
         .save(
           id: widget.branchId,
           name: name.text,

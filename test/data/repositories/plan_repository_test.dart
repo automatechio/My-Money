@@ -10,6 +10,7 @@ import 'package:rasid/data/repositories/month_end_repository.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
+import 'package:rasid/features/plans/plan_commands.dart';
 
 void main() {
   late AppDatabase db;
@@ -141,6 +142,24 @@ void main() {
         await repo.editLimit(id, food, LimitMode.fixed, 1),
         isA<FailureResult<void>>(),
       );
+    },
+  );
+  test(
+    'rapid duplicate income is blocked and subsequent commands work',
+    () async {
+      final commands = PlanCommands(repo, BranchRepository(db));
+      Future<Result<String>> submit() => commands.addIncome(
+        id,
+        containerId: wallet,
+        amount: const Money.piastres(50000),
+        label: 'Income',
+        date: date,
+      );
+      final first = submit();
+      expect(await submit(), isA<FailureResult<String>>());
+      expect(await first, isA<Success<String>>());
+      expect((await repo.incomes(id).first).length, 1);
+      expect(await commands.activate(id), isA<Success<void>>());
     },
   );
 }

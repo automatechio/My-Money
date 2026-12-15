@@ -53,7 +53,7 @@ class PlanSetupScreen extends ConsumerWidget {
                   onPressed: () async {
                     if (await _confirm(context, S.remove) && context.mounted) {
                       final response = await ref
-                          .read(_repo)
+                          .read(planCommandsProvider)
                           .removeIncome(entry.id);
                       if (context.mounted) _ok(context, response);
                     }
@@ -79,7 +79,9 @@ class PlanSetupScreen extends ConsumerWidget {
           {'': S.pick, for (final b in available) b.id: b.name},
           (key) async {
             if (key.isEmpty) return;
-            final response = await ref.read(_repo).addBranch(id, key);
+            final response = await ref
+                .read(planCommandsProvider)
+                .addBranch(id, key);
             if (context.mounted) _ok(context, response);
           },
         ),
@@ -95,7 +97,9 @@ class PlanSetupScreen extends ConsumerWidget {
           onPressed: preview == null || rows.isEmpty
               ? null
               : () async {
-                  final response = await ref.read(_repo).activate(id);
+                  final response = await ref
+                      .read(planCommandsProvider)
+                      .activate(id);
                   if (context.mounted && _ok(context, response)) {
                     context.go('/plan');
                   }
@@ -142,7 +146,7 @@ class _LimitTile extends ConsumerWidget {
         : Money.zero;
     Future<void> change(LimitMode mode, int? amount) async {
       final response = await ref
-          .read(_repo)
+          .read(planCommandsProvider)
           .editLimit(row.planId, row.branchId, mode, amount);
       if (context.mounted) _ok(context, response);
     }
@@ -352,7 +356,7 @@ class _Payday extends ConsumerState<PaydayScreen> {
           if (busy) return;
           setState(() => busy = true);
           final response = await ref
-              .read(_repo)
+              .read(planCommandsProvider)
               .addIncome(
                 plan.id,
                 containerId: selected,

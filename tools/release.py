@@ -1,0 +1,105 @@
+"""Build and verify a personal Android update from a clean source snapshot."""
+import argparse
+import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT.parent / "Releases"
+CERT = "3d03564717b897f933a3210b20afbad8af256642e72abba261ab43e62fc21d6a"
+APP = "com.rasid.rasid"
+ABIS = {"armeabi-v7a": 1000, "arm64-v8a": 2000, "x86_64": 4000}
+
+
+def output(*args):
+    return subprocess.check_output(args, encoding="utf8", errors="replace", cwd=ROOT)
+
+
+def verify(apk, tools, version, code):
+    java = Path(os.environ["JAVA_HOME"]) / "bin/java.exe"
+    info = output(java, "-jar", tools / "lib/apksigner.jar", "verify", "--print-certs", apk)
+    hashes = re.findall(r"certificate SHA-256 digest: ([a-f0-9]+)", info)
+    if hashes != [CERT]:
+        raise ValueError(f"Unexpected signing key: {apk.name}")
+    data = output(tools / "aapt.exe", "dump", "badging", apk)
+    if f"package: name='{APP}' versionCode='{code}' versionName='{version}'" not in data:
+        raise ValueError(f"Package or version mismatch: {data.splitlines()[0]}")
+    with apk.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest().upper()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--notes", help="Short description of the changes")
+    args = parser.parse_args()
+    pub = ROOT / "pubspec.yaml"
+    original = pub.read_text(encoding="utf8")
+    pattern = r"(?m)^version: (\d+\.\d+\.\d+)\+(\d+)$"
+    current, number = re.search(pattern, original).groups()
+    versions = [tuple(map(int, current.split(".")))]
+    builds = [2, int(number)]
+    OUT.mkdir(exist_ok=True)
+    for folder in OUT.glob("v*"):
+        if not folder.is_dir():
+            continue
+        if re.fullmatch(r"v\d+\.\d+\.\d+", folder.name):
+            versions.append(tuple(map(int, folder.name[1:].split("."))))
+            builds.append(json.loads((folder / "release.json").read_text(encoding="utf8"))["build"])
+    major, minor, patch = max(versions)
+    version = f"{major}.{minor}.{patch+1}"
+    build = max(builds)+1
+    target = OUT / ("v"+version)
+    print(f"Building {version}+{build}", flush=True)
+    if target.exists() or build >= 1000:
+        raise ValueError("Check existing version or split APK code range")
+    keys = Path.home()/".rasid"
+    for name in ["rasid.p12", "signing.txt"]:
+        if not (keys/name).is_file():
+            raise FileNotFoundError(keys/name)
+    local = (ROOT/"android/local.properties").read_text(encoding="utf8")
+    sdk = Path(re.search(r"(?m)^sdk.dir=(.+)$",local)[1].replace("\\\\","\\").replace("\\:",":"))
+    tools = max((p for p in (sdk/"build-tools").iterdir() if re.fullmatch(r"\d+\.\d+\.\d+",p.name)),key=lambda p:tuple(map(int,p.name.split("."))))
+    os.environ.setdefault("JAVA_HOME",r"C:\Program Files\Android\Android Studio\jbr")
+    flutter = shutil.which("flutter")
+    revision = output("git","rev-parse","HEAD").strip()
+    dirty = bool(output("git","status","--porcelain").strip())
+    notes = args.notes or output("git","log","-1","--format=%s").strip()
+    updated = re.sub(pattern, f"version: {version}+{build}",original)
+    with tempfile.TemporaryDirectory(prefix="rasid-build-",ignore_cleanup_errors=True) as tmp:
+        stage = Path(tmp)
+        for name in ["lib","test","assets","android"]:
+            shutil.copytree(ROOT/name,stage/name,ignore=shutil.ignore_patterns(".gradle","build",".kotlin","*.jks","*.p12","key.properties"))
+        for name in ["pubspec.lock","analysis_options.yaml"]:
+            shutil.copy2(ROOT/name,stage/name)
+        (stage/"pubspec.yaml").write_text(updated,encoding="utf8")
+        for command in [["pub","get","--offline","--enforce-lockfile"],["analyze","--no-pub"],["test","--no-pub","--concurrency=3","-r","expanded"],["build","apk","--no-pub","--release","--split-per-abi"]]:
+            subprocess.run([flutter,*command],cwd=stage,check=True)
+        with tempfile.TemporaryDirectory(dir=OUT,prefix=".pending-") as temp:
+            dest=Path(temp)/target.name
+            dest.mkdir()
+            files={}
+            for abi,offset in ABIS.items():
+                name=f"app-{abi}-release.apk"
+                apk=dest/name
+                shutil.copy2(stage/"build/app/outputs/flutter-apk"/name,apk)
+                files[name]=verify(apk,tools,version,offset+build)
+            date=datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            metadata=dict(version=version,build=build,date=date,notes=notes,package=APP,certificate= CERT,commit=revision,workingTreeChanged=dirty,sha256=files)
+            (dest/"release.json").write_text(json.dumps(metadata,indent=2,ensure_ascii=False),encoding="utf8")
+            (dest/"SHA256SUMS.txt").write_text("".join(f"{h}  {n}\n" for n,h in files.items()),encoding="ascii")
+            (dest/"RELEASE.md").write_text(f"# Rasīd {version}  ·  {build}\n\n{date}\n\n{notes}\n\nAndroid · {APP}\n\n- ARM64: app-arm64-v8a-release.apk\n- ARMv7: app-armeabi-v7a-release.apk\n- Emulator: app-x86_64-release.apk\n\nSource: {revision} (local changes: {dirty})\n\nAnalysis, tests and signature checks passed.\n",encoding="utf8")
+            if pub.read_text(encoding="utf8")!=original:
+                raise RuntimeError("Version changed during build")
+            dest.rename(target)
+            pub.write_text(updated,encoding="utf8")
+    print(target)
+
+
+if __name__=="__main__":
+    main()

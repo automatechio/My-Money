@@ -19,6 +19,7 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rasid/storage")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "scheduleReminders" -> result.success(ReminderJob.configure(this, call.arguments == true))
                     "databaseDirectory" -> result.success(filesDir.absolutePath)
                     "derive" -> {
                         val pin = call.argument<String>("pin")!!.toCharArray()

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:rasid/core/strings/reminder_strings.dart';
@@ -14,6 +15,16 @@ class LocalNotificationService {
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
     ),
   );
+  Future<void> syncSchedule() async {
+    final prefs = await _storage.readAll();
+    final any = prefs.entries.any(
+      (e) => e.key.startsWith('notify_') && e.value == 'true',
+    );
+    final scheduled = await const MethodChannel('rasid/storage')
+        .invokeMethod<bool>('scheduleReminders', any);
+    if (scheduled != true) throw StateError('Scheduling failed');
+  }
+
   Future<bool> enabled(String key) async =>
       await _storage.read(key: 'notify_$key') == 'true';
   Future<bool> toggle(String key, bool value) async {
@@ -27,6 +38,7 @@ class LocalNotificationService {
       if (granted != true) return false;
     }
     await _storage.write(key: 'notify_$key', value: value.toString());
+    await syncSchedule();
     return value;
   }
 

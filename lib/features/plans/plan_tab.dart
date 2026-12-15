@@ -18,7 +18,7 @@ class _CreatePlan extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => AppButton(
     label: first ? S.create : S.template,
     onPressed: () async {
-      final r = await ref.read(_repo).create(date);
+      final r = await ref.read(planCommandsProvider).create(date);
       if (context.mounted && _ok(context, r) && r is Success<String>) {
         await context.push('/plan/setup?planId=${r.value}');
       }

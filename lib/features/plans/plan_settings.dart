@@ -33,7 +33,7 @@ class _Settings extends ConsumerState<PlanSettingsScreen> {
         label: S.save,
         onPressed: () async {
           final response = await ref
-              .read(_repo)
+              .read(planCommandsProvider)
               .settingsUpdate(
                 int.tryParse(day.text) ?? 0,
                 int.tryParse(reminder.text) ?? -1,
@@ -79,7 +79,7 @@ class CategoryMapScreen extends ConsumerWidget {
           choices,
           (v) async {
             final result = await ref
-                .read(_branchesRepo)
+                .read(planCommandsProvider)
                 .mapCategory(c.id, v.isEmpty ? null : v);
             if (context.mounted) _ok(context, result);
           },
@@ -121,7 +121,7 @@ class _Templates extends ConsumerWidget {
                 }
                 if (!context.mounted) return;
                 final result = await ref
-                    .read(_branchesRepo)
+                    .read(planCommandsProvider)
                     .archive(b.id, archived: b.isArchived == 0);
                 if (context.mounted) _ok(context, result);
               },
