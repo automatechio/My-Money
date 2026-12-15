@@ -47,6 +47,12 @@ xcuserdata/
 
 # Signing secrets, backups & coverage (docs/06-coding-standards.md section 19)
 *.jks
+*.p12
+*.keystore
+signing.txt
+rasid-backup*.json
+hs_err_pid*.log
+replay_pid*.log
 key.properties
 *.rasid-backup.json
 .rasid-backup.json

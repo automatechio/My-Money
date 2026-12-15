@@ -1,0 +1,49 @@
+import 'package:drift/drift.dart' show Variable;
+import 'package:rasid/core/money/money.dart';
+import 'package:rasid/data/database/app_database.dart';
+import 'package:rasid/domain/engine/purchase_preview.dart';
+
+typedef BudgetSelection = ({DateTime day, String? editing});
+Stream<Map<String, EntryBudget>> watchEntryBudgets(
+  AppDatabase db,
+  BudgetSelection selection,
+) {
+  final day = selection.day.toIso8601String().substring(0, 10);
+  return db
+      .customSelect(
+        '''
+SELECT b.id,b.name,b.alert_at_bp,l.effective_limit,
+COALESCE((SELECT SUM(-e.amount) FROM entries e
+ WHERE e.branch_id=b.id AND e.deleted_at IS NULL
+ AND e.kind IN ('purchase','fee','income','adjustment') AND e.id<>?
+ AND e.occurred_at>=strftime('%s',p.period_start,'utc')*1000
+ AND e.occurred_at<strftime('%s',p.period_end,'+1 day','utc')*1000),0) AS used
+FROM monthly_plans p JOIN plan_branch_limits l ON p.id=l.plan_id
+ JOIN branches b ON l.branch_id=b.id
+WHERE p.status='active' AND ? BETWEEN p.period_start AND p.period_end
+ AND b.kind<>'save' AND b.is_archived=0 ORDER BY l.sort_order
+''',
+        variables: [
+          Variable.withString(selection.editing ?? ''),
+          Variable.withString(day),
+        ],
+        readsFrom: {
+          db.entries,
+          db.branches,
+          db.monthlyPlans,
+          db.planBranchLimits,
+        },
+      )
+      .watch()
+      .map(
+        (rows) => {
+          for (final r in rows)
+            r.read<String>('id'): (
+              name: r.read<String>('name'),
+              limit: Money.piastres(r.read<int>('effective_limit')),
+              used: Money.piastres(r.read<int>('used')),
+              alert: r.read<int>('alert_at_bp'),
+            ),
+        },
+      );
+}

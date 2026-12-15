@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasid/application/providers/safety_provider.dart';
+import 'package:rasid/application/services/local_notification_service.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/core/theme/app_theme.dart';
 import 'package:rasid/data/database/app_database.dart';
-import 'package:rasid/features/reminders.dart';
-import 'package:rasid/features/safety.dart';
+import 'package:rasid/features/safety/lock_gate.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
 void main() {

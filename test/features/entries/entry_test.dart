@@ -7,10 +7,10 @@ import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/theme/app_theme.dart';
+import 'package:rasid/domain/engine/purchase_preview.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/domain/repositories/entry_repository.dart';
-import 'package:rasid/features/entries/budget_hint.dart';
 import 'package:rasid/features/entries/entry_controller.dart';
 import 'package:rasid/shared/presentation/widgets/amount_keypad.dart';
 

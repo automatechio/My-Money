@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rasid/application/providers/entry_budget_provider.dart';
 import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/formatting/money_formatter.dart';
 import 'package:rasid/core/money/money.dart';

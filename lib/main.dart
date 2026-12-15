@@ -6,7 +6,7 @@ import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/theme/app_theme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
-import 'package:rasid/features/safety.dart';
+import 'package:rasid/features/safety/lock_gate.dart';
 import 'package:rasid/navigation/app_router.dart';
 
 void main() => runApp(const ProviderScope(child: LockGate(child: RasidApp())));

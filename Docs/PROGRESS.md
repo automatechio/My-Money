@@ -17,9 +17,10 @@ Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 A
 - F5/F6: personal Android release build. Physical-device, screen-reader, cold-start, frame-rate, save-latency and full payday-cycle acceptance remain open.
 
 - Signed APKs for ARM64, ARMv7 and x86_64 verified with apksigner. ARM64 is 21.8 MiB. The x86_64 APK installed on a fresh API 36 emulator and displayed Home on first launch and on an offline restart. Emulator cold starts measured 5.666 s and 6.729 s, above the 1.5 s target. Physical phone timing is pending.
-- Delivery: sibling folder Rasid-1.0.0-rc2 with three APKs and SHA256SUMS.txt.
+- Delivery: sibling path Releases/v1.0.0-rc2 with three APKs and SHA256SUMS.txt.
 
 ## Done
+- Project cleanup and architecture review ? 2026-12-15 ? See [project map](../PROJECT_MAP.md) for local archives, release paths, module ownership and follow-ups. Split safety screens, notification service and entry budget query/preview.
 - B5 Home tab - 2026-12-13 - Live per-currency totals, container creation and edit access, persisted drag ordering and recoverable errors. Full suite: 189 tests.
 - B4 Container form - 2026-12-07 - Create and edit forms, atomic metadata and opening-balance updates, validation and duplicate-submit protection; full suite 180 tests.
 - B3 Icon registry and picker - 2026-12-07 - Bundled stable icon keys, accessible colour and icon picker, legacy-value fallback and three theme goldens; full suite 169 tests.

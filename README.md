@@ -1,5 +1,7 @@
 # rasid
 
+[????? ??????? ????????? ?????? ????????](PROJECT_MAP.md)
+
 رصيد تطبيق Flutter لإدارة الحسابات الشخصية وتوزيع الدخل الشهري على الجهاز. ابدأ من [دليل الفريق](Docs/07-engineering-guide.md) لمعرفة مكان كل تعديل وطريقة اختباره، ثم راجع [سجل التقدم](Docs/PROGRESS.md) و[التذكرة الحالية في خطة التنفيذ](Docs/05-build-plan.md).
 
 من المجلد اللي فيه `pubspec.yaml`، شغّل `flutter pub get` ثم `flutter analyze` و`flutter test`. لتجربة التطبيق على جهاز Android متصل أو محاكي، شغّل `flutter run`.
