@@ -4,16 +4,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rasid/application/providers/safety_provider.dart';
 import 'package:rasid/core/constants/app_constants.dart';
 import 'package:rasid/core/icons/icon_palette.dart';
 import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/money/money.dart';
+import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/features/home/presentation/home_controller.dart';
+import 'package:rasid/features/plans/plan_screens.dart';
+import 'package:rasid/features/reconciliation/due_badge.dart';
 import 'package:rasid/shared/presentation/widgets/app_controls.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
@@ -46,7 +51,34 @@ class HomeTab extends ConsumerWidget {
       body: CustomScrollView(
         controller: controller,
         slivers: [
-          const SliverAppBar.large(title: Text(AppStrings.home)),
+          SliverAppBar.large(
+            title: const Text(AppStrings.home),
+            actions: [
+              IconButton(
+                tooltip: PrivacyScope.hidden(context)
+                    ? SafetyStrings.show
+                    : SafetyStrings.privacy,
+                icon: Icon(
+                  PrivacyScope.hidden(context)
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+                onPressed: () async {
+                  try {
+                    await ref
+                        .read(safetyProvider)
+                        .hide(!PrivacyScope.hidden(context));
+                  } on Exception {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text(SafetyStrings.error)),
+                      );
+                    }
+                  }
+                },
+              ),
+            ],
+          ),
           SliverPadding(
             padding: EdgeInsetsDirectional.symmetric(
               horizontal: tokens.space.screen,
@@ -75,19 +107,7 @@ class HomeTab extends ConsumerWidget {
                       style: tokens.text.displayL,
                     ),
                   SizedBox(height: tokens.space.lg),
-                  AppCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(AppStrings.thisMonth, style: tokens.text.headingS),
-                        SizedBox(height: tokens.space.sm),
-                        Text(
-                          AppStrings.thisMonthPlaceholder,
-                          style: tokens.text.bodyM,
-                        ),
-                      ],
-                    ),
-                  ),
+                  const HomePlanSummary(),
                   SizedBox(height: tokens.space.lg),
                   Row(
                     children: [
@@ -207,6 +227,7 @@ class _ContainerCard extends StatelessWidget {
                     color: tokens.color.textSecondary,
                   ),
                 ),
+                RebalanceDueBadge(container: container),
                 MoneyText(
                   money: container.balance,
                   currencyCode: container.details.currency,

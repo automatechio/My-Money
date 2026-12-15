@@ -4,7 +4,17 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseDir = File(System.getProperty("user.home"), ".rasid")
+val releaseSecret = File(releaseDir, "signing.txt")
 android {
+    signingConfigs {
+        if (releaseSecret.exists()) create("personal") {
+            storeFile = File(releaseDir, "rasid.p12")
+            storePassword = releaseSecret.readText().trim()
+            keyAlias = "rasid"
+            keyPassword = storePassword
+        }
+    }
     namespace = "com.rasid.rasid"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
@@ -16,7 +26,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.rasid.rasid"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -32,9 +41,7 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("personal")
         }
     }
 }

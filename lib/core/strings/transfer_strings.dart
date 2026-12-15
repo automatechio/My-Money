@@ -1,0 +1,25 @@
+abstract final class TransferStrings {
+  static const from = 'From',
+      to = 'To',
+      fee = 'Fee',
+      note = 'Note',
+      swap = 'Swap accounts',
+      tag = 'Save branch',
+      none = 'No savings tag',
+      outgoing = 'Transfer to',
+      incoming = 'Transfer from',
+      feeTitle = 'Transfer fee',
+      missing = 'Choose two active containers.',
+      same = 'Choose a different destination.',
+      positive = 'Enter an amount above zero.',
+      invalidFee = 'Enter a valid fee.',
+      failed =
+          'Could not save the transfer. Check both containers and their currencies.',
+      remove = 'Delete transfer',
+      confirm = 'Delete both sides of this transfer and any fee?',
+      cancel = 'Cancel',
+      archive = 'Transfer and archive',
+      deleted = 'Transfer deleted',
+      restoreFailed = 'Could not undo the transfer deletion.',
+      onlyHas = 'only has';
+}

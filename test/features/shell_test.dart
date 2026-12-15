@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/theme/app_theme.dart';
+import 'package:rasid/features/entries/entry_form.dart';
 import 'package:rasid/features/home/presentation/home_tab.dart';
 import 'package:rasid/features/shell/presentation/app_shell.dart';
 import 'package:rasid/main.dart';
@@ -124,13 +125,12 @@ void main() {
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
         final router = container.read(appRouterProvider);
-        expect(
-          find.byWidgetPredicate(
-            (widget) =>
-                widget is PlaceholderDestination && widget.title == label,
-          ),
-          findsOneWidget,
-        );
+        if (label != AppStrings.transfer) {
+          expect(
+            tester.widget<EntryForm>(find.byType(EntryForm)).income,
+            label == AppStrings.income,
+          );
+        }
         expect(
           router
               .routerDelegate

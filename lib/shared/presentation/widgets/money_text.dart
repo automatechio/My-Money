@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:rasid/core/constants/app_constants.dart';
 import 'package:rasid/core/formatting/money_formatter.dart';
 import 'package:rasid/core/money/money.dart';
+import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 
 /// Displays a formatted exact amount. Privacy replaces the entire value.
@@ -24,6 +25,7 @@ class MoneyText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
+    final obscured = this.obscured || PrivacyScope.hidden(context);
     final locale = Localizations.localeOf(context).toString();
     final value = MoneyFormatter(locale: locale)
         .format(
@@ -66,6 +68,7 @@ class AnimatedMoneyText extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
     final motion = MotionConfig.of(context);
+    final obscured = this.obscured || PrivacyScope.hidden(context);
     final locale = Localizations.localeOf(context).toString();
     final formatted = MoneyFormatter(locale: locale)
         .format(

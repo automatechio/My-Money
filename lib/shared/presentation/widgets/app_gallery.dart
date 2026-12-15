@@ -11,6 +11,7 @@ import 'package:rasid/core/theme/theme_controller.dart';
 import 'package:rasid/shared/presentation/widgets/app_controls.dart';
 import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
+import 'package:rasid/shared/presentation/widgets/budget_charts.dart';
 import 'package:rasid/shared/presentation/widgets/icon_color_picker.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
@@ -48,6 +49,16 @@ class _AppGalleryState extends ConsumerState<AppGallery> {
           ),
         ),
         SizedBox(height: t.space.md),
+        const ProgressBarWithPace(
+          progressBp: 8500,
+          elapsedBp: 6000,
+          label: '85%',
+        ),
+        BudgetDonut(
+          weights: const [3, 1],
+          colors: [t.color.accent, t.color.income],
+          label: '75%',
+        ),
         for (final variant in AppButtonVariant.values)
           Padding(
             padding: EdgeInsetsDirectional.only(bottom: t.space.sm),

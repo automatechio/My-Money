@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/core/theme/app_color_scheme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
@@ -293,6 +294,22 @@ class SettingsPlaceholder extends ConsumerWidget {
                 );
               }
             },
+          ),
+        for (final (label, path, icon) in [
+          (SafetyStrings.plans, 'plan', Icons.calendar_month_outlined),
+          (SafetyStrings.categories, 'categories', Icons.category_outlined),
+          (
+            SafetyStrings.notifications,
+            'notifications',
+            Icons.notifications_outlined,
+          ),
+          (SafetyStrings.lock, 'security', Icons.lock_outline),
+          (SafetyStrings.backup, 'backup', Icons.save_alt),
+        ])
+          ListTile(
+            leading: Icon(icon),
+            title: Text(label),
+            onTap: () => context.push('/settings/$path'),
           ),
       ],
     );

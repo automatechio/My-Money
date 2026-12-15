@@ -1,12 +1,23 @@
 # PROGRESS
 
 ## Current
-Next ticket: B6 - Amount keypad and entry form.
-Start with B6 in `Docs/05-build-plan.md`, the entry repository, money parser, shared sheet and quick action routes. Complete the combined distribution and progress engine checkpoint after D2.
-User wants to know when to try the app on a phone: provide an installable test APK once B6 entry creation and B7 container log are working, and report the milestone explicitly. Financial safety and backup arrive later in milestone F.
-Gate A: Android emulator checked for the shell, quick-add sheet and persistent Light/Midnight Gold themes. Physical-phone verification and iOS build remain unverified.
+Next ticket: F5/F6 device acceptance and Gate E payday-cycle validation.
+Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release candidate 1.0.0+2. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
+Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
+
+## Release candidate - 2026-12-15
+- B6-B9: purchase/income keypad, container history, activity search and archive flows.
+- C1-C4: paired transfers, fees, reconciliation adjustments and history.
+- D2-D7: periods, progress, templates, plans, payday and settings.
+- E1-E7: usage views, entry hints, charts, local alerts and month-end review. Alerts are checked on database changes and hourly while the app runs. Closed-app scheduled delivery is pending.
+- F1-F4: lock, privacy, Android document picker and versioned backup validation. Restore validates in a separate database before confirmation and repeats validation in the replacement transaction.
+- Automated checks: 225 Flutter tests passed, including a 5,000-entry query fixture, rollover and corrupted backups. Static analysis clean. The fixture verifies correctness, not display frame rate.
+- F5/F6: personal Android release build. Physical-device, screen-reader, cold-start, frame-rate, save-latency and full payday-cycle acceptance remain open.
+
+- Signed APKs for ARM64, ARMv7 and x86_64 verified with apksigner. ARM64 is 21.8 MiB. The x86_64 APK installed on a fresh API 36 emulator and displayed Home on first launch and on an offline restart. Emulator cold starts measured 5.666 s and 6.729 s, above the 1.5 s target. Physical phone timing is pending.
+- Delivery: sibling folder Rasid-1.0.0-rc2 with three APKs and SHA256SUMS.txt.
 
 ## Done
 - B5 Home tab - 2026-12-13 - Live per-currency totals, container creation and edit access, persisted drag ordering and recoverable errors. Full suite: 189 tests.

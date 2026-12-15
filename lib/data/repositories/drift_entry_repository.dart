@@ -89,7 +89,7 @@ final class DriftEntryRepository implements EntryRepository {
   Future<LedgerEntry> _required(String id) async {
     final row = await entries.findIncludingDeleted(id);
     if (row == null) throw const _Abort(NotFoundFailure());
-    return _map(row);
+    return mapLedgerEntry(row);
   }
 
   Future<void> _checkIndependent(LedgerEntry entry) async {
@@ -200,32 +200,32 @@ final class DriftEntryRepository implements EntryRepository {
         (rows) => rows
             .map(
               (row) => EntryLogRow(
-                entry: _map(row.$1),
+                entry: mapLedgerEntry(row.$1),
                 runningBalance: Money.piastres(row.$2),
               ),
             )
             .toList(growable: false),
       );
-
-  LedgerEntry _map(EntryRecord row) => LedgerEntry(
-    id: row.id,
-    containerId: row.containerId,
-    kind: EntryKind.values.firstWhere((kind) => kind.sqlValue == row.kind),
-    amount: Money.piastres(row.amount),
-    title: row.title,
-    occurredAt: row.occurredAt,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    deletedAt: row.deletedAt,
-    categoryId: row.categoryId,
-    branchId: row.branchId,
-    note: row.note,
-    transferGroupId: row.transferGroupId,
-    planIncomeId: row.planIncomeId,
-    reconciliationId: row.reconciliationId,
-    attachmentPath: row.attachmentPath,
-  );
 }
+
+LedgerEntry mapLedgerEntry(EntryRecord row) => LedgerEntry(
+  id: row.id,
+  containerId: row.containerId,
+  kind: EntryKind.values.firstWhere((kind) => kind.sqlValue == row.kind),
+  amount: Money.piastres(row.amount),
+  title: row.title,
+  occurredAt: row.occurredAt,
+  createdAt: row.createdAt,
+  updatedAt: row.updatedAt,
+  deletedAt: row.deletedAt,
+  categoryId: row.categoryId,
+  branchId: row.branchId,
+  note: row.note,
+  transferGroupId: row.transferGroupId,
+  planIncomeId: row.planIncomeId,
+  reconciliationId: row.reconciliationId,
+  attachmentPath: row.attachmentPath,
+);
 
 final class _Abort implements Exception {
   const _Abort(this.failure);

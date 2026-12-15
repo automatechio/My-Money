@@ -10,8 +10,16 @@ import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/features/containers/presentation/container_form_screen.dart';
+import 'package:rasid/features/entries/entry_form.dart';
+import 'package:rasid/features/entries/ledger_screen.dart';
 import 'package:rasid/features/home/presentation/home_tab.dart';
+import 'package:rasid/features/plans/plan_screens.dart';
+import 'package:rasid/features/reconciliation/month_end_screen.dart';
+import 'package:rasid/features/reconciliation/rebalance_screen.dart';
+import 'package:rasid/features/reminders.dart';
+import 'package:rasid/features/safety.dart';
 import 'package:rasid/features/shell/presentation/app_shell.dart';
+import 'package:rasid/features/transfers/transfer_screen.dart';
 import 'package:rasid/shared/presentation/widgets/app_gallery.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
 
@@ -19,10 +27,8 @@ import 'package:rasid/shared/presentation/widgets/app_states.dart';
 final appRouterProvider = Provider<GoRouter>((ref) {
   final root = GlobalKey<NavigatorState>();
   final controllers = List.generate(4, (_) => ScrollController());
-  GoRoute placeholder(String path, String title) => GoRoute(
-    path: path,
-    builder: (context, state) => PlaceholderDestination(title: title),
-  );
+  GoRoute page(String path, Widget Function(GoRouterState s) build) =>
+      GoRoute(path: path, builder: (context, state) => build(state));
   final router = GoRouter(
     navigatorKey: root,
     initialLocation: '/home',
@@ -44,21 +50,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     path: 'containers/new',
                     builder: (context, state) => const ContainerFormScreen(),
                   ),
-                  placeholder('containers/archived', AppStrings.home),
+                  page(
+                    'containers/archived',
+                    (s) => const ArchivedContainers(),
+                  ),
                   GoRoute(
                     path: 'containers/:containerId/edit',
                     builder: (context, state) => _ContainerEditLoader(
                       id: state.pathParameters['containerId']!,
                     ),
                   ),
-                  placeholder('container/:containerId', AppStrings.home),
-                  placeholder(
-                    'container/:containerId/rebalance',
-                    AppStrings.home,
+                  page(
+                    'container/:containerId',
+                    (s) => LedgerScreen(
+                      containerId: s.pathParameters['containerId']!,
+                    ),
                   ),
-                  placeholder(
+                  page(
+                    'container/:containerId/rebalance',
+                    (s) => RebalanceScreen(
+                      containerId: s.pathParameters['containerId']!,
+                    ),
+                  ),
+                  page(
                     'container/:containerId/reconciliations',
-                    AppStrings.home,
+                    (s) => ReconciliationHistoryScreen(
+                      containerId: s.pathParameters['containerId']!,
+                    ),
                   ),
                 ],
               ),
@@ -68,17 +86,38 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/plan',
-                builder: (context, state) => PlaceholderTab(
-                  title: AppStrings.plan,
-                  message: AppStrings.emptyPlan,
-                  controller: controllers[1],
-                ),
+                builder: (context, state) =>
+                    PlanTab(controller: controllers[1]),
                 routes: [
-                  placeholder('setup', AppStrings.plan),
-                  placeholder('income/new', AppStrings.income),
-                  placeholder('branch/new', AppStrings.plan),
-                  placeholder('branch/:branchId', AppStrings.plan),
-                  placeholder('branch/:branchId/edit', AppStrings.plan),
+                  page(
+                    ':planId/close',
+                    (s) => MonthEndScreen(planId: s.pathParameters['planId']!),
+                  ),
+                  page(
+                    'setup',
+                    (s) => PlanSetupScreen(
+                      planId: s.uri.queryParameters['planId'],
+                    ),
+                  ),
+                  page(
+                    'income/new',
+                    (s) =>
+                        PaydayScreen(planId: s.uri.queryParameters['planId']),
+                  ),
+                  page('branch/new', (s) => const BranchEditorScreen()),
+                  page(
+                    'branch/:branchId',
+                    (s) => BranchDetailScreen(
+                      branchId: s.pathParameters['branchId']!,
+                      planId: s.uri.queryParameters['planId'],
+                    ),
+                  ),
+                  page(
+                    'branch/:branchId/edit',
+                    (s) => BranchEditorScreen(
+                      branchId: s.pathParameters['branchId'],
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -87,12 +126,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/activity',
-                builder: (context, state) => PlaceholderTab(
-                  title: AppStrings.activity,
-                  message: AppStrings.emptyActivity,
-                  controller: controllers[2],
-                ),
-                routes: [placeholder('entry/:entryId', AppStrings.activity)],
+                builder: (context, state) =>
+                    LedgerScreen(controller: controllers[2]),
+                routes: [
+                  page(
+                    'entry/:entryId',
+                    (s) => EntryDetail(id: s.pathParameters['entryId']!),
+                  ),
+                ],
               ),
             ],
           ),
@@ -103,18 +144,38 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) =>
                     SettingsPlaceholder(controller: controllers[3]),
                 routes: [
-                  placeholder('security', AppStrings.settings),
-                  placeholder('categories', AppStrings.settings),
-                  placeholder('backup', AppStrings.settings),
+                  page('notifications', (s) => const ReminderScreen()),
+                  page('plan', (s) => const PlanSettingsScreen()),
+                  page('security', (s) => const SecurityScreen()),
+                  page('categories', (s) => const CategoryMapScreen()),
+                  page('backup', (s) => const BackupScreen()),
                 ],
               ),
             ],
           ),
         ],
       ),
-      placeholder('/entry/purchase', AppStrings.purchase),
-      placeholder('/entry/income', AppStrings.income),
-      placeholder('/transfer', AppStrings.transfer),
+      page(
+        '/entry/purchase',
+        (s) => EntryForm(containerId: s.uri.queryParameters['containerId']),
+      ),
+      page(
+        '/entry/income',
+        (s) => EntryForm(
+          income: true,
+          containerId: s.uri.queryParameters['containerId'],
+        ),
+      ),
+      page(
+        '/transfer',
+        (s) => TransferScreen(
+          sourceId:
+              s.uri.queryParameters['sourceId'] ??
+              s.uri.queryParameters['containerId'],
+          groupId: s.uri.queryParameters['groupId'],
+          archiveSource: s.uri.queryParameters['archive'] == '1',
+        ),
+      ),
       if (kDebugMode)
         GoRoute(
           path: '/_gallery',

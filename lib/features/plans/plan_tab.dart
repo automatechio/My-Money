@@ -1,0 +1,390 @@
+part of 'plan_screens.dart';
+
+final _usage = StreamProvider.autoDispose.family(
+  (ref, String id) => ref.watch(_repo).watchUsage(id),
+);
+final _unplanned = StreamProvider.autoDispose.family(
+  (ref, String id) => ref.watch(_repo).watchUnplanned(id),
+);
+final _tagged = StreamProvider.autoDispose.family(
+  (ref, (String, String) ids) => ref.watch(_repo).tagged(ids.$1, ids.$2),
+);
+
+class _CreatePlan extends ConsumerWidget {
+  const _CreatePlan({required this.date, this.first = true});
+  final DateTime date;
+  final bool first;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AppButton(
+    label: first ? S.create : S.template,
+    onPressed: () async {
+      final r = await ref.read(_repo).create(date);
+      if (context.mounted && _ok(context, r) && r is Success<String>) {
+        await context.push('/plan/setup?planId=${r.value}');
+      }
+    },
+  );
+}
+
+class PlanTab extends ConsumerStatefulWidget {
+  const PlanTab({required this.controller, super.key});
+  final ScrollController controller;
+  @override
+  ConsumerState<PlanTab> createState() => _PlanTabState();
+}
+
+class _PlanTabState extends ConsumerState<PlanTab> {
+  String? selected;
+  @override
+  Widget build(BuildContext context) {
+    final data = ref.watch(_plans);
+    final plans = data.value ?? [];
+    final current = _chosen(plans, selected) ?? _chosen(plans, null);
+    final today = ref.watch(_today);
+    final tokens = Theme.of(context).extension<AppTokens>()!;
+    return AppScaffold(
+      title: S.plan,
+      scrollController: widget.controller,
+      children: [
+        if (data.hasError)
+          ErrorState(
+            message: S.loadingError,
+            retryLabel: S.retry,
+            onRetry: () => ref.invalidate(_plans),
+          )
+        else if (!data.hasValue)
+          const LoadingSkeleton(shape: SkeletonShape.card)
+        else if (current == null) ...[
+          _CreatePlan(date: today),
+          const _Templates(),
+        ] else ...[
+          _select(S.period, current.id, {
+            for (final p in plans)
+              p.id: '${p.periodStart} – ${p.periodEnd} · ${p.status}',
+          }, (id) => setState(() => selected = id)),
+          SizedBox(height: tokens.space.md),
+          _Overview(plan: current),
+          if (current.status != 'closed') ...[
+            AppButton(
+              label: S.paid,
+              onPressed: () =>
+                  context.push('/plan/income/new?planId=${current.id}'),
+            ),
+            AppButton(
+              label: S.setup,
+              variant: AppButtonVariant.tonal,
+              onPressed: () => context.push('/plan/setup?planId=${current.id}'),
+            ),
+            if (current.status == 'active')
+              TextButton(
+                onPressed: () => context.push('/plan/${current.id}/close'),
+                child: const Text(S.close),
+              ),
+          ],
+          if (plans.first.periodEnd.compareTo(planDate(today)) < 0)
+            _CreatePlan(date: today, first: false),
+          const _Templates(),
+          SizedBox(height: tokens.space.space16),
+        ],
+      ],
+    );
+  }
+}
+
+class HomePlanSummary extends ConsumerWidget {
+  const HomePlanSummary({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final active = ref
+        .watch(_plans)
+        .value
+        ?.where((p) => p.status == 'active')
+        .firstOrNull;
+    return AppCard(
+      onTap: () => context.go('/plan'),
+      child: active == null
+          ? const Text(S.empty)
+          : _Overview(plan: active, compact: true),
+    );
+  }
+}
+
+class _Overview extends ConsumerWidget {
+  const _Overview({required this.plan, this.compact = false});
+  final MonthlyPlanRecord plan;
+  final bool compact;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(_usage(plan.id));
+    if (data.hasError) {
+      return ErrorState(
+        message: S.loadingError,
+        retryLabel: S.retry,
+        onRetry: () => ref.invalidate(_usage(plan.id)),
+      );
+    }
+    if (!data.hasValue) return const LoadingSkeleton(shape: SkeletonShape.card);
+    final rows = data.requireValue;
+    final unplanned = ref.watch(_unplanned(plan.id)).value ?? Money.zero;
+    final totals = budgetTotals(
+      rows,
+      Money.piastres(plan.totalIncome),
+      unplanned,
+    );
+    final tokens = Theme.of(context).extension<AppTokens>()!;
+    Future<void> detail(BranchUsage row) async {
+      await context.push<void>('/plan/branch/${row.id}?planId=${plan.id}');
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _line(S.left, totals.left),
+        if (!compact) ...[
+          BudgetDonut(
+            weights: [for (final row in rows) row.limit.value],
+            colors: [
+              for (final row in rows)
+                IconPalette.resolve(row.color, tokens.color.accent),
+            ],
+            label: S.planned,
+            onTap: (i) => detail(rows[i]),
+          ),
+          if (rows.isNotEmpty)
+            Text(
+              '${S.period} · ${fieldAmount(rows.first.progress.elapsedBp)}%',
+            ),
+          if (!totals.available.isZero)
+            _line(
+              totals.available.isNegative ? S.over : S.unassigned,
+              totals.available.abs(),
+            ),
+          _line(S.unplanned, unplanned),
+          for (final row in rows)
+            Padding(
+              padding: EdgeInsetsDirectional.symmetric(
+                vertical: tokens.space.sm,
+              ),
+              child: AppCard(
+                onTap: () => detail(row),
+                child: _BranchBody(row: row),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _BranchBody extends StatelessWidget {
+  const _BranchBody({required this.row});
+  final BranchUsage row;
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).extension<AppTokens>()!;
+    final progress = row.progress;
+    final state = progress.state.name;
+    final saved = row.kind == 'save';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: t.space.sm,
+          children: [
+            Text(row.name, style: t.text.headingS),
+            StatePill(
+              label: saved ? S.funded : state,
+              icon: Icons.circle_outlined,
+              color: saved
+                  ? t.color.success
+                  : state == 'over'
+                  ? t.color.error
+                  : progress.progressBp >= row.alertAtBp
+                  ? t.color.warning
+                  : t.color.accent,
+            ),
+          ],
+        ),
+        SizedBox(height: t.space.sm),
+        ProgressBarWithPace(
+          progressBp: progress.progressBp,
+          elapsedBp: progress.elapsedBp,
+          label: '${row.name} ${fieldAmount(progress.progressBp)}%',
+        ),
+        SizedBox(height: t.space.sm),
+        _line(
+          saved
+              ? S.funded
+              : row.kind == 'bills'
+              ? S.paidBills
+              : S.used,
+          row.used,
+        ),
+        _line(row.kind == 'debt' ? S.debt : S.remaining, progress.remaining),
+        if (row.kind == 'spend') _line(S.daily, progress.safePerDay),
+        if (!saved && progress.aheadOfPace.value > 0)
+          _line(S.ahead, progress.aheadOfPace),
+      ],
+    );
+  }
+}
+
+class BranchDetailScreen extends ConsumerWidget {
+  const BranchDetailScreen({required this.branchId, this.planId, super.key});
+  final String branchId;
+  final String? planId;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final plans = ref.watch(_plans).value ?? [];
+    final plan = _chosen(plans, planId);
+    if (plan == null) return _waiting(plans.isNotEmpty);
+    final data = ref.watch(_usage(plan.id));
+    final row = data.value?.where((r) => r.id == branchId).firstOrNull;
+    if (row == null) return _waiting(data.hasValue || data.hasError);
+    final entries = ref.watch(_tagged((plan.id, branchId)));
+    return _page(row.name, [
+      _BranchBody(row: row),
+      if (row.kind == 'save')
+        SavingsProgress(progressBp: row.progress.progressBp),
+      if (row.kind == 'debt')
+        ProgressBarWithPace(
+          progressBp: 10000 - row.progress.progressBp,
+          elapsedBp: 0,
+          label: S.debt,
+        ),
+      const Text(S.history),
+      for (final p
+          in plans
+              .where((p) => p.periodStart.compareTo(plan.periodStart) <= 0)
+              .take(6))
+        _History(plan: p, branchId: branchId),
+      const Text(S.activity),
+      if (entries.hasError)
+        const Text(S.loadingError)
+      else if (!entries.hasValue)
+        const LoadingSkeleton(shape: SkeletonShape.row)
+      else if (entries.requireValue.isEmpty)
+        const Text(S.noEntries)
+      else
+        for (final entry in entries.requireValue)
+          ListTile(
+            title: Text(entry.title),
+            subtitle: Text(planDate(entry.occurredAt.toLocal())),
+            trailing: MoneyText(money: Money.piastres(entry.amount)),
+            onTap: () => context.push('/activity/entry/${entry.id}'),
+          ),
+    ]);
+  }
+}
+
+class _History extends ConsumerWidget {
+  const _History({required this.plan, required this.branchId});
+  final MonthlyPlanRecord plan;
+  final String branchId;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final row = ref
+        .watch(_usage(plan.id))
+        .value
+        ?.where((r) => r.id == branchId)
+        .firstOrNull;
+    if (row == null) return const SizedBox.shrink();
+    return Column(
+      children: [
+        _line(plan.periodStart, row.used),
+        ProgressBarWithPace(
+          progressBp: row.progress.progressBp,
+          elapsedBp: 0,
+          label: plan.periodStart,
+        ),
+      ],
+    );
+  }
+}
+
+class SavingsProgress extends StatefulWidget {
+  const SavingsProgress({required this.progressBp, super.key});
+  final int progressBp;
+  @override
+  State<SavingsProgress> createState() => _SavingsProgress();
+}
+
+class _SavingsProgress extends State<SavingsProgress>
+    with SingleTickerProviderStateMixin {
+  late final wave = AnimationController(vsync: this);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final motion = MotionConfig.of(context);
+    wave.duration = motion.motion.shimmer;
+    if (motion.enableLooping &&
+        TickerMode.valuesOf(context).enabled &&
+        !PrivacyScope.hidden(context)) {
+      wave.repeat();
+    } else {
+      wave.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    wave.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (PrivacyScope.hidden(context)) return const SizedBox.shrink();
+    final t = Theme.of(context).extension<AppTokens>()!;
+    return Center(
+      child: SizedBox(
+        width: t.space.space16 * 2,
+        height: t.space.space16 * 2.5,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(t.radius.lg),
+          child: ColoredBox(
+            color: t.color.surfaceRaised,
+            child: CustomPaint(
+              painter: _Water(wave, widget.progressBp, t.color.success),
+              child: widget.progressBp >= 10000
+                  ? Icon(
+                      Icons.check_circle,
+                      color: t.color.surface,
+                      size: t.space.xxl,
+                    )
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Water extends CustomPainter {
+  _Water(this.wave, this.progress, this.color) : super(repaint: wave);
+  final Animation<double> wave;
+  final int progress;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height * (1 - progress.clamp(0, 10000) / 10000);
+    final amplitude = progress <= 0 || progress >= 10000
+        ? 0.0
+        : size.height * .04;
+    final path = Path()..moveTo(0, size.height);
+    for (int i = 0; i <= 48; i++) {
+      final x = i / 48;
+      path.lineTo(
+        size.width * x,
+        y + amplitude * math.sin(2 * math.pi * (x + wave.value)),
+      );
+    }
+    path.lineTo(size.width, size.height);
+    canvas.drawPath(path..close(), Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_Water old) =>
+      old.progress != progress || old.color != color || old.wave != wave;
+}

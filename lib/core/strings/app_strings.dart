@@ -1,4 +1,12 @@
 abstract final class AppStrings {
+  static const closeWarning =
+      'Closing makes this period read-only and applies the listed transfers and rollovers.';
+  static const closeFailed =
+      'Could not close this period. Review the balances and savings destinations.';
+  static const onBudget = 'Branches on budget',
+      previousSaved = 'Saved last period',
+      biggestOver = 'Largest overspend',
+      sourceWallet = 'Transfer savings from';
   static const obscuredAmount = '••••••';
   static const createContainer = 'Create container';
   static const editContainer = 'Edit container';

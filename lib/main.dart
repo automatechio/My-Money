@@ -1,12 +1,15 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rasid/application/providers/safety_provider.dart';
+import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/theme/app_theme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
+import 'package:rasid/features/safety.dart';
 import 'package:rasid/navigation/app_router.dart';
 
-void main() => runApp(const ProviderScope(child: RasidApp()));
+void main() => runApp(const ProviderScope(child: LockGate(child: RasidApp())));
 
 /// Root application widget. Navigation is introduced in A6.
 class RasidApp extends StatelessWidget {
@@ -25,8 +28,12 @@ class RasidApp extends StatelessWidget {
         AppThemeMode.system =>
           brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
       };
+      final hidden = ref.watch(safetySettingsProvider).value?.hideBalances != 0;
       return MaterialApp.router(
         theme: theme,
+        debugShowCheckedModeBanner: false,
+        builder: (context, child) =>
+            PrivacyScope(obscured: hidden, child: child!),
         routerConfig: ref.watch(appRouterProvider),
         themeAnimationDuration: MotionConfig.of(context)
             .duration(const AppMotion().medium),

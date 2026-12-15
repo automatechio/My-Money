@@ -1,0 +1,122 @@
+part of 'plan_repository.dart';
+
+typedef BranchUsage = ({
+  String id,
+  String name,
+  String kind,
+  String color,
+  int alertAtBp,
+  Money limit,
+  Money used,
+  BranchProgress progress,
+});
+
+const usageSql = """
+SELECT b.id,b.name,b.kind,b.color,b.alert_at_bp,l.effective_limit,
+ COALESCE(SUM(CASE
+ WHEN b.kind='save' THEN CASE WHEN e.kind='transfer_in' AND (b.linked_container_id IS NULL OR e.container_id=b.linked_container_id) THEN e.amount ELSE 0 END
+ WHEN b.kind='debt' AND e.kind='transfer_out' THEN -e.amount
+ WHEN e.kind IN ('purchase','fee','income','adjustment') THEN -e.amount
+ ELSE 0 END),0) AS used
+ FROM plan_branch_limits l JOIN branches b ON b.id=l.branch_id
+ LEFT JOIN entries e ON e.branch_id=b.id AND e.deleted_at IS NULL
+ AND e.occurred_at>=? AND e.occurred_at<?
+ WHERE l.plan_id=? GROUP BY l.id ORDER BY l.sort_order,b.id
+""";
+
+mixin PlanUsageQueries on PlanStore {
+  Future<(DateTime, DateTime)> _period(String id) async {
+    final row = await (db.select(
+      db.monthlyPlans,
+    )..where((p) => p.id.equals(id))).getSingle();
+    return (DateTime.parse(row.periodStart), DateTime.parse(row.periodEnd));
+  }
+
+  List<Variable<int>> _bounds(DateTime start, DateTime end) => [
+    Variable.withInt(start.millisecondsSinceEpoch),
+    Variable.withInt(
+      DateTime(end.year, end.month, end.day + 1).millisecondsSinceEpoch,
+    ),
+  ];
+  Stream<List<BranchUsage>> watchUsage(String planId) async* {
+    final (start, end) = await _period(planId);
+    yield* db
+        .customSelect(
+          usageSql,
+          variables: [..._bounds(start, end), Variable.withString(planId)],
+          readsFrom: {db.branches, db.entries, db.planBranchLimits},
+        )
+        .watch()
+        .map(
+          (rows) => rows.map((r) {
+            final used = Money.piastres(r.read<int>('used')),
+                limit = Money.piastres(r.read<int>('effective_limit'));
+            final alert = r.read<int>('alert_at_bp');
+            return (
+              id: r.read<String>('id'),
+              name: r.read<String>('name'),
+              kind: r.read<String>('kind'),
+              color: r.read<String>('color'),
+              alertAtBp: alert,
+              limit: limit,
+              used: used,
+              progress: branchProgress(
+                limit: limit,
+                used: used,
+                start: start,
+                end: end,
+                today: db.clock.nowLocal(),
+                alertAtBp: alert,
+              ),
+            );
+          }).toList(),
+        );
+  }
+
+  Stream<Money> watchUnplanned(String id) async* {
+    final (start, end) = await _period(id);
+    yield* db
+        .customSelect(
+          "SELECT COALESCE(SUM(-amount),0) AS n FROM entries WHERE deleted_at IS NULL AND branch_id IS NULL AND occurred_at>=? AND occurred_at<? AND kind IN ('purchase','fee')",
+          variables: _bounds(start, end),
+          readsFrom: {db.entries},
+        )
+        .watchSingle()
+        .map((r) => Money.piastres(r.read<int>('n')));
+  }
+
+  Stream<List<EntryRecord>> tagged(String id, String branch) async* {
+    final (start, end) = await _period(id);
+    yield* (db.select(db.entries)
+          ..where(
+            (e) =>
+                e.branchId.equals(branch) &
+                e.deletedAt.isNull() &
+                e.occurredAt.isBiggerOrEqualValue(
+                  start.millisecondsSinceEpoch,
+                ) &
+                e.occurredAt.isSmallerThanValue(
+                  DateTime(
+                    end.year,
+                    end.month,
+                    end.day + 1,
+                  ).millisecondsSinceEpoch,
+                ),
+          )
+          ..orderBy([(e) => OrderingTerm.desc(e.occurredAt)]))
+        .watch();
+  }
+}
+
+({Money left, Money available}) budgetTotals(
+  List<BranchUsage> rows,
+  Money total,
+  Money unplanned,
+) {
+  var left = total - unplanned, available = total;
+  for (final row in rows) {
+    left = left - row.used;
+    available = available - row.limit;
+  }
+  return (left: left, available: available);
+}
