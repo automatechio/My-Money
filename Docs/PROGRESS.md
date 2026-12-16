@@ -3,12 +3,14 @@
 ## Current
 Next ticket: Feedback group 3. Read [the feedback index](USER_FEEDBACK.md), then 03-icons-colors, 05-arabic and 06-identity under feedback/. Review designs before final asset selection.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
-Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.2+4. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
+Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.3+5. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
-## Group 2 and Android release delivery
+## Android 1.0.3+5 · Group 2 and Android release delivery
+- Published [v1.0.3](https://github.com/automatechio/My-Money/releases/tag/v1.0.3) after clean analysis and 237 passing tests. Verified the SHA-256 digests of all APKs and the checksum file. Older releases backfilled, RC marked prerelease.
+- API 36 x86_64 upgraded in place from 4004 to 4005. Original install time and UpdateCheck wallet retained. Settings reported offline in airplane mode and up to date online. Periodic job 7164 completed in the background. Verify an actual newer-version notification and download on the next release. Android build retained the previous CupertinoIcons font warning.
 - Home separates wallet totals from the budget. Container details group actions and expose active filter clearing. Category suggestions explain overrides and respect manual choices.
 - Settings can check the public GitHub release feed or disable periodic checks. Only Android's update service uses the network. Ledger features remain offline.
 - 237 Flutter tests passed. Kotlin comparison checks in tools/tests/ReleaseVersionTest.kt passed. See PROJECT_MAP.md for publishing and resuming a release. Tags are published independently of the manual feature branch push.
