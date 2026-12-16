@@ -3,12 +3,13 @@
 ## Current
 Next ticket: Feedback group 2, starting with Home, then container details and category suggestions. Read [the feedback index](USER_FEEDBACK.md) and the linked 04-home, 04-container and 04-category-suggestions notes before implementation.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
-Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.1+3. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
+Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.2+4. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
-## Feedback group 1 - 2026-12-16
+## Android 1.0.2+4 · Feedback group 1 - 2026-12-16
+- Release build from 52ce8f6 passed analysis, 234 tests and all three APK signature checks. API 36 emulator upgraded from 4003 to 4004 with unchanged first-install time and UpdateCheck wallet. Confirmed blank and preset choices in the installed build. Build warned about CupertinoIcons font, no direct uses found under lib/.
 - Plans can start empty, from two editable examples, or from a named on-device template. Save and replace rules independently of earlier plan limits. Template preferences are outside ledger backups. Shared branch metadata remains global.
 - Month-end starts from this month's own active branches. Protect prior periods, targeted income, tagged entries and rollover amounts when removing a branch.
 - Link an existing untagged income or a positive reconciliation in full, once, in its own period. Unlinking keeps the ledger intact. Mixed adjustments are out of scope.
