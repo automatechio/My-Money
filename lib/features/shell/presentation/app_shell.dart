@@ -8,6 +8,7 @@ import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/core/theme/app_color_scheme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
+import 'package:rasid/features/updates/update_settings.dart';
 import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
 
@@ -311,6 +312,7 @@ class SettingsPlaceholder extends ConsumerWidget {
             title: Text(label),
             onTap: () => context.push('/settings/$path'),
           ),
+        const UpdateSettings(),
       ],
     );
   }

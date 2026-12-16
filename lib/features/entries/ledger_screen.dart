@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rasid/core/constants/app_constants.dart';
+import 'package:rasid/core/icons/icon_palette.dart';
+import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/strings/ledger_strings.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
@@ -14,6 +16,7 @@ import 'package:rasid/features/entries/ledger_controller.dart';
 import 'package:rasid/features/entries/ledger_detail.dart';
 import 'package:rasid/features/home/presentation/home_controller.dart';
 import 'package:rasid/features/reconciliation/due_badge.dart';
+import 'package:rasid/shared/presentation/widgets/app_controls.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
@@ -120,6 +123,15 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
                     onChanged: (value) =>
                         search.debounce(value, (v) => change(() => term = v)),
                   ),
+                  if (filtered)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.filter_alt_off_outlined),
+                        label: const Text(LedgerStrings.clear),
+                        onPressed: clearFilters,
+                      ),
+                    ),
                   filters(),
                 ],
               ),
@@ -142,8 +154,15 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
             if (stream.isLoading)
               const SliverToBoxAdapter(child: LinearProgressIndicator()),
             if (previous.isEmpty && !stream.isLoading)
-              const SliverToBoxAdapter(
-                child: Center(child: Text(LedgerStrings.empty)),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsetsDirectional.all(t.space.lg),
+                  child: Center(
+                    child: Text(
+                      filtered ? LedgerStrings.empty : LedgerStrings.noActivity,
+                    ),
+                  ),
+                ),
               ),
             ...groups(previous, context),
             if (previous.length == limit)
@@ -161,6 +180,23 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
     );
   }
 
+  bool get filtered =>
+      term.isNotEmpty ||
+      kind != null ||
+      category != null ||
+      wallet != null ||
+      incoming != null ||
+      range != null;
+  void clearFilters() => change(() {
+    search.dispose();
+    input.clear();
+    term = '';
+    kind = null;
+    category = null;
+    wallet = null;
+    incoming = null;
+    range = null;
+  });
   Widget filters() {
     final categories = ref.watch(categoriesProvider).value ?? {};
     final wallets = ref.watch(homeContainersProvider).value ?? [];
@@ -219,19 +255,6 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
               );
               if (mounted && value != null) change(() => range = value);
             },
-          ),
-          TextButton(
-            onPressed: () => change(() {
-              search.dispose();
-              input.clear();
-              term = '';
-              kind = null;
-              category = null;
-              wallet = null;
-              incoming = null;
-              range = null;
-            }),
-            child: const Text(LedgerStrings.clear),
           ),
         ],
       ),
@@ -321,7 +344,25 @@ Iterable<Widget> groups(List<ActivityItem> rows, BuildContext context) sync* {
             return ListTile(
               key: ValueKey(entry.id),
               onTap: () => context.push('/activity/entry/${entry.id}'),
-              title: Text(entry.title),
+              leading: CircleAvatar(
+                backgroundColor: t.color.surfaceRaised,
+                foregroundColor: entry.transferGroupId != null
+                    ? t.color.accent
+                    : entry.amount.isNegative
+                    ? t.color.error
+                    : t.color.success,
+                child: Icon(switch (entry.kind) {
+                  EntryKind.transferIn ||
+                  EntryKind.transferOut => Icons.swap_horiz,
+                  EntryKind.adjustment => Icons.tune,
+                  EntryKind.opening => Icons.account_balance_wallet_outlined,
+                  _ =>
+                    entry.amount.isNegative
+                        ? Icons.north_east
+                        : Icons.south_west,
+                }),
+              ),
+              title: Text(entry.title, style: t.text.headingS),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -369,41 +410,124 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = Theme.of(context).extension<AppTokens>()!;
     final id = wallet.id;
+    final color = IconPalette.resolve(wallet.details.color, t.color.accent);
     return Padding(
       padding: EdgeInsetsDirectional.all(t.space.screen),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AnimatedMoneyText(
-            money: wallet.balance,
-            currencyCode: wallet.details.currency,
-            style: t.text.displayL,
-          ),
-          if (!wallet.archived) RebalanceDueBadge(container: wallet),
-          if (!wallet.archived)
-            Wrap(
-              alignment: WrapAlignment.center,
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final (label, path) in [
-                  (AppStrings.purchase, '/entry/purchase?containerId=$id'),
-                  (AppStrings.income, '/entry/income?containerId=$id'),
-                  (AppStrings.transfer, '/transfer?sourceId=$id'),
-                  (LedgerStrings.rebalance, '/home/container/$id/rebalance'),
-                  (
-                    LedgerStrings.history,
-                    '/home/container/$id/reconciliations',
-                  ),
-                  (AppStrings.editContainer, '/home/containers/$id/edit'),
-                ])
-                  TextButton(
-                    onPressed: () => context.push(path),
-                    child: Text(label),
-                  ),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: color,
+                      child: Icon(
+                        IconRegistry.resolve(wallet.details.icon),
+                        color: IconPalette.foreground(color),
+                      ),
+                    ),
+                    SizedBox(width: t.space.sm),
+                    Expanded(
+                      child: Text(LedgerStrings.balance, style: t.text.label),
+                    ),
+                    if (!wallet.archived)
+                      IconButton(
+                        tooltip: AppStrings.editContainer,
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () =>
+                            context.push('/home/containers/$id/edit'),
+                      ),
+                  ],
+                ),
+                SizedBox(height: t.space.sm),
+                AnimatedMoneyText(
+                  money: wallet.balance,
+                  currencyCode: wallet.details.currency,
+                  style: t.text.displayL,
+                ),
+                if (!wallet.archived) RebalanceDueBadge(container: wallet),
+              ],
+            ),
+          ),
+          if (!wallet.archived) ...[
+            SizedBox(height: t.space.md),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scale =
+                    MediaQuery.textScalerOf(context).scale(t.space.md) /
+                    t.space.md;
+                final columns = constraints.maxWidth >= t.space.xxl * 9 * scale
+                    ? 4
+                    : constraints.maxWidth >= t.space.xxl * 4 * scale
+                    ? 2
+                    : 1;
+                final gap = t.space.sm;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final (label, path, icon) in [
+                      (
+                        AppStrings.purchase,
+                        '/entry/purchase?containerId=$id',
+                        Icons.shopping_bag_outlined,
+                      ),
+                      (
+                        AppStrings.income,
+                        '/entry/income?containerId=$id',
+                        Icons.south_west,
+                      ),
+                      (
+                        AppStrings.transfer,
+                        '/transfer?sourceId=$id',
+                        Icons.swap_horiz,
+                      ),
+                      (
+                        LedgerStrings.rebalance,
+                        '/home/container/$id/rebalance',
+                        Icons.tune,
+                      ),
+                    ])
+                      SizedBox(
+                        width:
+                            (constraints.maxWidth - gap * (columns - 1)) /
+                            columns,
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            backgroundColor: t.color.accentSubtle,
+                            minimumSize: Size(0, t.space.touchTarget),
+                          ),
+                          onPressed: () => context.push(path),
+                          icon: Icon(icon),
+                          label: Text(label),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+            SizedBox(height: t.space.sm),
+            Text(LedgerStrings.rebalanceHint, style: t.text.caption),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                TextButton.icon(
+                  icon: const Icon(Icons.history),
+                  label: const Text(LedgerStrings.history),
+                  onPressed: () =>
+                      context.push('/home/container/$id/reconciliations'),
+                ),
                 TextButton(
                   onPressed: () => archiveContainer(context, ref, wallet),
                   child: const Text(LedgerStrings.archive),
                 ),
               ],
             ),
+          ],
+          Text(LedgerStrings.transactions, style: t.text.headingM),
         ],
       ),
     );

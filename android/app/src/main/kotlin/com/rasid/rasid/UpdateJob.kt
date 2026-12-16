@@ -1,0 +1,154 @@
+package com.rasid.rasid
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import androidx.core.app.NotificationCompat
+import org.json.JSONObject
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
+
+private const val REPOSITORY = "automatechio/My-Money"
+private const val CHANNEL = "app_updates"
+private const val JOB_ID = 7164
+private const val HOUR = 60L * 60 * 1000
+
+internal class ReleaseChecks(private val context: Context) {
+    private val prefs = context.getSharedPreferences(CHANNEL, Context.MODE_PRIVATE)
+    private val scheduler = context.getSystemService(JobScheduler::class.java)
+    private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val info = context.packageManager.getPackageInfo(context.packageName, 0)
+    val current = requireNotNull(info.versionName)
+    val enabled get() = prefs.getBoolean("enabled", true)
+    val allowed get() = notifications.areNotificationsEnabled() &&
+        (Build.VERSION.SDK_INT < 26 ||
+            notifications.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE)
+
+    fun configure(on: Boolean): Boolean {
+        if (!on) {
+            scheduler.cancel(JOB_ID)
+            notifications.cancel(JOB_ID)
+        } else if (scheduler.getPendingJob(JOB_ID) == null) {
+            val request = JobInfo.Builder(JOB_ID, ComponentName(context, UpdateJob::class.java))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setPeriodic(HOUR)
+                .setPersisted(true)
+                .build()
+            if (scheduler.schedule(request) != JobScheduler.RESULT_SUCCESS) return false
+        }
+        prefs.edit().putBoolean("enabled", on).apply()
+        return true
+    }
+
+    // Only the public release endpoint is contacted. No ledger, ID or auth token.
+    fun check(): String? {
+        val connection = URL("https://api.github.com/repos/$REPOSITORY/releases/latest")
+            .openConnection() as HttpsURLConnection
+        return try {
+            connection.instanceFollowRedirects = false
+            connection.connectTimeout = 10000
+            connection.readTimeout = 12000
+            connection.setRequestProperty("Accept", "application/vnd.github+json")
+            connection.setRequestProperty("User-Agent", "Rasid-Android")
+            check(connection.responseCode == 200)
+            val text = connection.inputStream.bufferedReader().use { reader ->
+                val result = StringBuilder()
+                val buf = CharArray(4096)
+                while (true) {
+                    val n = reader.read(buf)
+                    if (n < 0) break
+                    require(result.length + n <= 1024 * 1024)
+                    result.append(buf, 0, n)
+                }
+                result.toString()
+            }
+            val data = JSONObject(text)
+            require(!data.getBoolean("draft") && !data.getBoolean("prerelease"))
+            val tag = data.getString("tag_name")
+            require(tag.startsWith("v"))
+            val version = tag.substring(1)
+            if (!ReleaseVersion.newer(version, current)) return null
+            val url = download(version)
+            val assets = data.getJSONArray("assets")
+            check((0 until assets.length()).any { i ->
+                val asset = assets.getJSONObject(i)
+                asset.optString("state") == "uploaded" &&
+                    asset.optString("browser_download_url") == url && asset.optLong("size") > 0
+            })
+            version
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun download(version: String): String {
+        require(ReleaseVersion.newer(version, current))
+        val abi = when (info.versionCode / 1000) {
+            1 -> "armeabi-v7a"
+            2 -> "arm64-v8a"
+            4 -> "x86_64"
+            else -> Build.SUPPORTED_ABIS.first()
+        }
+        return "https://github.com/$REPOSITORY/releases/download/v$version/app-$abi-release.apk"
+    }
+
+    fun intent(version: String) = Intent(Intent.ACTION_VIEW, Uri.parse(download(version)))
+
+    fun announce(version: String) {
+        if (!enabled || !allowed || prefs.getString("notified", null) == version) return
+        if (Build.VERSION.SDK_INT >= 26) {
+            notifications.createNotificationChannel(
+                NotificationChannel(CHANNEL, context.getString(R.string.update_channel), NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+        val action = PendingIntent.getActivity(context, JOB_ID, intent(version),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val message = NotificationCompat.Builder(context, CHANNEL)
+            .setContentTitle(context.getString(R.string.update_available, version))
+            .setContentText(context.getString(R.string.update_action))
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setAutoCancel(true).setContentIntent(action).build()
+        if (enabled && allowed) {
+            notifications.notify(JOB_ID, message)
+            prefs.edit().putString("notified", version).apply()
+        }
+    }
+}
+
+class UpdateJob : JobService() {
+    private var worker: Thread? = null
+    override fun onStartJob(params: JobParameters): Boolean {
+        val checks = ReleaseChecks(applicationContext)
+        if (!checks.enabled || !checks.allowed) return false
+        worker = Thread {
+            val task = Thread.currentThread()
+            val version = runCatching { checks.check() }.getOrNull()
+            Handler(Looper.getMainLooper()).post {
+                if (worker === task) {
+                    worker = null
+                    if (version != null) runCatching { checks.announce(version) }
+                    jobFinished(params, false)
+                }
+            }
+        }.also { it.start() }
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean {
+        worker?.interrupt()
+        worker = null
+        return false
+    }
+}

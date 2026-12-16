@@ -51,7 +51,8 @@ class HomeTab extends ConsumerWidget {
       body: CustomScrollView(
         controller: controller,
         slivers: [
-          SliverAppBar.large(
+          SliverAppBar(
+            pinned: true,
             title: const Text(AppStrings.home),
             actions: [
               IconButton(
@@ -97,18 +98,55 @@ class HomeTab extends ConsumerWidget {
                 else if (waiting)
                   const LoadingSkeleton(shape: SkeletonShape.card)
                 else ...[
-                  Text(AppStrings.netWorth, style: tokens.text.label),
-                  SizedBox(height: tokens.space.sm),
-                  for (final code in currencyCodes)
-                    AnimatedMoneyText(
-                      key: ValueKey('home-total-$code'),
-                      money: sums[code] ?? Money.zero,
-                      currencyCode: code,
-                      style: tokens.text.displayL,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(tokens.radius.lg),
+                      gradient: LinearGradient(
+                        begin: AlignmentDirectional.topStart,
+                        end: AlignmentDirectional.bottomEnd,
+                        colors: [
+                          tokens.color.accentSubtle,
+                          tokens.color.surfaceRaised,
+                        ],
+                      ),
                     ),
-                  SizedBox(height: tokens.space.lg),
-                  const HomePlanSummary(),
-                  SizedBox(height: tokens.space.lg),
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.all(tokens.space.card),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.account_balance_wallet_outlined,
+                                color: tokens.color.accent,
+                              ),
+                              SizedBox(width: tokens.space.sm),
+                              Expanded(
+                                child: Text(
+                                  AppStrings.netWorth,
+                                  style: tokens.text.label,
+                                ),
+                              ),
+                            ],
+                          ),
+                          SizedBox(height: tokens.space.sm),
+                          for (final code in currencyCodes)
+                            AnimatedMoneyText(
+                              key: ValueKey('home-total-$code'),
+                              money: sums[code] ?? Money.zero,
+                              currencyCode: code,
+                              style: tokens.text.displayL,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (rows.isNotEmpty) ...[
+                    SizedBox(height: tokens.space.sm),
+                    const HomePlanSummary(),
+                  ],
+                  SizedBox(height: tokens.space.md),
                   Row(
                     children: [
                       Expanded(
@@ -117,11 +155,18 @@ class HomeTab extends ConsumerWidget {
                           style: tokens.text.headingM,
                         ),
                       ),
-                      TextButton(
+                      IconButton(
+                        tooltip: AppStrings.archivedContainers,
+                        icon: const Icon(Icons.inventory_2_outlined),
                         onPressed: () =>
                             context.push('/home/containers/archived'),
-                        child: const Text(AppStrings.archivedContainers),
                       ),
+                      if (rows.isNotEmpty)
+                        IconButton.filledTonal(
+                          tooltip: AppStrings.createContainer,
+                          icon: const Icon(Icons.add),
+                          onPressed: () => context.push('/home/containers/new'),
+                        ),
                     ],
                   ),
                   SizedBox(height: tokens.space.sm),
@@ -132,15 +177,6 @@ class HomeTab extends ConsumerWidget {
                       message: AppStrings.emptyHome,
                       actionLabel: AppStrings.createFirstContainer,
                       onAction: () => context.push('/home/containers/new'),
-                    )
-                  else
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: AppButton(
-                        label: AppStrings.createContainer,
-                        variant: AppButtonVariant.tonal,
-                        onPressed: () => context.push('/home/containers/new'),
-                      ),
                     ),
                   SizedBox(height: tokens.space.sm),
                 ],
@@ -227,11 +263,12 @@ class _ContainerCard extends StatelessWidget {
                     color: tokens.color.textSecondary,
                   ),
                 ),
-                RebalanceDueBadge(container: container),
                 MoneyText(
                   money: container.balance,
                   currencyCode: container.details.currency,
+                  style: tokens.text.headingS,
                 ),
+                RebalanceDueBadge(container: container),
               ],
             ),
           ),

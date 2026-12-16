@@ -25,7 +25,7 @@ abstract final class SafetyStrings {
       privacy = 'Hide amounts',
       show = 'Show amounts',
       plans = 'Plan settings',
-      categories = 'Category mapping',
+      categories = 'Category suggestions',
       notifications = 'Reminders',
       retry = 'Retry',
       immediate = 'Immediately',

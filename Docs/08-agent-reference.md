@@ -243,7 +243,7 @@ Create the file in ticket A1 if it doesn't exist.
 
 • Using double, num or floating-point maths for money.
 • Writing a balance or branch total directly.
-• Calling the network, adding analytics, or sending data off the device.
+• Network access in financial features, analytics, or sending user data off the device. The user-approved Android update check may read public GitHub release metadata only. Downloads require a user action.
 • No hard deletes of user financial data in the MVP.
 • Adding tabs, packages or tables that no ticket asks for.
 • Weakening, skipping or deleting tests to get a green run.

@@ -66,25 +66,56 @@ class CategoryMapScreen extends ConsumerWidget {
       );
     }
     final choices = {
-      '': S.none,
-      for (final b in branches.requireValue) b.id: b.name,
+      '': S.noSuggestion,
+      for (final b in branches.requireValue)
+        if (b.kind != 'save') b.id: b.name,
     };
+    final t = Theme.of(context).extension<AppTokens>()!;
     return _page(S.mapping, [
+      const AppCard(child: Text(S.mappingExample)),
+      Text(S.suggestionsHint, style: t.text.caption),
       for (final c in categories.requireValue)
-        _select(
-          c.name,
-          choices.containsKey(mappings.requireValue[c.id])
-              ? mappings.requireValue[c.id]!
-              : '',
-          choices,
-          (v) async {
-            final result = await ref
-                .read(planCommandsProvider)
-                .mapCategory(c.id, v.isEmpty ? null : v);
-            if (context.mounted) _ok(context, result);
-          },
-        ),
+        if (c.direction != 'in')
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(c.name, style: t.text.headingS),
+                SizedBox(height: t.space.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _select(
+                        S.suggestedBranch,
+                        choices.containsKey(mappings.requireValue[c.id])
+                            ? mappings.requireValue[c.id]!
+                            : '',
+                        choices,
+                        (v) => _map(context, ref, c.id, v.isEmpty ? null : v),
+                      ),
+                    ),
+                    if (mappings.requireValue.containsKey(c.id))
+                      IconButton(
+                        tooltip: S.noSuggestion,
+                        onPressed: () => _map(context, ref, c.id, null),
+                        icon: const Icon(Icons.link_off),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
     ]);
+  }
+
+  Future<void> _map(
+    BuildContext context,
+    WidgetRef ref,
+    String id,
+    String? value,
+  ) async {
+    final result = await ref.read(planCommandsProvider).mapCategory(id, value);
+    if (context.mounted) _ok(context, result);
   }
 }
 

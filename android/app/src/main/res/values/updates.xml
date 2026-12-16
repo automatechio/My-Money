@@ -1,0 +1,5 @@
+<resources>
+    <string name="update_channel">App updates</string>
+    <string name="update_available">Rasīd %1$s is available</string>
+    <string name="update_action">Tap to download the Android update from GitHub.</string>
+</resources>

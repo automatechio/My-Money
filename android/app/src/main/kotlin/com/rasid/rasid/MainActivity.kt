@@ -16,6 +16,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        UpdateChannel(this).attach(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rasid/storage")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -48,6 +49,10 @@ class MainActivity : FlutterFragmentActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+    override fun onPostResume() {
+        super.onPostResume()
+        UpdateChannel.askOnce(this)
     }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode,resultCode,data)

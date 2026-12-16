@@ -61,3 +61,18 @@ class EntrySaver extends AsyncNotifier<void> {
     }
   }
 }
+
+/// An explicit choice, including None, overrides a category default for one entry.
+String? resolveBranch({
+  required String? branch,
+  required bool manual,
+  required String? initial,
+  required String? suggestion,
+  required Iterable<String> available,
+}) {
+  if (manual &&
+      (branch == null || available.contains(branch) || branch == initial)) {
+    return branch;
+  }
+  return available.contains(suggestion) ? suggestion : null;
+}

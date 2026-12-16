@@ -102,9 +102,21 @@ class HomePlanSummary extends ConsumerWidget {
         .firstOrNull;
     return AppCard(
       onTap: () => context.go('/plan'),
-      child: active == null
-          ? const Text(S.empty)
-          : _Overview(plan: active, compact: true),
+      child: Row(
+        children: [
+          Icon(
+            Icons.donut_large_outlined,
+            color: Theme.of(context).extension<AppTokens>()!.color.accent,
+          ),
+          SizedBox(width: Theme.of(context).extension<AppTokens>()!.space.sm),
+          Expanded(
+            child: active == null
+                ? const Text(S.empty)
+                : _Overview(plan: active, compact: true),
+          ),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
     );
   }
 }
@@ -140,7 +152,7 @@ class _Overview extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!compact) _line(S.income, Money.piastres(plan.totalIncome)),
-        _line(S.left, totals.left),
+        _line(compact ? S.monthlyBudgetLeft : S.left, totals.left),
         if (!compact && rows.isNotEmpty)
           _line(
             S.allocatedLeft,

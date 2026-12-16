@@ -45,7 +45,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
   late Money amount;
   late DateTime when;
   String? wallet, category, branch, error, titleError;
-  bool saved = false;
+  bool saved = false, manualBranch = false;
   int reset = 0;
   final amountKey = GlobalKey(), titleKey = GlobalKey();
   @override
@@ -56,6 +56,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     wallet = e?.containerId ?? widget.containerId;
     category = e?.categoryId;
     branch = e?.branchId;
+    manualBranch = e != null;
     amount = e?.amount.abs() ?? widget.initialAmount ?? Money.zero;
     title.text = e?.title ?? '';
     note.text = e?.note ?? '';
@@ -95,9 +96,15 @@ class _EntryFormState extends ConsumerState<EntryForm> {
       note: note.text.trim().isEmpty ? null : note.text.trim(),
       occurredAt: when.toUtc(),
       categoryId: category,
-      branchId:
-          branch == widget.entry?.branchId ||
-              ref
+      branchId: income
+          ? null
+          : resolveBranch(
+              branch: branch,
+              manual: manualBranch,
+              initial: widget.entry?.branchId,
+              suggestion: ref.read(categoriesProvider).value?[category]?.branch,
+              available:
+                  ref
                       .read(
                         entryBudgets((
                           day: DateUtils.dateOnly(when),
@@ -105,10 +112,9 @@ class _EntryFormState extends ConsumerState<EntryForm> {
                         )),
                       )
                       .value
-                      ?.containsKey(branch) ==
-                  true
-          ? branch
-          : null,
+                      ?.keys ??
+                  const <String>[],
+            ),
     );
     final failure = await ref
         .read(entrySaveProvider.notifier)
@@ -149,6 +155,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
       note.clear();
       category = null;
       branch = null;
+      manualBranch = false;
       amount = Money.zero;
       reset++;
       saved = false;
@@ -257,6 +264,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
               income = v;
               category = null;
               branch = null;
+              manualBranch = false;
               error = null;
             }),
           ),
@@ -319,7 +327,15 @@ class _EntryFormState extends ConsumerState<EntryForm> {
             .value ??
         {};
     final branches = {for (final e in budgets.entries) e.key: e.value.name};
-    final hint = budgets[branch];
+    final suggested = categories[category]?.branch;
+    final selected = resolveBranch(
+      branch: branch,
+      manual: manualBranch,
+      initial: widget.entry?.branchId,
+      suggestion: suggested,
+      available: branches.keys,
+    );
+    final hint = budgets[selected];
     return [
       choice(
         LedgerStrings.category,
@@ -332,9 +348,9 @@ class _EntryFormState extends ConsumerState<EntryForm> {
         category,
         (id) => setState(() {
           category = id;
-          final suggested = categories[id]?.branch;
-          if (!income) {
-            branch = branches.containsKey(suggested) ? suggested : null;
+          if (branch != null && !branches.containsKey(branch)) {
+            manualBranch = false;
+            branch = null;
           }
         }),
       ),
@@ -342,8 +358,29 @@ class _EntryFormState extends ConsumerState<EntryForm> {
         choice(
           LedgerStrings.branch,
           branches,
-          branch,
-          (id) => setState(() => branch = id),
+          selected,
+          (id) => setState(() {
+            manualBranch = true;
+            branch = id;
+          }),
+        ),
+      if (!income && manualBranch && (category != null || branch != null)) ...[
+        const Text(LedgerStrings.onlyThisPurchase),
+        if (branches.containsKey(suggested) && branch != suggested)
+          TextButton(
+            onPressed: () => setState(() {
+              manualBranch = false;
+              branch = null;
+            }),
+            child: Text(
+              '${LedgerStrings.useSuggestion} · ${branches[suggested]}',
+            ),
+          ),
+      ] else if (!income && suggested != null)
+        Text(
+          selected == null
+              ? LedgerStrings.unavailable
+              : '${LedgerStrings.suggested} · ${categories[category]?.name}',
         ),
       if (!income && hint != null) BudgetHint(budget: hint, amount: amount),
     ];

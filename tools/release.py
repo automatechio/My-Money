@@ -9,6 +9,10 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
+
+sys.dont_write_bytecode = True
+import github_release as github
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT.parent / "Releases"
@@ -34,10 +38,49 @@ def verify(apk, tools, version, code):
         return hashlib.file_digest(stream, "sha256").hexdigest().upper()
 
 
+def android_tools():
+    local = (ROOT/"android/local.properties").read_text(encoding="utf8")
+    sdk = Path(re.search(r"(?m)^sdk.dir=(.+)$",local)[1].replace("\\\\","\\").replace("\\:",":"))
+    tools = max((p for p in (sdk/"build-tools").iterdir() if re.fullmatch(r"\d+\.\d+\.\d+",p.name)),key=lambda p:tuple(map(int,p.name.split("."))))
+    os.environ.setdefault("JAVA_HOME",r"C:\Program Files\Android\Android Studio\jbr")
+    return tools
+
+
+def publish_verified(folder, tools):
+    data = json.loads((folder/"release.json").read_text(encoding="utf8"))
+    if folder.name != "v"+data["version"] or data["workingTreeChanged"]:
+        raise ValueError("Release must be from a clean commit")
+    files = {}
+    for abi, offset in ABIS.items():
+        name = f"app-{abi}-release.apk"
+        files[name] = verify(folder/name, tools, data["version"], offset+data["build"])
+    checksums = "".join(f"{v}  {k}\n" for k,v in files.items())
+    if files != data["sha256"] or (folder/"SHA256SUMS.txt").read_text() != checksums:
+        raise ValueError("Checksum mismatch")
+    revision = data.get("releaseCommit")
+    if not revision:
+        raise ValueError("Missing version commit")
+    if output("git", "rev-parse", revision+"^").strip()!=data["commit"]:
+        raise ValueError("Unexpected release parent")
+    github.publish(folder, folder.name, revision, data["notes"], files)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--notes", help="Short description of the changes")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--local-only", action="store_true", help="Build offline without publishing")
+    modes.add_argument("--resume", metavar="vX.Y.Z", help="Retry publishing an already built signed version")
     args = parser.parse_args()
+    if not args.local_only:
+        github.check_access()
+    if args.resume:
+        if not re.fullmatch(r"v\d+\.\d+\.\d+", args.resume):
+            parser.error("Use --resume vX.Y.Z")
+        publish_verified(OUT / args.resume, android_tools())
+        return
+    if not args.local_only and output("git","status","--porcelain").strip():
+        parser.error("Commit changes first for a reproducible public release, or use --local-only.")
     pub = ROOT / "pubspec.yaml"
     original = pub.read_text(encoding="utf8")
     pattern = r"(?m)^version: (\d+\.\d+\.\d+)\+(\d+)$"
@@ -62,10 +105,9 @@ def main():
     for name in ["rasid.p12", "signing.txt"]:
         if not (keys/name).is_file():
             raise FileNotFoundError(keys/name)
-    local = (ROOT/"android/local.properties").read_text(encoding="utf8")
-    sdk = Path(re.search(r"(?m)^sdk.dir=(.+)$",local)[1].replace("\\\\","\\").replace("\\:",":"))
-    tools = max((p for p in (sdk/"build-tools").iterdir() if re.fullmatch(r"\d+\.\d+\.\d+",p.name)),key=lambda p:tuple(map(int,p.name.split("."))))
-    os.environ.setdefault("JAVA_HOME",r"C:\Program Files\Android\Android Studio\jbr")
+    tools = android_tools()
+    if not args.local_only and github.release_for(target.name):
+        raise ValueError("Release exists. Use --resume to finish a draft.")
     flutter = shutil.which("flutter")
     revision = output("git","rev-parse","HEAD").strip()
     dirty = bool(output("git","status","--porcelain").strip())
@@ -98,7 +140,15 @@ def main():
                 raise RuntimeError("Version changed during build")
             dest.rename(target)
             pub.write_text(updated,encoding="utf8")
-    print(target)
+    print(target, flush=True)
+    if not args.local_only:
+        if output("git","rev-parse","HEAD").strip() != revision:
+            raise RuntimeError("HEAD changed while building. Review the local release.")
+        output("git","commit","--only","-m",f"Release {target.name}","--","pubspec.yaml")
+        metadata["releaseCommit"] = output("git","rev-parse","HEAD").strip()
+        (target/"release.json").write_text(json.dumps(metadata,indent=2,ensure_ascii=False),encoding="utf8")
+        print(f"To retry publication: release.cmd --resume {target.name}",flush=True)
+        publish_verified(target,tools)
 
 
 if __name__=="__main__":
