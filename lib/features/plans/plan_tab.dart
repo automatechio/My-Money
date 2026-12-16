@@ -16,13 +16,8 @@ class _CreatePlan extends ConsumerWidget {
   final bool first;
   @override
   Widget build(BuildContext context, WidgetRef ref) => AppButton(
-    label: first ? S.create : S.template,
-    onPressed: () async {
-      final r = await ref.read(planCommandsProvider).create(date);
-      if (context.mounted && _ok(context, r) && r is Success<String>) {
-        await context.push('/plan/setup?planId=${r.value}');
-      }
-    },
+    label: first ? S.create : S.newPlan,
+    onPressed: () => _startPlan(context, date),
   );
 }
 
@@ -55,15 +50,19 @@ class _PlanTabState extends ConsumerState<PlanTab> {
         else if (!data.hasValue)
           const LoadingSkeleton(shape: SkeletonShape.card)
         else if (current == null) ...[
+          const AppCard(child: Text(S.intro)),
+          SizedBox(height: tokens.space.md),
           _CreatePlan(date: today),
-          const _Templates(),
         ] else ...[
           _select(S.period, current.id, {
             for (final p in plans)
               p.id: '${p.periodStart} – ${p.periodEnd} · ${p.status}',
           }, (id) => setState(() => selected = id)),
           SizedBox(height: tokens.space.md),
-          _Overview(plan: current),
+          if (current.status == 'draft') ...[
+            Text(current.totalIncome == 0 ? S.needsIncome : S.readyDraft),
+            SizedBox(height: tokens.space.md),
+          ],
           if (current.status != 'closed') ...[
             AppButton(
               label: S.paid,
@@ -83,6 +82,7 @@ class _PlanTabState extends ConsumerState<PlanTab> {
           ],
           if (plans.first.periodEnd.compareTo(planDate(today)) < 0)
             _CreatePlan(date: today, first: false),
+          _Overview(plan: current),
           const _Templates(),
           SizedBox(height: tokens.space.space16),
         ],
@@ -139,7 +139,13 @@ class _Overview extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (!compact) _line(S.income, Money.piastres(plan.totalIncome)),
         _line(S.left, totals.left),
+        if (!compact && rows.isNotEmpty)
+          _line(
+            S.allocatedLeft,
+            rows.fold(Money.zero, (sum, row) => sum + row.limit - row.used),
+          ),
         if (!compact) ...[
           BudgetDonut(
             weights: [for (final row in rows) row.limit.value],

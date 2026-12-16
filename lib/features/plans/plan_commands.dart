@@ -3,8 +3,10 @@ import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
+import 'package:rasid/data/database/app_database.dart' show EntryRecord;
 import 'package:rasid/data/repositories/branch_repository.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
+import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 
 final planCommandsProvider = Provider((ref) {
@@ -28,8 +30,21 @@ class PlanCommands {
     }
   }
 
-  Future<Result<String>> create(DateTime date) =>
-      _run(() => _plans.create(date));
+  Future<Result<String>> create(DateTime date, {List<TemplateRule>? rules}) =>
+      _run(() => _plans.create(date, rules: rules));
+  Future<Result<void>> addRule(String id, TemplateRule rule) =>
+      _run(() => _plans.addRule(id, rule));
+  Future<Result<void>> replaceDraft(String id, List<TemplateRule> rules) =>
+      _run(() => _plans.replaceDraft(id, rules));
+  Future<Result<void>> removeBranch(String id, String branch) =>
+      _run(() => _plans.removeBranch(id, branch));
+  Future<Result<String>> linkExisting(
+    String id,
+    EntryRecord source, {
+    String? target,
+  }) => _run(() => _plans.linkExisting(id, source, target: target));
+  Future<Result<void>> detachIncome(String link) =>
+      _run(() => _plans.detachIncome(link));
   Future<Result<void>> activate(String id) => _run(() => _plans.activate(id));
   Future<Result<void>> removeIncome(String link) =>
       _run(() => _plans.removeIncome(link));

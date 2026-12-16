@@ -105,7 +105,16 @@ class MonthEndRepository extends PlanStore {
       db.monthlyPlans,
     )..where((p) => p.periodStart.equals(planDate(start)))).getSingleOrNull();
     require(next == null || next.status == 'draft', const ConflictFailure());
-    final nextId = next?.id ?? _unwrap(await plans.create(start));
+    // Carry only the month's own rules into a new draft. Copying every
+    // branch in the library would resurrect removed or unrelated branches.
+    final nextId =
+        next?.id ??
+        _unwrap(
+          await plans.create(
+            start,
+            rules: await plans.rulesFor(current.id, activeOnly: true),
+          ),
+        );
     final transfer = DriftTransferRepository(db, clock: db.clock, ids: db.ids);
     for (final action in fresh.actions) {
       if (action.rule == 'rollover' && !action.remaining.isZero) {

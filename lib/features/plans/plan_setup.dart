@@ -36,6 +36,14 @@ class PlanSetupScreen extends ConsumerWidget {
     );
     return _page(S.setup, [
       Text('${plan.periodStart} – ${plan.periodEnd}'),
+      if (plan.status == 'draft')
+        AppButton(
+          label: S.restart,
+          variant: AppButtonVariant.tonal,
+          onPressed: () =>
+              _startPlan(context, DateTime.parse(plan.periodStart), draft: id),
+        ),
+      if (rows.isNotEmpty) _SaveTemplate(id),
       _line(S.income, Money.piastres(plan.totalIncome)),
       if (editable)
         AppButton(
@@ -48,13 +56,13 @@ class PlanSetupScreen extends ConsumerWidget {
           subtitle: Text(names[entry.targetBranchId] ?? S.byPlan),
           trailing: editable
               ? IconButton(
-                  tooltip: S.removeIncome,
+                  tooltip: S.detachAction,
                   icon: const Icon(Icons.remove_circle_outline),
                   onPressed: () async {
-                    if (await _confirm(context, S.remove) && context.mounted) {
+                    if (await _confirm(context, S.detach) && context.mounted) {
                       final response = await ref
                           .read(planCommandsProvider)
-                          .removeIncome(entry.id);
+                          .detachIncome(entry.id);
                       if (context.mounted) _ok(context, response);
                     }
                   },
@@ -72,6 +80,7 @@ class PlanSetupScreen extends ConsumerWidget {
           result: result,
           total: Money.piastres(plan.totalIncome),
         ),
+      if (editable && rows.isEmpty) const Text(S.noBranches),
       if (editable && available.isNotEmpty)
         _select(
           S.addExisting,
@@ -87,9 +96,19 @@ class PlanSetupScreen extends ConsumerWidget {
         ),
       if (editable)
         AppButton(
-          label: S.newBranch,
+          label: S.plannedBranch,
           variant: AppButtonVariant.tonal,
-          onPressed: () => context.push('/plan/branch/new'),
+          onPressed: () async {
+            final rule = await showDialog<TemplateRule>(
+              context: context,
+              builder: (_) => const _RuleDialog(null),
+            );
+            if (!context.mounted || rule == null) return;
+            final result = await ref
+                .read(planCommandsProvider)
+                .addRule(id, rule);
+            if (context.mounted) _ok(context, result);
+          },
         ),
       if (plan.status == 'draft')
         AppButton(
@@ -178,6 +197,29 @@ class _LimitTile extends ConsumerWidget {
                   )
                 : null,
           ),
+          if (editable)
+            TextButton.icon(
+              icon: const Icon(Icons.remove_circle_outline),
+              label: const Text(S.removeLimit),
+              onPressed: () async {
+                if (!await _confirm(context, S.removeQuestion) ||
+                    !context.mounted) {
+                  return;
+                }
+                final response = await ref
+                    .read(planCommandsProvider)
+                    .removeBranch(row.planId, row.branchId);
+                if (!context.mounted) return;
+                if (response is FailureResult<void> &&
+                    response.failure is ConflictFailure) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text(S.cannotRemove)));
+                } else {
+                  _ok(context, response);
+                }
+              },
+            ),
           if (summary is Success<DistributionResult>)
             _line(S.planned, summary.value.limits[row.branchId]!),
           if (editable && !unassigned.isZero)
@@ -264,112 +306,4 @@ class _LimitDialogState extends State<_LimitDialog> {
       ),
     ],
   );
-}
-
-class PaydayScreen extends ConsumerStatefulWidget {
-  const PaydayScreen({super.key, this.planId});
-  final String? planId;
-  @override
-  ConsumerState<PaydayScreen> createState() => _Payday();
-}
-
-class _Payday extends ConsumerState<PaydayScreen> {
-  final amount = TextEditingController(),
-      label = TextEditingController(text: S.payday);
-  String? wallet, target;
-  DateTime? when;
-  bool busy = false;
-  @override
-  void dispose() {
-    amount.dispose();
-    label.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final plans = ref.watch(_plans);
-    final plan = _chosen(plans.value ?? [], widget.planId);
-    if (plan == null) return _waiting(plans.hasError || plans.hasValue);
-    final wallets = ref.watch(homeContainersProvider);
-    if (!wallets.hasValue) return _waiting(wallets.hasError);
-    final choices = {
-      for (final c in wallets.requireValue)
-        if (c.details.currency == 'EGP') c.id: c.details.name,
-    };
-    if (choices.isEmpty) {
-      return _page(S.paid, [
-        const Text(S.noWallet),
-        AppButton(
-          label: S.container,
-          onPressed: () => context.push('/home/containers/new'),
-        ),
-      ]);
-    }
-    final selected = choices.containsKey(wallet) ? wallet! : choices.keys.first;
-    final limits = ref.watch(_limits(plan.id)).value ?? [];
-    final names = {
-      for (final b in ref.watch(_branches).value ?? <BranchRecord>[])
-        b.id: b.name,
-    };
-    final start = DateTime.parse(plan.periodStart),
-        end = DateTime.parse(plan.periodEnd);
-    final today = ref.watch(_today);
-    final date =
-        when ??
-        (today.isBefore(start)
-            ? start
-            : today.isAfter(end)
-            ? end
-            : today);
-    return _page(S.paid, [
-      _number(S.amount, amount),
-      _select(
-        S.container,
-        selected,
-        choices,
-        (v) => setState(() => wallet = v),
-      ),
-      AppTextField(label: S.label, controller: label),
-      ListTile(
-        title: Text(planDate(date)),
-        leading: const Icon(Icons.calendar_today),
-        onTap: () async {
-          final d = await showDatePicker(
-            context: context,
-            initialDate: date,
-            firstDate: start,
-            lastDate: end,
-          );
-          if (mounted && d != null) setState(() => when = d);
-        },
-      ),
-      _select(S.distribution, target ?? '', {
-        '': S.byPlan,
-        for (final l in limits)
-          if (names.containsKey(l.branchId)) l.branchId: names[l.branchId]!,
-      }, (v) => setState(() => target = v.isEmpty ? null : v)),
-      AppButton(
-        label: S.save,
-        isLoading: busy,
-        onPressed: () async {
-          if (busy) return;
-          setState(() => busy = true);
-          final response = await ref
-              .read(planCommandsProvider)
-              .addIncome(
-                plan.id,
-                containerId: selected,
-                amount: Money.piastres(parseField(amount.text) ?? 0),
-                label: label.text,
-                date: date,
-                target: target,
-              );
-          if (!context.mounted) return;
-          setState(() => busy = false);
-          if (_ok(context, response)) context.pop();
-        },
-      ),
-    ]);
-  }
 }

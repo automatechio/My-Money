@@ -8,9 +8,12 @@ import 'package:rasid/data/repositories/balance_cache.dart';
 import 'package:rasid/data/repositories/branch_repository.dart';
 import 'package:rasid/domain/engine/branch_progress.dart';
 import 'package:rasid/domain/engine/distribution_engine.dart';
+import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 
+part 'plan_customization.dart';
 part 'plan_usage.dart';
+part 'existing_income.dart';
 
 String planDate(DateTime d) => d.toIso8601String().substring(0, 10);
 
@@ -46,39 +49,47 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
     return row;
   }
 
-  Future<Result<String>> create(DateTime date) => write(() async {
-    final settings = await db.select(db.settings).getSingle();
-    final period = PlanPeriodCalculator.calculate(date, settings.monthStartDay);
-    final start = planDate(period.start), end = planDate(period.end);
-    final overlaps =
-        await (db.select(db.monthlyPlans)..where(
-              (p) =>
-                  p.periodEnd.isBiggerOrEqualValue(start) &
-                  p.periodStart.isSmallerOrEqualValue(end),
-            ))
-            .get();
-    require(overlaps.isEmpty, const ConflictFailure());
-    final id = db.ids.next();
-    await db
-        .into(db.monthlyPlans)
-        .insert(
-          MonthlyPlansCompanion.insert(
-            id: id,
-            periodStart: start,
-            periodEnd: end,
-            createdAt: now,
-            updatedAt: now,
-          ),
+  Future<Result<String>> create(DateTime date, {List<TemplateRule>? rules}) =>
+      write(() async {
+        final settings = await db.select(db.settings).getSingle();
+        final period = PlanPeriodCalculator.calculate(
+          date,
+          settings.monthStartDay,
         );
-    final branches = await (db.select(
-      db.branches,
-    )..where((b) => b.isArchived.equals(0))).get();
-    for (final branch in branches) {
-      await _snapshot(id, branch);
-    }
-    await _calculate(id, allowDraftOverage: true);
-    return id;
-  });
+        final start = planDate(period.start), end = planDate(period.end);
+        final overlaps =
+            await (db.select(db.monthlyPlans)..where(
+                  (p) =>
+                      p.periodEnd.isBiggerOrEqualValue(start) &
+                      p.periodStart.isSmallerOrEqualValue(end),
+                ))
+                .get();
+        require(overlaps.isEmpty, const ConflictFailure());
+        final id = db.ids.next();
+        await db
+            .into(db.monthlyPlans)
+            .insert(
+              MonthlyPlansCompanion.insert(
+                id: id,
+                periodStart: start,
+                periodEnd: end,
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+        if (rules != null) {
+          await _applyRules(id, rules);
+          return id;
+        }
+        final branches = await (db.select(
+          db.branches,
+        )..where((b) => b.isArchived.equals(0))).get();
+        for (final branch in branches) {
+          await _snapshot(id, branch);
+        }
+        await _calculate(id, allowDraftOverage: true);
+        return id;
+      });
   Future<void> _snapshot(String plan, BranchRecord b) => db
       .into(db.planBranchLimits)
       .insert(
@@ -209,6 +220,7 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
             ))
             .getSingleOrNull();
     if (entry == null) throw const PlanAbort(LedgerIntegrityFailure());
+    require(entry.kind == 'income' && entry.reconciliationId == null);
     final dao = ContainersDao(db);
     final wallet = await dao.find(entry.containerId);
     require(
@@ -246,6 +258,29 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
     final result = previewPlan(limits, incomes);
     if (result is FailureResult<DistributionResult>) {
       if (allowDraftOverage && result.failure is PlanOverAllocatedFailure) {
+        // Incomplete drafts still reflect their actual income. Never leave
+        // yesterday's computed limits visible after an income was detached.
+        final total = incomes.fold(
+          Money.zero,
+          (sum, i) => sum + Money.piastres(i.amount),
+        );
+        await (db.update(db.monthlyPlans)..where((p) => p.id.equals(id))).write(
+          MonthlyPlansCompanion(
+            totalIncome: Value(total.value),
+            updatedAt: Value(now),
+          ),
+        );
+        for (final row in limits) {
+          await (db.update(
+            db.planBranchLimits,
+          )..where((l) => l.id.equals(row.id))).write(
+            PlanBranchLimitsCompanion(
+              computedLimit: const Value(0),
+              effectiveLimit: Value(row.carriedIn),
+              updatedAt: Value(now),
+            ),
+          );
+        }
         return;
       }
       throw PlanAbort(result.failure);

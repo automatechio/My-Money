@@ -207,7 +207,7 @@ Soft delete: rows are never hard-deleted by normal user actions. Set deleted_at 
 Transfer integrity: transfer_out and transfer_in entries must share one transfer_group_id. Their unsigned amounts must be equal. The optional fee entry also carries the same transfer_group_id. Creating, editing or deleting one side must atomically update all entries in the group.
 Opening entry: each container must have exactly one entry where kind = 'opening' and deleted_at IS NULL. This is created when the container is created and kept for the life of the container.
 Archived container: entries against an archived container are allowed to exist for history but no new entries may be created.
-Plan income link: when plan_income_id is set, the entry must have kind = 'income' and must belong to the container that received the salary. Because entries.plan_income_id and plan_incomes.entry_id reference each other, the repository generates both IDs first and runs PRAGMA defer_foreign_keys = ON inside the transaction so both rows can be inserted in either order.
+Plan income link (feedback 09): the source is an income entry or an explicitly selected positive adjustment with a matching reconciliation, for the full amount, in the same period and container. Linking an existing untagged entry updates only the link and plan allocations. Detaching it preserves the original ledger row and reconciliation. No new money is posted. Because entries.plan_income_id and plan_incomes.entry_id reference each other, the repository generates both IDs first and runs PRAGMA defer_foreign_keys = ON inside the transaction so both rows can be inserted in either order.
 Reconciliation link: reconciliation_id may only be set on entries where kind = 'adjustment' or kind = 'purchase' created by the rebalance flow.
 Branch exclusion: transfer_in and transfer_out entries must not be tagged to a Spend, Bills or Debt branch. They may be tagged to a Save branch only when explicitly marked as a savings funding action.
 Backdated entries: are permitted. The running-balance display must recalculate for all later entries of the same container by occurred_at.
@@ -559,7 +559,7 @@ CREATE UNIQUE INDEX idx_plan_branch_limits_unique
 CREATE INDEX idx_plan_branch_limits_plan
   ON plan_branch_limits (plan_id, sort_order);
 11. Table: plan_incomes
-Links a real income entry in a container to a monthly plan and records how the income should be distributed.
+Links a real income entry or a confirmed positive reconciliation adjustment in a container to a monthly plan and records how the income should be distributed.
 
 sql
 Copy

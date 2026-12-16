@@ -161,7 +161,12 @@ class BackupRepository {
   static const _invalidRows = [
     "SELECT id FROM entries WHERE (kind IN ('purchase','transfer_out','fee') AND amount>=0) OR (kind IN ('income','transfer_in') AND amount<=0) OR (kind IN ('transfer_in','transfer_out') AND transfer_group_id IS NULL)",
     "SELECT transfer_group_id FROM entries WHERE deleted_at IS NULL AND transfer_group_id IS NOT NULL GROUP BY transfer_group_id HAVING SUM(kind='transfer_in')!=1 OR SUM(kind='transfer_out')!=1 OR SUM(CASE WHEN kind IN ('transfer_in','transfer_out') THEN amount ELSE 0 END)!=0 OR COUNT(DISTINCT CASE WHEN kind IN ('transfer_in','transfer_out') THEN container_id END)!=2",
-    "SELECT p.id FROM plan_incomes p JOIN entries e ON e.id=p.entry_id WHERE e.plan_income_id IS NOT p.id OR e.kind!='income' OR e.amount!=p.amount OR e.deleted_at IS NOT NULL",
+    """SELECT p.id FROM plan_incomes p JOIN entries e ON e.id=p.entry_id
+    LEFT JOIN reconciliations r ON e.reconciliation_id=r.id
+    WHERE e.plan_income_id IS NOT p.id OR e.amount!=p.amount OR e.deleted_at IS NOT NULL
+    OR e.amount<=0 OR e.kind NOT IN ('income','adjustment')
+    OR (e.kind='adjustment' AND (r.id IS NULL OR r.container_id!=e.container_id
+      OR r.difference!=p.amount OR e.branch_id IS NOT NULL))""",
     "SELECT id FROM branches WHERE alert_at_bp NOT BETWEEN 1 AND 10000 OR (limit_mode='percent' AND limit_value NOT BETWEEN 0 AND 10000)",
     'SELECT id FROM settings WHERE month_start_day NOT BETWEEN 1 AND 28',
     'SELECT id FROM monthly_plans WHERE date(period_start) IS NULL OR date(period_end) IS NULL OR period_end<period_start',

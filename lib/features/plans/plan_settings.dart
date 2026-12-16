@@ -95,7 +95,8 @@ class _Templates extends ConsumerWidget {
     final active = ref.watch(_branches).value ?? [];
     final archived = ref.watch(_archived).value ?? [];
     return ExpansionTile(
-      title: const Text(S.allBranches),
+      title: const Text(S.branchLibrary),
+      subtitle: const Text(S.libraryHint),
       children: [
         ListTile(
           title: const Text(S.newBranch),

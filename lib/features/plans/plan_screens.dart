@@ -13,10 +13,13 @@ import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/data/database/app_database.dart'
-    show BranchRecord, MonthlyPlanRecord, PlanBranchLimitRecord;
+    show EntryRecord, BranchRecord, MonthlyPlanRecord, PlanBranchLimitRecord;
 import 'package:rasid/data/repositories/branch_repository.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
+import 'package:rasid/data/repositories/template_library.dart';
+import 'package:rasid/domain/engine/branch_progress.dart';
 import 'package:rasid/domain/engine/distribution_engine.dart';
+import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/features/home/presentation/home_controller.dart';
 import 'package:rasid/features/plans/branch_editor_logic.dart';
@@ -30,6 +33,9 @@ import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
 part 'branch_editor.dart';
 part 'plan_setup.dart';
+part 'plan_builder.dart';
+part 'plan_presets.dart';
+part 'payday.dart';
 part 'plan_settings.dart';
 part 'plan_tab.dart';
 

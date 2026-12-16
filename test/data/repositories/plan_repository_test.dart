@@ -1,13 +1,17 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rasid/core/date/app_clock.dart';
 import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/data/database/app_database.dart';
+import 'package:rasid/data/repositories/backup_repository.dart';
 import 'package:rasid/data/repositories/branch_repository.dart';
 import 'package:rasid/data/repositories/drift_container_repository.dart';
+import 'package:rasid/data/repositories/drift_reconciliation_repository.dart';
 import 'package:rasid/data/repositories/month_end_repository.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
+import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/features/plans/plan_commands.dart';
@@ -162,4 +166,144 @@ void main() {
       expect(await commands.activate(id), isA<Success<void>>());
     },
   );
+
+  test('empty start, saved rules and reusing a template never edit an earlier month', () async {
+    final rules = await repo.rulesFor(id);
+    final next =
+        (await repo.create(DateTime(2027), rules: []) as Success<String>).value;
+    expect(await repo.limits(next).first, isEmpty);
+    final changed = [
+      const TemplateRule('Family', BranchKind.spend, LimitMode.percent, 4000),
+      const TemplateRule('Food', BranchKind.spend, LimitMode.remainder, null),
+    ];
+    expect(await repo.replaceDraft(next, changed), isA<Success<void>>());
+    expect((await repo.rulesFor(next)).map((r) => r.name), ['Family', 'Food']);
+    expect(
+      (await repo.rulesFor(id)).firstWhere((r) => r.name == 'Food').value,
+      2500,
+    );
+    final third = (await repo.create(
+      DateTime(2027, 2),
+      rules: rules,
+    ) as Success<String>).value;
+    expect((await repo.rulesFor(third)).length, rules.length);
+    expect(await repo.removeBranch(next, food), isA<Success<void>>());
+    expect((await repo.rulesFor(next)).single.name, 'Family');
+    expect(
+      (await repo.rulesFor(third)).firstWhere((r) => r.name == 'Food').value,
+      2500,
+    );
+  });
+  test('conflicting kind rolls back new plan and any new branches', () async {
+    final result = await repo.create(
+      DateTime(2027),
+      rules: const [
+        TemplateRule('Created first', BranchKind.spend, LimitMode.fixed, 1000),
+        TemplateRule('Food', BranchKind.debt, LimitMode.remainder, null),
+      ],
+    );
+    expect(result, isA<FailureResult<String>>());
+    expect(await repo.watchPlans().first, hasLength(1));
+    expect(
+      (await db.select(db.branches).get()).any(
+        (b) => b.name == 'Created first',
+      ),
+      isFalse,
+    );
+  });
+  test('removal protects targeted income and closed plans', () async {
+    await pay(100000, target: food);
+    expect(await repo.removeBranch(id, food), isA<FailureResult<void>>());
+    await db.customStatement(
+      "UPDATE monthly_plans SET status='closed' WHERE id=?",
+      [id],
+    );
+    expect(await repo.removeBranch(id, rent), isA<FailureResult<void>>());
+    expect(await repo.replaceDraft(id, []), isA<FailureResult<void>>());
+  });
+
+  Future<void> checkBalance(int value, DateTime day) async {
+    final result = await DriftReconciliationRepository(
+      db,
+      clock: FixedAppClock(day),
+    ).reconcile(wallet, Money.piastres(value), ReconciliationReason.unknown);
+    expect(result, isA<Success<void>>());
+  }
+
+  test('reconciled salary links once, survives restore and unlinks without changing money', () async {
+    await checkBalance(1000000, date);
+    final entry = (await repo.sources(id, wallet).first).single;
+    final link = (await repo.linkExisting(id, entry) as Success<String>).value;
+    expect(await repo.linkExisting(id, entry), isA<FailureResult<String>>());
+    expect((await repo.watchPlans().first).single.totalIncome, 1000000);
+    expect(await repo.sources(id, wallet).first, isEmpty);
+    expect(await db.select(db.entries).get(), hasLength(2));
+    expect(await repo.activate(id), isA<Success<void>>());
+    final backup = BackupRepository(db);
+    await backup.restore(await backup.export());
+    expect((await db.select(db.containers).getSingle()).cachedBalance, 1000000);
+    expect(await repo.removeIncome(link), isA<FailureResult<void>>());
+    expect(await repo.detachIncome(link), isA<Success<void>>());
+    expect((await db.select(db.containers).getSingle()).cachedBalance, 1000000);
+    expect(
+      (await db.select(db.reconciliations).getSingle()).difference,
+      1000000,
+    );
+    expect((await repo.watchPlans().first).single.totalIncome, 0);
+    expect((await repo.sources(id, wallet).first).single.id, entry.id);
+  });
+  test(
+    'source filter excludes negatives, other periods and closed plan writes',
+    () async {
+      await checkBalance(50000, DateTime(2026, 11));
+      await checkBalance(30000, date);
+      expect(await repo.sources(id, wallet).first, isEmpty);
+      await checkBalance(40000, date);
+      final row = (await repo.sources(id, wallet).first).single;
+      await repo.editLimit(id, rent, LimitMode.fixed, 50000);
+      expect(await repo.linkExisting(id, row), isA<FailureResult<String>>());
+      expect(await repo.incomes(id).first, isEmpty);
+      expect((await repo.sources(id, wallet).first).single.id, row.id);
+      await db.customStatement(
+        "UPDATE monthly_plans SET status='closed' WHERE id=?",
+        [id],
+      );
+      expect(await repo.linkExisting(id, row), isA<FailureResult<String>>());
+    },
+  );
+
+  test('month close keeps only selected branches and adding a second remainder rolls back', () async {
+    const rest = TemplateRule(
+      'Daily',
+      BranchKind.spend,
+      LimitMode.remainder,
+      null,
+    );
+    expect(await repo.replaceDraft(id, [rest]), isA<Success<void>>());
+    expect(
+      await repo.addRule(
+        id,
+        const TemplateRule(
+          'Spare',
+          BranchKind.spend,
+          LimitMode.remainder,
+          null,
+        ),
+      ),
+      isA<FailureResult<void>>(),
+    );
+    expect(
+      (await db.select(db.branches).get()).any((b) => b.name == 'Spare'),
+      isFalse,
+    );
+    await pay(20000);
+    await repo.activate(id);
+    final closing = MonthEndRepository(db);
+    final next = await closing.close(await closing.review(id), {});
+    expect(
+      (await repo.rulesFor((next as Success<String>).value)).single.name,
+      'Daily',
+    );
+    expect((await repo.incomes(next.value).first), isEmpty);
+  });
 }
