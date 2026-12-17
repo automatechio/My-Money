@@ -1,17 +1,23 @@
 import 'package:rasid/domain/enums/database_enums.dart';
 
-/// A rule has no ledger identity, usage, income or carried balance.
+/// A rule can reference a branch identity, never entries, income or carry.
 final class TemplateRule {
   const TemplateRule(
     this.name,
     this.kind,
     this.mode,
     this.value, {
+    this.sourceId,
+    this.alertAtBp,
+    this.monthEndRule,
+    this.linkedContainerId,
     this.icon = 'wallet',
     this.color = '#6B3FE7',
   });
   final String icon, color;
   final String name;
+  final String? sourceId, monthEndRule, linkedContainerId;
+  final int? alertAtBp;
   final BranchKind kind;
   final LimitMode mode;
   final int? value;

@@ -4,10 +4,11 @@ Future<void> _startPlan(
   BuildContext context,
   DateTime date, {
   String? draft,
+  bool next = false,
 }) async {
   final id = await Navigator.of(context).push<String>(
     MaterialPageRoute(
-      builder: (_) => _PlanBuilder(date: date, draft: draft),
+      builder: (_) => _PlanBuilder(date: date, draft: draft, next: next),
       fullscreenDialog: true,
     ),
   );
@@ -17,7 +18,8 @@ Future<void> _startPlan(
 }
 
 class _PlanBuilder extends ConsumerStatefulWidget {
-  const _PlanBuilder({required this.date, this.draft});
+  const _PlanBuilder({required this.date, this.draft, required this.next});
+  final bool next;
   final DateTime date;
   final String? draft;
   @override
@@ -26,6 +28,16 @@ class _PlanBuilder extends ConsumerStatefulWidget {
 
 class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
   List<TemplateRule>? rules;
+  late bool nextPeriod = widget.next;
+  DateTime get anchor {
+    if (!nextPeriod) return widget.date;
+    final start = PlanPeriodCalculator.calculate(
+      widget.date,
+      ref.read(_settings).requireValue.monthStartDay,
+    ).start;
+    return DateTime(start.year, start.month + 1, start.day);
+  }
+
   final sample = TextEditingController();
   bool busy = false;
   @override
@@ -52,7 +64,7 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(S.cannotRemove.tr)));
     } else {
-      final result = await commands.create(widget.date, rules: selected);
+      final result = await commands.create(anchor, rules: selected);
       if (!mounted) return;
       if (_ok(context, result) && result is Success<String>) {
         Navigator.pop(context, result.value);
@@ -92,15 +104,70 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
     final settings = ref.watch(_settings);
     if (!settings.hasValue) return _waiting(settings.hasError);
     final period = PlanPeriodCalculator.calculate(
-      widget.date,
+      anchor,
       settings.requireValue.monthStartDay,
     );
+    final occupied = widget.draft != null
+        ? null
+        : ref
+              .watch(_plans)
+              .value
+              ?.where(
+                (p) =>
+                    p.periodStart.compareTo(planDate(period.end)) <= 0 &&
+                    p.periodEnd.compareTo(planDate(period.start)) >= 0,
+              )
+              .firstOrNull;
     final list = rules;
     final title = list == null ? S.chooseStart.tr : S.customize.tr;
     return _page(title, [
-      Text('${planDate(period.start)} – ${planDate(period.end)}'),
-      if (list == null) ...[
+      if (widget.draft == null)
+        SegmentedToggle<bool>(
+          options: {false: S.thisPeriod.tr, true: S.nextPeriod.tr},
+          value: nextPeriod,
+          onChanged: busy ? null : (v) => setState(() => nextPeriod = v),
+        ),
+      Text(
+        '${planDate(period.start).dateLabel} – ${planDate(period.end).dateLabel}',
+      ),
+      if (occupied != null)
+        AppButton(
+          label: S.openExisting.tr,
+          onPressed: () => Navigator.pop(context, occupied.id),
+        )
+      else if (list == null) ...[
         Text(S.intro.tr),
+        if ((ref.watch(_plans).value ?? []).any((p) => p.id != widget.draft))
+          ExpansionTile(
+            title: Text(S.copyMonth.tr),
+            subtitle: Text(S.copyHint.tr),
+            children: [
+              for (final p in ref.watch(_plans).value ?? <MonthlyPlanRecord>[])
+                if (p.id != widget.draft)
+                  ListTile(
+                    title: Text(
+                      '${p.periodStart.dateLabel} – ${p.periodEnd.dateLabel}',
+                    ),
+                    subtitle: Text(p.status.tr),
+                    onTap: () async {
+                      if (busy) return;
+                      setState(() => busy = true);
+                      try {
+                        final copied = await ref.read(_repo).rulesFor(p.id);
+                        if (mounted) setState(() => rules = copied);
+                      } on Exception {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(S.loadingError.tr)),
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => busy = false);
+                      }
+                    },
+                  ),
+            ],
+          ),
         _StartOptions((items) => setState(() => rules = List.of(items))),
       ] else ...[
         Text(S.reviewHint.tr),
@@ -224,6 +291,25 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       setState(() => error = S.invalidRule.tr);
       return;
     }
+    final old = widget.rule;
+    if (old != null && old.sourceId != null && old.kind == kind) {
+      Navigator.pop(
+        context,
+        TemplateRule(
+          rule.name,
+          kind,
+          mode,
+          rule.value,
+          sourceId: old.sourceId,
+          alertAtBp: old.alertAtBp,
+          monthEndRule: old.monthEndRule,
+          linkedContainerId: old.linkedContainerId,
+          icon: icon,
+          color: color,
+        ),
+      );
+      return;
+    }
     final branches = ref.read(_branches).value ?? [];
     if (branches.any(
       (b) =>
@@ -275,7 +361,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             _select(S.value.tr, mode, _modes, (v) => setState(() => mode = v)),
             if (mode != LimitMode.remainder) _number(_modes[mode]!, amount),
             if (error != null) Text(error!),
-            if (existing != null)
+            if (existing != null && widget.rule?.sourceId == null)
               ListTile(
                 leading: _symbol(context, existing.icon, existing.color),
                 title: Text(S.branchLibrary.tr),

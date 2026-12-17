@@ -81,8 +81,7 @@ class _PlanTabState extends ConsumerState<PlanTab> {
                 child: Text(S.close.tr),
               ),
           ],
-          if (plans.first.periodEnd.compareTo(planDate(today)) < 0)
-            _CreatePlan(date: today, first: false),
+          _CreatePlan(date: today, first: false),
           _Overview(plan: current),
           const _Templates(),
           SizedBox(height: tokens.space.space16),
@@ -101,6 +100,19 @@ class HomePlanSummary extends ConsumerWidget {
         .value
         ?.where((p) => p.status == 'active')
         .firstOrNull;
+    final today = planDate(ref.watch(_today));
+    final upcoming =
+        ref
+            .watch(_plans)
+            .value
+            ?.where(
+              (p) =>
+                  p.status == 'draft' &&
+                  p.periodStart.compareTo(today) > 0 &&
+                  p.totalIncome > 0,
+            )
+            .toList() ??
+        [];
     return AppCard(
       onTap: () => context.go('/plan'),
       child: Row(
@@ -111,9 +123,20 @@ class HomePlanSummary extends ConsumerWidget {
           ),
           SizedBox(width: Theme.of(context).extension<AppTokens>()!.space.sm),
           Expanded(
-            child: active == null
-                ? Text(S.empty.tr)
-                : _Overview(plan: active, compact: true),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (active == null)
+                  Text(S.empty.tr)
+                else
+                  _Overview(plan: active, compact: true),
+                for (final p in upcoming)
+                  _line(
+                    '${S.reservedFor.tr} ${p.periodStart.dateLabel}',
+                    Money.piastres(p.totalIncome),
+                  ),
+              ],
+            ),
           ),
           const Icon(Icons.chevron_right),
         ],

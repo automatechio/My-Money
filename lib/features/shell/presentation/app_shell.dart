@@ -352,7 +352,6 @@ class SettingsPlaceholder extends ConsumerWidget {
         const CaptureTile(),
         for (final (label, path, icon) in [
           (SafetyStrings.plans.tr, 'plan', Icons.calendar_month_outlined),
-          (SafetyStrings.categories.tr, 'categories', Icons.category_outlined),
           (
             SafetyStrings.notifications.tr,
             'notifications',

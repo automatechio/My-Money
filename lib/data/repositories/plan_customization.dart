@@ -22,15 +22,18 @@ extension CustomPlans on PlanRepository {
               ..orderBy([OrderingTerm.asc(db.planBranchLimits.sortOrder)]))
             .get();
     return rows.map((r) {
-      final b = r.readTable(db.branches);
       final l = r.readTable(db.planBranchLimits);
       return TemplateRule(
-        b.name,
-        BranchKind.values.byName(b.kind),
+        l.name,
+        BranchKind.values.byName(l.kind),
         LimitMode.values.byName(l.limitMode),
         l.limitValue,
-        icon: b.icon,
-        color: b.color,
+        sourceId: l.branchId,
+        monthEndRule: l.monthEndRule,
+        linkedContainerId: l.linkedContainerId,
+        alertAtBp: l.alertAtBp,
+        icon: l.icon,
+        color: l.color,
       );
     }).toList();
   }
@@ -47,6 +50,10 @@ extension CustomPlans on PlanRepository {
         )
         .firstOrNull;
     final branch = await _resolveBranch(rule, existing);
+    final identity = await (db.select(
+      db.branches,
+    )..where((b) => b.id.equals(branch))).getSingle();
+    final snapshot = _identity(rule, identity);
     final current =
         await (db.select(db.planBranchLimits)
               ..where((l) => l.planId.equals(id))
@@ -58,6 +65,13 @@ extension CustomPlans on PlanRepository {
         .insert(
           PlanBranchLimitsCompanion.insert(
             id: db.ids.next(),
+            name: snapshot.name,
+            icon: snapshot.icon,
+            color: snapshot.color,
+            kind: snapshot.kind,
+            monthEndRule: snapshot.monthEndRule,
+            alertAtBp: snapshot.alertAtBp,
+            linkedContainerId: snapshot.linkedContainerId,
             planId: id,
             branchId: branch,
             sortOrder: Value((current.firstOrNull?.sortOrder ?? -1) + 1),
@@ -94,7 +108,11 @@ extension CustomPlans on PlanRepository {
           )
           .firstOrNull;
       final branch = await _resolveBranch(rule, existing);
-      selected.add(branch);
+      final identity = await (db.select(
+        db.branches,
+      )..where((b) => b.id.equals(branch))).getSingle();
+      final snapshot = _identity(rule, identity);
+      require(selected.add(branch), const ConflictFailure());
       final previous = current.where((l) => l.branchId == branch).firstOrNull;
       if (previous == null) {
         await db
@@ -102,6 +120,13 @@ extension CustomPlans on PlanRepository {
             .insert(
               PlanBranchLimitsCompanion.insert(
                 id: db.ids.next(),
+                name: snapshot.name,
+                icon: snapshot.icon,
+                color: snapshot.color,
+                kind: snapshot.kind,
+                monthEndRule: snapshot.monthEndRule,
+                alertAtBp: snapshot.alertAtBp,
+                linkedContainerId: snapshot.linkedContainerId,
                 planId: id,
                 branchId: branch,
                 sortOrder: Value(index),
@@ -117,6 +142,13 @@ extension CustomPlans on PlanRepository {
         )..where((l) => l.id.equals(previous.id))).write(
           PlanBranchLimitsCompanion(
             sortOrder: Value(index),
+            name: snapshot.name,
+            icon: snapshot.icon,
+            color: snapshot.color,
+            kind: snapshot.kind,
+            monthEndRule: snapshot.monthEndRule,
+            alertAtBp: snapshot.alertAtBp,
+            linkedContainerId: snapshot.linkedContainerId,
             limitMode: Value(rule.mode.sqlValue),
             limitValue: Value(rule.value),
             updatedAt: Value(now),
@@ -130,10 +162,111 @@ extension CustomPlans on PlanRepository {
     await _calculate(id, allowDraftOverage: true);
   }
 
+  PlanBranchLimitsCompanion _identity(
+    TemplateRule rule,
+    BranchRecord identity,
+  ) {
+    final custom = rule.alertAtBp != null;
+    final end = rule.monthEndRule ?? identity.monthEndRule;
+    final link = custom ? rule.linkedContainerId : identity.linkedContainerId;
+    require(
+      MonthEndRule.values.any((r) => r.sqlValue == end) &&
+          (end != 'move_to_savings' || link != null),
+    );
+    require(
+      !custom ||
+          (rule.alertAtBp! > 0 &&
+              rule.alertAtBp! <= 10000 &&
+              rule.icon.isNotEmpty &&
+              rule.color.isNotEmpty),
+    );
+    return PlanBranchLimitsCompanion(
+      name: Value(custom ? rule.name : identity.name),
+      icon: Value(custom ? rule.icon : identity.icon),
+      color: Value(custom ? rule.color : identity.color),
+      kind: Value(rule.kind.sqlValue),
+      monthEndRule: Value(rule.monthEndRule ?? identity.monthEndRule),
+      alertAtBp: Value(rule.alertAtBp ?? identity.alertAtBp),
+      linkedContainerId: Value(
+        custom ? rule.linkedContainerId : identity.linkedContainerId,
+      ),
+    );
+  }
+
+  Future<Result<void>> editSettings(
+    PlanBranchLimitRecord original, {
+    required String name,
+    required String icon,
+    required String color,
+    required int alert,
+    required MonthEndRule rule,
+    required String? linked,
+    required LimitMode mode,
+    required int? value,
+  }) => write(() async {
+    final plan = await _editable(original.planId);
+    require(
+      mode == LimitMode.remainder
+          ? value == null
+          : value != null &&
+                value >= 0 &&
+                (mode != LimitMode.percent || value <= 10000),
+    );
+    final rows = await (db.select(
+      db.planBranchLimits,
+    )..where((l) => l.planId.equals(plan.id))).get();
+    require(rows.contains(original), const ConflictFailure());
+    require(
+      name.trim().isNotEmpty &&
+          name.trim().length <= 25 &&
+          icon.isNotEmpty &&
+          color.isNotEmpty &&
+          alert >= 1 &&
+          alert <= 10000,
+    );
+    require(
+      !rows.any(
+        (r) =>
+            r.id != original.id &&
+            r.name.trim().toLowerCase() == name.trim().toLowerCase(),
+      ),
+      const ConflictFailure(),
+    );
+    require(rule != MonthEndRule.moveToSavings || linked != null);
+    if (linked != null) {
+      final wallet = await ContainersDao(db).find(linked);
+      require(
+        wallet != null && wallet.isArchived == 0 && wallet.currency == 'EGP',
+      );
+    }
+    await (db.update(
+      db.planBranchLimits,
+    )..where((l) => l.id.equals(original.id))).write(
+      PlanBranchLimitsCompanion(
+        name: Value(name.trim()),
+        icon: Value(icon),
+        color: Value(color),
+        alertAtBp: Value(alert),
+        monthEndRule: Value(rule.sqlValue),
+        linkedContainerId: Value(linked),
+        limitMode: Value(mode.sqlValue),
+        limitValue: Value(value),
+        updatedAt: Value(now),
+      ),
+    );
+    await _calculate(plan.id, allowDraftOverage: plan.status == 'draft');
+  });
+
   Future<String> _resolveBranch(
     TemplateRule rule,
     BranchRecord? existing,
   ) async {
+    if (rule.sourceId != null) {
+      final source = await (db.select(
+        db.branches,
+      )..where((b) => b.id.equals(rule.sourceId!))).getSingleOrNull();
+      if (source != null) return source.id;
+    }
     if (existing != null) {
       require(existing.kind == rule.kind.sqlValue, const ConflictFailure());
       return existing.id;

@@ -4763,6 +4763,85 @@ class $PlanBranchLimitsTable extends PlanBranchLimits
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $PlanBranchLimitsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('wallet'),
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<String> color = GeneratedColumn<String>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('#6B3FE7'),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('spend'),
+  );
+  static const VerificationMeta _linkedContainerIdMeta = const VerificationMeta(
+    'linkedContainerId',
+  );
+  @override
+  late final GeneratedColumn<String> linkedContainerId =
+      GeneratedColumn<String>(
+        'linked_container_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES containers (id)',
+        ),
+      );
+  static const VerificationMeta _monthEndRuleMeta = const VerificationMeta(
+    'monthEndRule',
+  );
+  @override
+  late final GeneratedColumn<String> monthEndRule = GeneratedColumn<String>(
+    'month_end_rule',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('reset'),
+  );
+  static const VerificationMeta _alertAtBpMeta = const VerificationMeta(
+    'alertAtBp',
+  );
+  @override
+  late final GeneratedColumn<int> alertAtBp = GeneratedColumn<int>(
+    'alert_at_bp',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(8000),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -4888,6 +4967,13 @@ class $PlanBranchLimitsTable extends PlanBranchLimits
       ).withConverter<DateTime>($PlanBranchLimitsTable.$converterupdatedAt);
   @override
   List<GeneratedColumn> get $columns => [
+    name,
+    icon,
+    color,
+    kind,
+    linkedContainerId,
+    monthEndRule,
+    alertAtBp,
     id,
     planId,
     branchId,
@@ -4912,6 +4998,54 @@ class $PlanBranchLimitsTable extends PlanBranchLimits
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('linked_container_id')) {
+      context.handle(
+        _linkedContainerIdMeta,
+        linkedContainerId.isAcceptableOrUnknown(
+          data['linked_container_id']!,
+          _linkedContainerIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('month_end_rule')) {
+      context.handle(
+        _monthEndRuleMeta,
+        monthEndRule.isAcceptableOrUnknown(
+          data['month_end_rule']!,
+          _monthEndRuleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('alert_at_bp')) {
+      context.handle(
+        _alertAtBpMeta,
+        alertAtBp.isAcceptableOrUnknown(data['alert_at_bp']!, _alertAtBpMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -4986,6 +5120,34 @@ class $PlanBranchLimitsTable extends PlanBranchLimits
   PlanBranchLimitRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PlanBranchLimitRecord(
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      linkedContainerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_container_id'],
+      ),
+      monthEndRule: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}month_end_rule'],
+      )!,
+      alertAtBp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}alert_at_bp'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -5050,6 +5212,13 @@ class $PlanBranchLimitsTable extends PlanBranchLimits
 
 class PlanBranchLimitRecord extends DataClass
     implements Insertable<PlanBranchLimitRecord> {
+  final String name;
+  final String icon;
+  final String color;
+  final String kind;
+  final String? linkedContainerId;
+  final String monthEndRule;
+  final int alertAtBp;
   final String id;
   final String planId;
   final String branchId;
@@ -5062,6 +5231,13 @@ class PlanBranchLimitRecord extends DataClass
   final DateTime createdAt;
   final DateTime updatedAt;
   const PlanBranchLimitRecord({
+    required this.name,
+    required this.icon,
+    required this.color,
+    required this.kind,
+    this.linkedContainerId,
+    required this.monthEndRule,
+    required this.alertAtBp,
     required this.id,
     required this.planId,
     required this.branchId,
@@ -5077,6 +5253,15 @@ class PlanBranchLimitRecord extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['name'] = Variable<String>(name);
+    map['icon'] = Variable<String>(icon);
+    map['color'] = Variable<String>(color);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || linkedContainerId != null) {
+      map['linked_container_id'] = Variable<String>(linkedContainerId);
+    }
+    map['month_end_rule'] = Variable<String>(monthEndRule);
+    map['alert_at_bp'] = Variable<int>(alertAtBp);
     map['id'] = Variable<String>(id);
     map['plan_id'] = Variable<String>(planId);
     map['branch_id'] = Variable<String>(branchId);
@@ -5103,6 +5288,15 @@ class PlanBranchLimitRecord extends DataClass
 
   PlanBranchLimitsCompanion toCompanion(bool nullToAbsent) {
     return PlanBranchLimitsCompanion(
+      name: Value(name),
+      icon: Value(icon),
+      color: Value(color),
+      kind: Value(kind),
+      linkedContainerId: linkedContainerId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedContainerId),
+      monthEndRule: Value(monthEndRule),
+      alertAtBp: Value(alertAtBp),
       id: Value(id),
       planId: Value(planId),
       branchId: Value(branchId),
@@ -5125,6 +5319,15 @@ class PlanBranchLimitRecord extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PlanBranchLimitRecord(
+      name: serializer.fromJson<String>(json['name']),
+      icon: serializer.fromJson<String>(json['icon']),
+      color: serializer.fromJson<String>(json['color']),
+      kind: serializer.fromJson<String>(json['kind']),
+      linkedContainerId: serializer.fromJson<String?>(
+        json['linkedContainerId'],
+      ),
+      monthEndRule: serializer.fromJson<String>(json['monthEndRule']),
+      alertAtBp: serializer.fromJson<int>(json['alertAtBp']),
       id: serializer.fromJson<String>(json['id']),
       planId: serializer.fromJson<String>(json['planId']),
       branchId: serializer.fromJson<String>(json['branchId']),
@@ -5142,6 +5345,13 @@ class PlanBranchLimitRecord extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'name': serializer.toJson<String>(name),
+      'icon': serializer.toJson<String>(icon),
+      'color': serializer.toJson<String>(color),
+      'kind': serializer.toJson<String>(kind),
+      'linkedContainerId': serializer.toJson<String?>(linkedContainerId),
+      'monthEndRule': serializer.toJson<String>(monthEndRule),
+      'alertAtBp': serializer.toJson<int>(alertAtBp),
       'id': serializer.toJson<String>(id),
       'planId': serializer.toJson<String>(planId),
       'branchId': serializer.toJson<String>(branchId),
@@ -5157,6 +5367,13 @@ class PlanBranchLimitRecord extends DataClass
   }
 
   PlanBranchLimitRecord copyWith({
+    String? name,
+    String? icon,
+    String? color,
+    String? kind,
+    Value<String?> linkedContainerId = const Value.absent(),
+    String? monthEndRule,
+    int? alertAtBp,
     String? id,
     String? planId,
     String? branchId,
@@ -5169,6 +5386,15 @@ class PlanBranchLimitRecord extends DataClass
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => PlanBranchLimitRecord(
+    name: name ?? this.name,
+    icon: icon ?? this.icon,
+    color: color ?? this.color,
+    kind: kind ?? this.kind,
+    linkedContainerId: linkedContainerId.present
+        ? linkedContainerId.value
+        : this.linkedContainerId,
+    monthEndRule: monthEndRule ?? this.monthEndRule,
+    alertAtBp: alertAtBp ?? this.alertAtBp,
     id: id ?? this.id,
     planId: planId ?? this.planId,
     branchId: branchId ?? this.branchId,
@@ -5183,6 +5409,17 @@ class PlanBranchLimitRecord extends DataClass
   );
   PlanBranchLimitRecord copyWithCompanion(PlanBranchLimitsCompanion data) {
     return PlanBranchLimitRecord(
+      name: data.name.present ? data.name.value : this.name,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      color: data.color.present ? data.color.value : this.color,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      linkedContainerId: data.linkedContainerId.present
+          ? data.linkedContainerId.value
+          : this.linkedContainerId,
+      monthEndRule: data.monthEndRule.present
+          ? data.monthEndRule.value
+          : this.monthEndRule,
+      alertAtBp: data.alertAtBp.present ? data.alertAtBp.value : this.alertAtBp,
       id: data.id.present ? data.id.value : this.id,
       planId: data.planId.present ? data.planId.value : this.planId,
       branchId: data.branchId.present ? data.branchId.value : this.branchId,
@@ -5206,6 +5443,13 @@ class PlanBranchLimitRecord extends DataClass
   @override
   String toString() {
     return (StringBuffer('PlanBranchLimitRecord(')
+          ..write('name: $name, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('kind: $kind, ')
+          ..write('linkedContainerId: $linkedContainerId, ')
+          ..write('monthEndRule: $monthEndRule, ')
+          ..write('alertAtBp: $alertAtBp, ')
           ..write('id: $id, ')
           ..write('planId: $planId, ')
           ..write('branchId: $branchId, ')
@@ -5223,6 +5467,13 @@ class PlanBranchLimitRecord extends DataClass
 
   @override
   int get hashCode => Object.hash(
+    name,
+    icon,
+    color,
+    kind,
+    linkedContainerId,
+    monthEndRule,
+    alertAtBp,
     id,
     planId,
     branchId,
@@ -5239,6 +5490,13 @@ class PlanBranchLimitRecord extends DataClass
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PlanBranchLimitRecord &&
+          other.name == this.name &&
+          other.icon == this.icon &&
+          other.color == this.color &&
+          other.kind == this.kind &&
+          other.linkedContainerId == this.linkedContainerId &&
+          other.monthEndRule == this.monthEndRule &&
+          other.alertAtBp == this.alertAtBp &&
           other.id == this.id &&
           other.planId == this.planId &&
           other.branchId == this.branchId &&
@@ -5253,6 +5511,13 @@ class PlanBranchLimitRecord extends DataClass
 }
 
 class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
+  final Value<String> name;
+  final Value<String> icon;
+  final Value<String> color;
+  final Value<String> kind;
+  final Value<String?> linkedContainerId;
+  final Value<String> monthEndRule;
+  final Value<int> alertAtBp;
   final Value<String> id;
   final Value<String> planId;
   final Value<String> branchId;
@@ -5266,6 +5531,13 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const PlanBranchLimitsCompanion({
+    this.name = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.linkedContainerId = const Value.absent(),
+    this.monthEndRule = const Value.absent(),
+    this.alertAtBp = const Value.absent(),
     this.id = const Value.absent(),
     this.planId = const Value.absent(),
     this.branchId = const Value.absent(),
@@ -5280,6 +5552,13 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
     this.rowid = const Value.absent(),
   });
   PlanBranchLimitsCompanion.insert({
+    this.name = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.linkedContainerId = const Value.absent(),
+    this.monthEndRule = const Value.absent(),
+    this.alertAtBp = const Value.absent(),
     required String id,
     required String planId,
     required String branchId,
@@ -5299,6 +5578,13 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<PlanBranchLimitRecord> custom({
+    Expression<String>? name,
+    Expression<String>? icon,
+    Expression<String>? color,
+    Expression<String>? kind,
+    Expression<String>? linkedContainerId,
+    Expression<String>? monthEndRule,
+    Expression<int>? alertAtBp,
     Expression<String>? id,
     Expression<String>? planId,
     Expression<String>? branchId,
@@ -5313,6 +5599,13 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (name != null) 'name': name,
+      if (icon != null) 'icon': icon,
+      if (color != null) 'color': color,
+      if (kind != null) 'kind': kind,
+      if (linkedContainerId != null) 'linked_container_id': linkedContainerId,
+      if (monthEndRule != null) 'month_end_rule': monthEndRule,
+      if (alertAtBp != null) 'alert_at_bp': alertAtBp,
       if (id != null) 'id': id,
       if (planId != null) 'plan_id': planId,
       if (branchId != null) 'branch_id': branchId,
@@ -5329,6 +5622,13 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
   }
 
   PlanBranchLimitsCompanion copyWith({
+    Value<String>? name,
+    Value<String>? icon,
+    Value<String>? color,
+    Value<String>? kind,
+    Value<String?>? linkedContainerId,
+    Value<String>? monthEndRule,
+    Value<int>? alertAtBp,
     Value<String>? id,
     Value<String>? planId,
     Value<String>? branchId,
@@ -5343,6 +5643,13 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
     Value<int>? rowid,
   }) {
     return PlanBranchLimitsCompanion(
+      name: name ?? this.name,
+      icon: icon ?? this.icon,
+      color: color ?? this.color,
+      kind: kind ?? this.kind,
+      linkedContainerId: linkedContainerId ?? this.linkedContainerId,
+      monthEndRule: monthEndRule ?? this.monthEndRule,
+      alertAtBp: alertAtBp ?? this.alertAtBp,
       id: id ?? this.id,
       planId: planId ?? this.planId,
       branchId: branchId ?? this.branchId,
@@ -5361,6 +5668,27 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<String>(color.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (linkedContainerId.present) {
+      map['linked_container_id'] = Variable<String>(linkedContainerId.value);
+    }
+    if (monthEndRule.present) {
+      map['month_end_rule'] = Variable<String>(monthEndRule.value);
+    }
+    if (alertAtBp.present) {
+      map['alert_at_bp'] = Variable<int>(alertAtBp.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -5407,6 +5735,13 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
   @override
   String toString() {
     return (StringBuffer('PlanBranchLimitsCompanion(')
+          ..write('name: $name, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('kind: $kind, ')
+          ..write('linkedContainerId: $linkedContainerId, ')
+          ..write('monthEndRule: $monthEndRule, ')
+          ..write('alertAtBp: $alertAtBp, ')
           ..write('id: $id, ')
           ..write('planId: $planId, ')
           ..write('branchId: $branchId, ')
@@ -6794,6 +7129,29 @@ final class $$ContainersTableReferences
   }
 
   static MultiTypedResultKey<
+    $PlanBranchLimitsTable,
+    List<PlanBranchLimitRecord>
+  >
+  _planBranchLimitsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.planBranchLimits,
+    aliasName: 'containers__id__plan_branch_limits__linked_container_id',
+  );
+
+  $$PlanBranchLimitsTableProcessedTableManager get planBranchLimitsRefs {
+    final manager =
+        $$PlanBranchLimitsTableTableManager($_db, $_db.planBranchLimits).filter(
+          (f) => f.linkedContainerId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _planBranchLimitsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
     $NotificationEventsTable,
     List<NotificationEventRecord>
   >
@@ -6977,6 +7335,31 @@ class $$ContainersTableFilterComposer
           }) => $$EntriesTableFilterComposer(
             $db: $db,
             $table: $db.entries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> planBranchLimitsRefs(
+    Expression<bool> Function($$PlanBranchLimitsTableFilterComposer f) f,
+  ) {
+    final $$PlanBranchLimitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.planBranchLimits,
+      getReferencedColumn: (t) => t.linkedContainerId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanBranchLimitsTableFilterComposer(
+            $db: $db,
+            $table: $db.planBranchLimits,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7250,6 +7633,31 @@ class $$ContainersTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> planBranchLimitsRefs<T extends Object>(
+    Expression<T> Function($$PlanBranchLimitsTableAnnotationComposer a) f,
+  ) {
+    final $$PlanBranchLimitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.planBranchLimits,
+      getReferencedColumn: (t) => t.linkedContainerId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlanBranchLimitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.planBranchLimits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> notificationEventsRefs<T extends Object>(
     Expression<T> Function($$NotificationEventsTableAnnotationComposer a) f,
   ) {
@@ -7294,6 +7702,7 @@ class $$ContainersTableTableManager
             bool branchesRefs,
             bool reconciliationsRefs,
             bool entriesRefs,
+            bool planBranchLimitsRefs,
             bool notificationEventsRefs,
           })
         > {
@@ -7397,6 +7806,7 @@ class $$ContainersTableTableManager
                 branchesRefs = false,
                 reconciliationsRefs = false,
                 entriesRefs = false,
+                planBranchLimitsRefs = false,
                 notificationEventsRefs = false,
               }) {
                 return PrefetchHooks(
@@ -7405,6 +7815,7 @@ class $$ContainersTableTableManager
                     if (branchesRefs) db.branches,
                     if (reconciliationsRefs) db.reconciliations,
                     if (entriesRefs) db.entries,
+                    if (planBranchLimitsRefs) db.planBranchLimits,
                     if (notificationEventsRefs) db.notificationEvents,
                   ],
                   addJoins: null,
@@ -7470,6 +7881,26 @@ class $$ContainersTableTableManager
                           referencedColumn: 'container_id',
                           typedResults: items,
                         ),
+                      if (planBranchLimitsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContainerRecord,
+                          $ContainersTable,
+                          PlanBranchLimitRecord,
+                          $PlanBranchLimitsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContainersTableReferences
+                              ._planBranchLimitsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContainersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).planBranchLimitsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'linked_container_id',
+                          typedResults: items,
+                        ),
                       if (notificationEventsRefs)
                         await $_getPrefetchedDataByColumns<
                           ContainerRecord,
@@ -7514,6 +7945,7 @@ typedef $$ContainersTableProcessedTableManager =
         bool branchesRefs,
         bool reconciliationsRefs,
         bool entriesRefs,
+        bool planBranchLimitsRefs,
         bool notificationEventsRefs,
       })
     >;
@@ -11643,6 +12075,13 @@ typedef $$EntriesTableProcessedTableManager =
     >;
 typedef $$PlanBranchLimitsTableCreateCompanionBuilder =
     PlanBranchLimitsCompanion Function({
+      Value<String> name,
+      Value<String> icon,
+      Value<String> color,
+      Value<String> kind,
+      Value<String?> linkedContainerId,
+      Value<String> monthEndRule,
+      Value<int> alertAtBp,
       required String id,
       required String planId,
       required String branchId,
@@ -11658,6 +12097,13 @@ typedef $$PlanBranchLimitsTableCreateCompanionBuilder =
     });
 typedef $$PlanBranchLimitsTableUpdateCompanionBuilder =
     PlanBranchLimitsCompanion Function({
+      Value<String> name,
+      Value<String> icon,
+      Value<String> color,
+      Value<String> kind,
+      Value<String?> linkedContainerId,
+      Value<String> monthEndRule,
+      Value<int> alertAtBp,
       Value<String> id,
       Value<String> planId,
       Value<String> branchId,
@@ -11684,6 +12130,24 @@ final class $$PlanBranchLimitsTableReferences
     super.$_table,
     super.$_typedResult,
   );
+
+  static $ContainersTable _linkedContainerIdTable(_$AppDatabase db) => db
+      .containers
+      .createAlias('plan_branch_limits__linked_container_id__containers__id');
+
+  $$ContainersTableProcessedTableManager? get linkedContainerId {
+    final $_column = $_itemColumn<String>('linked_container_id');
+    if ($_column == null) return null;
+    final manager = $$ContainersTableTableManager(
+      $_db,
+      $_db.containers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_linkedContainerIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static $MonthlyPlansTable _planIdTable(_$AppDatabase db) => db.monthlyPlans
       .createAlias('plan_branch_limits__plan_id__monthly_plans__id');
@@ -11729,6 +12193,36 @@ class $$PlanBranchLimitsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get monthEndRule => $composableBuilder(
+    column: $table.monthEndRule,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get alertAtBp => $composableBuilder(
+    column: $table.alertAtBp,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -11775,6 +12269,29 @@ class $$PlanBranchLimitsTableFilterComposer
         column: $table.updatedAt,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  $$ContainersTableFilterComposer get linkedContainerId {
+    final $$ContainersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.linkedContainerId,
+      referencedTable: $db.containers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContainersTableFilterComposer(
+            $db: $db,
+            $table: $db.containers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   $$MonthlyPlansTableFilterComposer get planId {
     final $$MonthlyPlansTableFilterComposer composer = $composerBuilder(
@@ -11832,6 +12349,36 @@ class $$PlanBranchLimitsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get monthEndRule => $composableBuilder(
+    column: $table.monthEndRule,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get alertAtBp => $composableBuilder(
+    column: $table.alertAtBp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -11876,6 +12423,29 @@ class $$PlanBranchLimitsTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$ContainersTableOrderingComposer get linkedContainerId {
+    final $$ContainersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.linkedContainerId,
+      referencedTable: $db.containers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContainersTableOrderingComposer(
+            $db: $db,
+            $table: $db.containers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   $$MonthlyPlansTableOrderingComposer get planId {
     final $$MonthlyPlansTableOrderingComposer composer = $composerBuilder(
@@ -11933,6 +12503,26 @@ class $$PlanBranchLimitsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<String> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get monthEndRule => $composableBuilder(
+    column: $table.monthEndRule,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get alertAtBp =>
+      $composableBuilder(column: $table.alertAtBp, builder: (column) => column);
+
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -11965,6 +12555,29 @@ class $$PlanBranchLimitsTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<DateTime, int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$ContainersTableAnnotationComposer get linkedContainerId {
+    final $$ContainersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.linkedContainerId,
+      referencedTable: $db.containers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContainersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.containers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   $$MonthlyPlansTableAnnotationComposer get planId {
     final $$MonthlyPlansTableAnnotationComposer composer = $composerBuilder(
@@ -12026,7 +12639,11 @@ class $$PlanBranchLimitsTableTableManager
           $$PlanBranchLimitsTableUpdateCompanionBuilder,
           (PlanBranchLimitRecord, $$PlanBranchLimitsTableReferences),
           PlanBranchLimitRecord,
-          PrefetchHooks Function({bool planId, bool branchId})
+          PrefetchHooks Function({
+            bool linkedContainerId,
+            bool planId,
+            bool branchId,
+          })
         > {
   $$PlanBranchLimitsTableTableManager(
     _$AppDatabase db,
@@ -12043,6 +12660,13 @@ class $$PlanBranchLimitsTableTableManager
               $$PlanBranchLimitsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String> name = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<String> color = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> linkedContainerId = const Value.absent(),
+                Value<String> monthEndRule = const Value.absent(),
+                Value<int> alertAtBp = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> planId = const Value.absent(),
                 Value<String> branchId = const Value.absent(),
@@ -12056,6 +12680,13 @@ class $$PlanBranchLimitsTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlanBranchLimitsCompanion(
+                name: name,
+                icon: icon,
+                color: color,
+                kind: kind,
+                linkedContainerId: linkedContainerId,
+                monthEndRule: monthEndRule,
+                alertAtBp: alertAtBp,
                 id: id,
                 planId: planId,
                 branchId: branchId,
@@ -12071,6 +12702,13 @@ class $$PlanBranchLimitsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String> name = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<String> color = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> linkedContainerId = const Value.absent(),
+                Value<String> monthEndRule = const Value.absent(),
+                Value<int> alertAtBp = const Value.absent(),
                 required String id,
                 required String planId,
                 required String branchId,
@@ -12084,6 +12722,13 @@ class $$PlanBranchLimitsTableTableManager
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => PlanBranchLimitsCompanion.insert(
+                name: name,
+                icon: icon,
+                color: color,
+                kind: kind,
+                linkedContainerId: linkedContainerId,
+                monthEndRule: monthEndRule,
+                alertAtBp: alertAtBp,
                 id: id,
                 planId: planId,
                 branchId: branchId,
@@ -12107,56 +12752,68 @@ class $$PlanBranchLimitsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({planId = false, branchId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (planId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.planId,
-                        referencedTable: $$PlanBranchLimitsTableReferences
-                            ._planIdTable(db),
-                        referencedColumn: $$PlanBranchLimitsTableReferences
-                            ._planIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-                    if (branchId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.branchId,
-                        referencedTable: $$PlanBranchLimitsTableReferences
-                            ._branchIdTable(db),
-                        referencedColumn: $$PlanBranchLimitsTableReferences
-                            ._branchIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({linkedContainerId = false, planId = false, branchId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (linkedContainerId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.linkedContainerId,
+                            referencedTable: $$PlanBranchLimitsTableReferences
+                                ._linkedContainerIdTable(db),
+                            referencedColumn: $$PlanBranchLimitsTableReferences
+                                ._linkedContainerIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (planId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.planId,
+                            referencedTable: $$PlanBranchLimitsTableReferences
+                                ._planIdTable(db),
+                            referencedColumn: $$PlanBranchLimitsTableReferences
+                                ._planIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (branchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.branchId,
+                            referencedTable: $$PlanBranchLimitsTableReferences
+                                ._branchIdTable(db),
+                            referencedColumn: $$PlanBranchLimitsTableReferences
+                                ._branchIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -12173,7 +12830,11 @@ typedef $$PlanBranchLimitsTableProcessedTableManager =
       $$PlanBranchLimitsTableUpdateCompanionBuilder,
       (PlanBranchLimitRecord, $$PlanBranchLimitsTableReferences),
       PlanBranchLimitRecord,
-      PrefetchHooks Function({bool planId, bool branchId})
+      PrefetchHooks Function({
+        bool linkedContainerId,
+        bool planId,
+        bool branchId,
+      })
     >;
 typedef $$CategoryBranchMapTableCreateCompanionBuilder =
     CategoryBranchMapCompanion Function({

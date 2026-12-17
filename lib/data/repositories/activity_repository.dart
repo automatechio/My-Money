@@ -8,7 +8,7 @@ import 'package:rasid/domain/repositories/entry_repository.dart';
 
 typedef ActivityQuery = ({
   String? containerId,
-  String? categoryId,
+  String? branchId,
   EntryKind? kind,
   bool? incoming,
   DateTime? start,
@@ -41,7 +41,7 @@ class ActivityRepository {
     }
     final where = <String>[];
     for (final (column, value) in [
-      ('category_id', q.categoryId),
+      ('branch_id', q.branchId),
       ('kind', q.kind?.sqlValue),
       ('id', id),
     ]) {
@@ -68,7 +68,7 @@ class ActivityRepository {
         .customSelect(
           '''
 WITH ledger AS (
- SELECT e.*,c.name AS wallet,c.currency,c.is_archived,k.name AS category,b.name AS branch,
+ SELECT e.*,c.name AS wallet,c.currency,c.is_archived,k.name AS category,COALESCE((SELECT l.name FROM plan_branch_limits l JOIN monthly_plans p ON p.id=l.plan_id WHERE l.branch_id=e.branch_id AND date(e.occurred_at/1000,'unixepoch','localtime') BETWEEN p.period_start AND p.period_end),b.name) AS branch,
  date(e.occurred_at/1000.0,'unixepoch','localtime') AS day,
  SUM(e.amount) OVER (PARTITION BY e.container_id ORDER BY e.occurred_at,e.id ROWS UNBOUNDED PRECEDING) AS running
  FROM entries e JOIN containers c ON c.id=e.container_id LEFT JOIN categories k ON k.id=e.category_id LEFT JOIN branches b ON b.id=e.branch_id
@@ -79,7 +79,14 @@ ${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}'}
 ORDER BY occurred_at DESC,id DESC LIMIT ?
 ''',
           variables: args,
-          readsFrom: {db.entries, db.containers, db.categories, db.branches},
+          readsFrom: {
+            db.entries,
+            db.containers,
+            db.categories,
+            db.branches,
+            db.planBranchLimits,
+            db.monthlyPlans,
+          },
         )
         .watch()
         .map(
@@ -103,7 +110,7 @@ ORDER BY occurred_at DESC,id DESC LIMIT ?
 
 const ActivityQuery recent = (
   containerId: null,
-  categoryId: null,
+  branchId: null,
   kind: null,
   incoming: null,
   start: null,

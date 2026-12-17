@@ -15,6 +15,11 @@ part 'plan_customization.dart';
 part 'plan_usage.dart';
 part 'existing_income.dart';
 
+DateTime previousStart(MonthlyPlanRecord plan) {
+  final d = DateTime.parse(plan.periodStart);
+  return DateTime(d.year, d.month - 1, d.day);
+}
+
 String planDate(DateTime d) => d.toIso8601String().substring(0, 10);
 
 class PlanRepository extends PlanStore with PlanUsageQueries {
@@ -97,6 +102,13 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
           id: db.ids.next(),
           planId: plan,
           branchId: b.id,
+          name: Value(b.name),
+          color: Value(b.color),
+          icon: Value(b.icon),
+          kind: Value(b.kind),
+          monthEndRule: Value(b.monthEndRule),
+          alertAtBp: Value(b.alertAtBp),
+          linkedContainerId: Value(b.linkedContainerId),
           sortOrder: Value(b.sortOrder),
           limitMode: b.limitMode,
           limitValue: Value(b.limitValue),
@@ -135,11 +147,12 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
     await _calculate(id, allowDraftOverage: plan.status == 'draft');
   });
   Future<Result<void>> activate(String id) => write(() async {
-    await _editable(id);
+    final candidate = await _editable(id);
     final other = await (db.select(
       db.monthlyPlans,
     )..where((p) => p.status.equals('active') & p.id.equals(id).not())).get();
     require(other.isEmpty, const ConflictFailure());
+    if (candidate.status == 'draft') await _checkEarlyFunding(candidate);
     await _calculate(id);
     await (db.update(db.monthlyPlans)..where((p) => p.id.equals(id))).write(
       MonthlyPlansCompanion(
@@ -148,6 +161,47 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
       ),
     );
   });
+  // Money posted ahead of its plan must still be present at the boundary.
+  // Later purchases belong to the target period and are counted by usage.
+  Future<void> _checkEarlyFunding(MonthlyPlanRecord plan) async {
+    final start = DateTime.parse(plan.periodStart);
+    final cutoff = start.millisecondsSinceEpoch;
+    final early = await db
+        .customSelect(
+          '''
+      SELECT COALESCE(SUM(i.amount),0) AS n FROM plan_incomes i
+      JOIN entries e ON e.id=i.entry_id WHERE i.plan_id=? AND e.occurred_at<?
+    ''',
+          variables: [Variable.withString(plan.id), Variable.withInt(cutoff)],
+        )
+        .map((r) => r.read<int>('n'))
+        .getSingle();
+    if (early == 0) return;
+    require(!db.clock.nowLocal().isBefore(start), const ConflictFailure());
+    final opening = await db
+        .customSelect(
+          """
+      SELECT COALESCE(SUM(e.amount),0) AS n FROM entries e
+      JOIN containers c ON c.id=e.container_id WHERE c.currency='EGP'
+      AND c.is_archived=0 AND e.deleted_at IS NULL AND e.occurred_at<?
+    """,
+          variables: [Variable.withInt(cutoff)],
+        )
+        .map((r) => r.read<int>('n'))
+        .getSingle();
+    final carried = await (db.select(
+      db.planBranchLimits,
+    )..where((l) => l.planId.equals(plan.id))).get();
+    final needed = carried.fold(
+      Money.piastres(early),
+      (n, l) => l.carriedIn > 0 ? n + Money.piastres(l.carriedIn) : n,
+    );
+    final available = Money.piastres(opening);
+    if (available.compareTo(needed) < 0) {
+      throw PlanAbort(EarlyFundingFailure(needed - available));
+    }
+  }
+
   Future<Result<String>> addIncome(
     String id, {
     required String containerId,
@@ -162,7 +216,7 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
       amount.value > 0 &&
           label.trim().isNotEmpty &&
           label.trim().length <= 100 &&
-          local.compareTo(plan.periodStart) >= 0 &&
+          local.compareTo(planDate(previousStart(plan))) >= 0 &&
           local.compareTo(plan.periodEnd) <= 0,
     );
     final dao = ContainersDao(db);
@@ -202,6 +256,7 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
           ),
         );
     await _calculate(id);
+    if (plan.status == 'active') await _checkEarlyFunding(plan);
     await BalanceCache(dao).recompute(containerId, now);
     return link;
   });

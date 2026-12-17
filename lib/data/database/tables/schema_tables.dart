@@ -116,6 +116,14 @@ class MonthlyPlans extends Table {
 
 @DataClassName('PlanBranchLimitRecord')
 class PlanBranchLimits extends Table {
+  TextColumn get name => text().withDefault(const Constant(''))();
+  TextColumn get icon => text().withDefault(const Constant('wallet'))();
+  TextColumn get color => text().withDefault(const Constant('#6B3FE7'))();
+  TextColumn get kind => text().withDefault(const Constant('spend'))();
+  TextColumn get linkedContainerId =>
+      text().references(Containers, #id).nullable()();
+  TextColumn get monthEndRule => text().withDefault(const Constant('reset'))();
+  IntColumn get alertAtBp => integer().withDefault(const Constant(8000))();
   TextColumn get id => text()();
   TextColumn get planId => text().references(MonthlyPlans, #id)();
   TextColumn get branchId => text().references(Branches, #id)();

@@ -1,12 +1,18 @@
 # PROGRESS
 
 ## Current
-Tajawal approved for Arabic. [Phase B](feedback/11-phase-b.md) design and reference tests complete locally. Next ticket after storage review and approval: phase C independent branch snapshots and migration/restore tests. Read [roadmap](feedback/10-roadmap.md), [branch proposal](feedback/10-branches.md) and [schema](03-data-model.md). No release until remaining phases are complete per owner. Group 4 still needs the exact warning and phone/OS.
+Phase C implemented locally. Next: D, starting with reserved savings and the 100% retention example. Read [contracts](feedback/11-phase-b.md), [branches](feedback/10-branches.md), [coverage](feedback/10-settlement.md) and [schema](03-data-model.md). Keep legacy closed periods on transfer-based savings. No release until remaining phases are complete per owner. Group 4 still needs the exact warning and phone/OS.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
 Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.4+6. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
+
+## Phase C · schema 2 · local only
+- Per-period identity, limit, alert, destination and closing rule. Copy any saved month into a new plan or review replacement of a draft. Existing drafts retain income links and protected limits. A previously altered historical name or icon absent from v1 can only be seeded from the surviving library record.
+- Explicit branch selection and filters. Retain legacy categories and mapping data. Next-period income uses actual deposit dates with unique links. Future drafts display reserved income, with a check of opening EGP funds against early income and positive carry at activation. This does not enforce spending limits before phase D.
+- Migration and compatibility tests use test/fixtures/legacy_v1.json, captured from the actual previous schema with synthetic data. SQLite on disk tested for upgrade, failed migration rollback, retry, old backup import, new backup round trip and corrupt data rejection. No phone database touched. Before device rollout, keep a verified v1 backup for rollback. Old binaries cannot open schema 2.
+- Clean Flutter analyzer and 255 passing tests. No release, tag or push.
 
 ## Arabic typography and Phase B · local only
 - Bundled Tajawal regular, medium and bold under OFL. Inter and Space Grotesk retain Latin letters and digits. Tested Arabic and Latin text metrics at 100% and 200%. Native phone checks still pending.

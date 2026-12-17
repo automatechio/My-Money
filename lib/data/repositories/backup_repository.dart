@@ -31,6 +31,8 @@ class BackupRepository {
     'branches.limit_mode': LimitMode.values,
     'branches.month_end_rule': MonthEndRule.values,
     'monthly_plans.status': PlanStatus.values,
+    'plan_branch_limits.kind': BranchKind.values,
+    'plan_branch_limits.month_end_rule': MonthEndRule.values,
     'plan_branch_limits.limit_mode': LimitMode.values,
     'plan_incomes.distribution': IncomeDistribution.values,
     'settings.theme_mode': ThemePreference.values,
@@ -86,7 +88,8 @@ class BackupRepository {
     _check(
       doc['format'] == 'rasid-backup' &&
           doc['version'] == 1 &&
-          doc['appSchemaVersion'] == db.schemaVersion &&
+          (doc['appSchemaVersion'] == db.schemaVersion ||
+              doc['appSchemaVersion'] == 1) &&
           DateTime.parse(doc['exportedAtUtc']! as String).isUtc,
     );
     final data = doc['data']! as _Json;
@@ -103,6 +106,11 @@ class BackupRepository {
         final columns = await db
             .customSelect('PRAGMA table_info($table)')
             .get();
+        if (table == 'plan_branch_limits' && doc['appSchemaVersion'] == 1) {
+          columns.removeWhere(
+            (c) => AppDatabase.snapshotColumns.contains(c.read<String>('name')),
+          );
+        }
         final names = columns.map((c) => c.read<String>('name')).toList();
         final sql =
             'INSERT INTO $table (${names.join(',')}) VALUES (${List.filled(names.length, '?').join(',')})';
@@ -143,6 +151,7 @@ class BackupRepository {
           await db.customStatement(sql, values);
         }
       }
+      if (doc['appSchemaVersion'] == 1) await db.backfillSnapshots();
       _check((await db.select(db.settings).getSingle()).id == 1);
       _check((await db.customSelect('PRAGMA foreign_key_check').get()).isEmpty);
       for (final sql in _invalidRows) {
@@ -159,6 +168,13 @@ class BackupRepository {
   }
 
   static const _invalidRows = [
+    """SELECT i.id FROM plan_incomes i JOIN entries e ON e.id=i.entry_id
+    JOIN monthly_plans p ON p.id=i.plan_id JOIN containers c ON c.id=e.container_id
+    WHERE c.currency!='EGP' OR date(e.occurred_at/1000,'unixepoch','localtime') NOT BETWEEN date(p.period_start,'-1 month') AND p.period_end""",
+    'SELECT a.id FROM monthly_plans a JOIN monthly_plans b ON a.id<b.id AND a.period_start<=b.period_end AND b.period_start<=a.period_end',
+
+    "SELECT id FROM plan_branch_limits WHERE alert_at_bp NOT BETWEEN 1 AND 10000 OR trim(icon)='' OR trim(color)='' OR (month_end_rule='move_to_savings' AND linked_container_id IS NULL)",
+
     "SELECT id FROM entries WHERE (kind IN ('purchase','transfer_out','fee') AND amount>=0) OR (kind IN ('income','transfer_in') AND amount<=0) OR (kind IN ('transfer_in','transfer_out') AND transfer_group_id IS NULL)",
     "SELECT transfer_group_id FROM entries WHERE deleted_at IS NULL AND transfer_group_id IS NOT NULL GROUP BY transfer_group_id HAVING SUM(kind='transfer_in')!=1 OR SUM(kind='transfer_out')!=1 OR SUM(CASE WHEN kind IN ('transfer_in','transfer_out') THEN amount ELSE 0 END)!=0 OR COUNT(DISTINCT CASE WHEN kind IN ('transfer_in','transfer_out') THEN container_id END)!=2",
     """SELECT p.id FROM plan_incomes p JOIN entries e ON e.id=p.entry_id

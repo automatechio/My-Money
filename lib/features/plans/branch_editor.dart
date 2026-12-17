@@ -1,7 +1,8 @@
 part of 'plan_screens.dart';
 
 class BranchEditorScreen extends ConsumerStatefulWidget {
-  const BranchEditorScreen({super.key, this.branchId});
+  const BranchEditorScreen({super.key, this.branchId, this.period});
+  final PlanBranchLimitRecord? period;
   final String? branchId;
   @override
   ConsumerState<BranchEditorScreen> createState() => _BranchEditor();
@@ -43,6 +44,26 @@ class _BranchEditor extends ConsumerState<BranchEditorScreen> {
   Future<void> save() async {
     if (busy) return;
     setState(() => busy = true);
+    final period = widget.period;
+    if (period != null) {
+      final saved = await ref
+          .read(_repo)
+          .editSettings(
+            period,
+            name: name.text,
+            icon: icon,
+            color: color,
+            alert: parseField(alert.text) ?? 0,
+            rule: rule,
+            linked: linked,
+            mode: mode,
+            value: mode == LimitMode.remainder ? null : parseField(limit.text),
+          );
+      if (!mounted) return;
+      setState(() => busy = false);
+      if (_ok(context, saved)) Navigator.pop(context);
+      return;
+    }
     final result = await ref
         .read(planCommandsProvider)
         .save(
@@ -65,19 +86,47 @@ class _BranchEditor extends ConsumerState<BranchEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final branches = ref.watch(_branches);
-    final list = branches.value ?? [];
+    final period = widget.period;
+    final records = period == null
+        ? null
+        : ref.watch(_limits(period.planId)).value;
+    final list = period == null
+        ? branches.value ?? <BranchRecord>[]
+        : [
+            for (final l in records ?? <PlanBranchLimitRecord>[])
+              BranchRecord(
+                id: l.branchId,
+                name: l.name,
+                icon: l.icon,
+                color: l.color,
+                kind: l.kind,
+                limitMode: l.limitMode,
+                limitValue: l.limitValue,
+                alertAtBp: l.alertAtBp,
+                monthEndRule: l.monthEndRule,
+                linkedContainerId: l.linkedContainerId,
+                isArchived: 0,
+                sortOrder: l.sortOrder,
+                createdAt: l.createdAt,
+                updatedAt: l.updatedAt,
+              ),
+          ];
     if (widget.branchId != null && !loaded) {
       final row = list.where((r) => r.id == widget.branchId).firstOrNull;
       if (row == null) return _waiting(branches.hasError || branches.hasValue);
       load(row);
     }
     final plans = ref.watch(_plans).value ?? [];
-    final current =
-        plans.where((p) => p.status == 'active').firstOrNull ??
-        plans.where((p) => p.status == 'draft').firstOrNull;
+    final current = period != null
+        ? plans.where((p) => p.id == period.planId).firstOrNull
+        : plans.where((p) => p.status == 'active').firstOrNull ??
+              plans.where((p) => p.status == 'draft').firstOrNull;
     final income = Money.piastres(current?.totalIncome ?? 0);
     final wallets = ref.watch(homeContainersProvider).value ?? [];
-    final options = {for (final w in wallets) w.id: w.details.name};
+    final options = {
+      for (final w in wallets)
+        if (w.details.currency == 'EGP') w.id: w.details.name,
+    };
     final raw = mode == LimitMode.remainder ? null : parseField(limit.text);
     final rules = [
       for (final b in list)
@@ -92,12 +141,13 @@ class _BranchEditor extends ConsumerState<BranchEditorScreen> {
     final preview = distributeIncome(income: income, rules: rules);
     return _page(S.branch.tr, [
       AppTextField(label: S.name.tr, controller: name),
-      _select(S.kind.tr, kind, {
-        BranchKind.spend: S.spend.tr,
-        BranchKind.save: S.savings.tr,
-        BranchKind.bills: S.bills.tr,
-        BranchKind.debt: S.debtKind.tr,
-      }, (v) => setState(() => kind = v)),
+      if (period == null)
+        _select(S.kind.tr, kind, {
+          BranchKind.spend: S.spend.tr,
+          BranchKind.save: S.savings.tr,
+          BranchKind.bills: S.bills.tr,
+          BranchKind.debt: S.debtKind.tr,
+        }, (v) => setState(() => kind = v)),
       SegmentedToggle(
         options: _modes,
         value: mode,

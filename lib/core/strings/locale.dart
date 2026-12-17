@@ -37,6 +37,19 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'The opening wallet balance does not cover early income and carry. Review funding before activation.': 'رصيد المحافظ أول الفترة لا يغطي الدخل المبكر والترحيل. راجع التمويل قبل التفعيل.',
+  'Prepare next period first': 'إنشاء خطة الفترة القادمة أولًا',
+  'Reserved for': 'محجوز لفترة',
+  'Edit settings for this period': 'تعديل إعدادات الفترة دي',
+  'Open existing plan': 'فتح الخطة الموجودة',
+  'Choose a deposit or positive balance check. Only link it if the full increase was income.':
+      'اختر إيداعًا أو تسوية موجبة إذا كانت الزيادة كلها دخلًا.',
+  'Use the actual deposit date in this or the preceding period.':
+      'اختر تاريخ الإيداع الحقيقي في فترة الخطة أو الفترة السابقة لها.',
+  'Budget period': 'فترة الميزانية',
+  'Copy branch settings only. Income, payments and carry stay in the original period.':
+      'تُنسخ إعدادات الفروع فقط، من غير الدخل والمدفوعات والترحيل.',
+  'Copy a monthly plan': 'نسخ خطة شهر',
   'Allow': 'سماح',
   'Could not change screenshot protection': 'تعذّر تغيير حماية الشاشة',
   'Stop screenshots': 'إيقاف التصوير',
@@ -516,7 +529,7 @@ const _ar = <String, String>{
   'Review your branches and activate the plan.': 'راجع فروعك وفعّل الخطة.',
   'Left in branches': 'المتبقي في الفروع',
   'Shared branch settings': 'إعدادات الفروع المشتركة',
-  'Names and icons here are shared across months. Edit a monthly limit in Set up plan.': 'الأسماء والأيقونات هنا مشتركة بين الشهور. عدّل الحد الشهري من إعداد الخطة.',
+  'Changes here apply to future plans. In Set up plan, tap a branch to edit only that period.': 'التعديلات هنا للخطط الجديدة. من إعداد الخطة اضغط على الفرع لتعديل الفترة دي فقط.',
   'Choose a new name to change the type of a shared branch.':
       'اختر اسمًا جديدًا لتغيير نوع فرع مشترك.',
   'Sample income (optional)': 'دخل للمعاينة فقط (اختياري)',

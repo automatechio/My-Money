@@ -9,6 +9,7 @@ import 'package:rasid/data/repositories/drift_container_repository.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/features/entries/entry_controller.dart';
+import 'package:rasid/features/plans/plan_commands.dart';
 import 'package:rasid/features/plans/plan_strings.dart';
 import 'package:rasid/main.dart';
 import 'package:rasid/navigation/app_router.dart';
@@ -80,12 +81,17 @@ void main() {
       await tester.tap(find.text(LedgerStrings.clear));
       await tester.pumpAndSettle();
       expect(find.text(LedgerStrings.empty), findsNothing);
-      container.read(appRouterProvider).go('/settings/categories');
-      await tester.pumpAndSettle();
-      expect(find.text(PlanStrings.mappingExample), findsOneWidget);
       final before = await db.select(db.categoryBranchMap).get();
-      await tester.tap(find.byIcon(Icons.link_off).first);
+      container.read(appRouterProvider).go('/settings/plan');
       await tester.pumpAndSettle();
+      expect(find.text(PlanStrings.mapping), findsNothing);
+      expect(
+        await db.select(db.categoryBranchMap).get(),
+        hasLength(before.length),
+      );
+      await container
+          .read(planCommandsProvider)
+          .mapCategory(before.first.categoryId, null);
       expect(
         await db.select(db.categoryBranchMap).get(),
         hasLength(before.length - 1),

@@ -969,3 +969,11 @@ Every future schema change must add a row to this table as part of the ticket.
 22. Next Step
 Use this schema to implement the Drift table declarations in lib/data/database/tables/. Every column name, type, nullability and constraint must match this document exactly. After implementing the tables, write the integrity check queries from section 17 and confirm they pass on a freshly seeded database.
 
+
+## Schema 2 — Phase C (supersedes the v1 limit and source definitions above)
+
+Each plan_branch_limits row owns the branch presentation and lifecycle settings in addition to its existing order and allocation rule. Required TEXT columns name, icon, color, kind and month_end_rule, required INTEGER alert_at_bp (1..10000), nullable TEXT linked_container_id references containers.id. Same value domains as branches. The original branch_id still identifies the ledger association. Closed limits are immutable. No change to monetary calculations or savings interpretation in this version.
+
+Upgrade 1 → 2 adds columns only. In one transaction copy settings by branch_id from the surviving library definition, verify coverage and foreign keys. Older edits that v1 never retained cannot be reconstructed. Backup format 1 includes appSchemaVersion 2. Accept schema 1 through an explicit old-column reader plus the same backfill in validation and restore. Reject unsupported versions before replacement.
+
+Copying a period creates or populates an explicitly chosen editable draft with independent limits and policy settings. Never import the source income, entries, computed usage, carry or status. Existing target financial associations must be preserved or the operation rejected. Periods never overlap. Income sources may originate within the destination period or its immediately preceding monthly window with the same start day. A new link remains unique and the ledger date stays the actual posting date. Category IDs and historical mapping rows remain stored for compatibility. Branch selection is explicit.

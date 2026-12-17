@@ -221,8 +221,8 @@ void main() {
     'closing rolls forward 600 EGP once and freezes the original limits',
     () async {
       await db.customStatement(
-        "UPDATE branches SET month_end_rule='rollover' WHERE id=?",
-        [food],
+        "UPDATE plan_branch_limits SET month_end_rule='rollover' WHERE branch_id=? AND plan_id=?",
+        [food, id],
       );
       await pay(240000);
       expect(await repo.activate(id), isA<Success<void>>());
@@ -346,25 +346,22 @@ void main() {
     expect((await repo.watchPlans().first).single.totalIncome, 0);
     expect((await repo.sources(id, wallet).first).single.id, entry.id);
   });
-  test(
-    'source filter excludes negatives, other periods and closed plan writes',
-    () async {
-      await checkBalance(50000, DateTime(2026, 11));
-      await checkBalance(30000, date);
-      expect(await repo.sources(id, wallet).first, isEmpty);
-      await checkBalance(40000, date);
-      final row = (await repo.sources(id, wallet).first).single;
-      await repo.editLimit(id, rent, LimitMode.fixed, 50000);
-      expect(await repo.linkExisting(id, row), isA<FailureResult<String>>());
-      expect(await repo.incomes(id).first, isEmpty);
-      expect((await repo.sources(id, wallet).first).single.id, row.id);
-      await db.customStatement(
-        "UPDATE monthly_plans SET status='closed' WHERE id=?",
-        [id],
-      );
-      expect(await repo.linkExisting(id, row), isA<FailureResult<String>>());
-    },
-  );
+  test('source filter excludes negatives, sources older than the preceding period and closed plan writes', () async {
+    await checkBalance(50000, DateTime(2026, 10, 31));
+    await checkBalance(30000, date);
+    expect(await repo.sources(id, wallet).first, isEmpty);
+    await checkBalance(40000, date);
+    final row = (await repo.sources(id, wallet).first).single;
+    await repo.editLimit(id, rent, LimitMode.fixed, 50000);
+    expect(await repo.linkExisting(id, row), isA<FailureResult<String>>());
+    expect(await repo.incomes(id).first, isEmpty);
+    expect((await repo.sources(id, wallet).first).single.id, row.id);
+    await db.customStatement(
+      "UPDATE monthly_plans SET status='closed' WHERE id=?",
+      [id],
+    );
+    expect(await repo.linkExisting(id, row), isA<FailureResult<String>>());
+  });
 
   test('month close keeps only selected branches and adding a second remainder rolls back', () async {
     const rest = TemplateRule(

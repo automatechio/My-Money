@@ -1,4 +1,19 @@
 abstract final class PlanStrings {
+  static const earlyShort =
+      'The opening wallet balance does not cover early income and carry. Review funding before activation.';
+  static const prepareNext = 'Prepare next period first';
+  static const reservedFor = 'Reserved for';
+  static const periodOptions = 'Edit settings for this period',
+      openExisting = 'Open existing plan',
+      nextPeriod = 'Next period',
+      copyMonth = 'Copy a monthly plan',
+      copyHint =
+          'Copy branch settings only. Income, payments and carry stay in the original period.',
+      budgetPeriod = 'Budget period',
+      depositDate =
+          'Use the actual deposit date in this or the preceding period.',
+      existingHint =
+          'Choose a deposit or positive balance check. Only link it if the full increase was income.';
   static const day = 'Day',
       ofDays = 'of',
       elapsed = 'Time elapsed',
@@ -54,7 +69,7 @@ abstract final class PlanStrings {
       readyDraft = 'Review your branches and activate the plan.',
       allocatedLeft = 'Left in branches',
       branchLibrary = 'Shared branch settings',
-      libraryHint = 'Names and icons here are shared across months. Edit a monthly limit in Set up plan.',
+      libraryHint = 'Changes here apply to future plans. In Set up plan, tap a branch to edit only that period.',
       existingType = 'Choose a new name to change the type of a shared branch.',
       previewIncome = 'Sample income (optional)',
       allocations = 'Allocated',

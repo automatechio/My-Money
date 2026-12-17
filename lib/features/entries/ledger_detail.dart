@@ -87,7 +87,7 @@ class EntryDetail extends ConsumerWidget {
             [
               entryLabel(e.kind),
               row.wallet,
-              ?row.category?.tr,
+
               ?row.branch?.branchLabel,
             ].join(' · '),
           ),

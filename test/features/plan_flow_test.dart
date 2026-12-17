@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/money/money.dart';
+import 'package:rasid/core/result/result.dart';
 import 'package:rasid/data/repositories/drift_container_repository.dart';
 import 'package:rasid/data/repositories/drift_reconciliation_repository.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
@@ -53,6 +54,63 @@ void main() {
     },
   );
 
+  testWidgets(
+    'choose a previous month and review an independent next-period copy',
+    (tester) async {
+      final container = testContainer();
+      addTearDown(container.dispose);
+      final db = container.read(appDatabaseProvider);
+      final repo = PlanRepository(db);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const RasidApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final day = db.clock.nowLocal();
+      final created = await repo.create(
+        day,
+        rules: const [
+          TemplateRule(
+            'My reserve',
+            BranchKind.save,
+            LimitMode.remainder,
+            null,
+            icon: 'bank',
+            color: '#123456',
+          ),
+        ],
+      );
+      expect(created, isA<Success<String>>());
+      final source = await db.select(db.monthlyPlans).getSingle();
+      await tester.pumpAndSettle();
+      container.read(appRouterProvider).go('/plan');
+      await tester.pumpAndSettle();
+      Future<void> tap(String label) async {
+        final finder = find.text(label).last;
+        await tester.ensureVisible(finder);
+        await tester.pumpAndSettle();
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(S.newPlan);
+      expect(find.text(S.openExisting), findsOneWidget);
+      await tap(S.nextPeriod);
+      await tap(S.copyMonth);
+      await tap('${source.periodStart} – ${source.periodEnd}');
+      expect(find.text('My reserve'), findsOneWidget);
+      await tap(S.newPlan);
+      final plans = await db.select(db.monthlyPlans).get();
+      expect(plans, hasLength(2));
+      expect(plans, contains(source));
+      final copy = plans.singleWhere((p) => p.id != source.id);
+      expect((await repo.rulesFor(copy.id)).single.icon, 'bank');
+      expect(await db.select(db.planIncomes).get(), isEmpty);
+      expect(find.text(S.activate), findsNothing);
+    },
+  );
   testWidgets(
     'cancel a blank draft, customize a preset and save for another month',
     (tester) async {

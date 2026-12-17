@@ -149,7 +149,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   page('notifications', (s) => const ReminderScreen()),
                   page('plan', (s) => const PlanSettingsScreen()),
                   page('security', (s) => const SecurityScreen()),
-                  page('categories', (s) => const CategoryMapScreen()),
                   page('backup', (s) => const BackupScreen()),
                 ],
               ),

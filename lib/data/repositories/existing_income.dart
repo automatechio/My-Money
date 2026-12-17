@@ -7,7 +7,7 @@ extension ExistingIncome on PlanRepository {
     MonthlyPlanRecord plan,
     String wallet,
   ) {
-    final start = DateTime.parse(plan.periodStart);
+    final start = previousStart(plan);
     final end = DateTime.parse(plan.periodEnd);
     final next = DateTime(end.year, end.month, end.day + 1);
     return db.select(db.entries)
@@ -84,6 +84,7 @@ extension ExistingIncome on PlanRepository {
         );
     require(changed == 1, const ConflictFailure());
     await _calculate(id);
+    if (plan.status == 'active') await _checkEarlyFunding(plan);
     return link;
   });
 

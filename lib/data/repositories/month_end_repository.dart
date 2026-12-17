@@ -49,8 +49,8 @@ class MonthEndRepository extends PlanStore {
               ..limit(1))
             .getSingleOrNull();
     final rows = await plans.watchUsage(id).first;
-    final branches = await db.select(db.branches).get();
-    final rules = {for (final row in branches) row.id: row};
+    final branches = await plans.limits(id).first;
+    final rules = {for (final row in branches) row.branchId: row};
     final actions = <MonthAction>[];
     String? biggest;
     var max = Money.zero;

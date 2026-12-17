@@ -28,6 +28,16 @@ class PlanSetupScreen extends ConsumerWidget {
         b.id: b,
     };
     final rows = limits.requireValue;
+    for (final l in rows) {
+      final b = identities[l.branchId];
+      if (b != null) {
+        identities[l.branchId] = b.copyWith(
+          name: l.name,
+          icon: l.icon,
+          color: l.color,
+        );
+      }
+    }
     final result = previewPlan(rows, incomes.requireValue);
     final preview = result is Success<DistributionResult> ? result.value : null;
     final editable = plan.status != 'closed';
@@ -78,8 +88,8 @@ class PlanSetupScreen extends ConsumerWidget {
       for (final row in rows)
         _LimitTile(
           row: row,
-          identity: identities[row.branchId],
-          name: identities[row.branchId]?.name.branchLabel ?? S.branch.tr,
+
+          name: row.name.branchLabel,
           editable: editable,
           result: result,
           total: Money.piastres(plan.totalIncome),
@@ -115,7 +125,10 @@ class PlanSetupScreen extends ConsumerWidget {
             if (context.mounted) _ok(context, result);
           },
         ),
-      if (plan.status == 'draft')
+      if (plan.status == 'draft' &&
+          plan.periodStart.compareTo(planDate(ref.watch(_today))) > 0)
+        Text('${S.starts.tr} ${plan.periodStart.dateLabel}')
+      else if (plan.status == 'draft')
         AppButton(
           label: S.activate.tr,
           onPressed: preview == null || rows.isEmpty
@@ -137,14 +150,14 @@ class PlanSetupScreen extends ConsumerWidget {
 class _LimitTile extends ConsumerWidget {
   const _LimitTile({
     required this.row,
-    required this.identity,
+
     required this.name,
     required this.editable,
     required this.result,
     required this.total,
   });
   final PlanBranchLimitRecord row;
-  final BranchRecord? identity;
+
   final String name;
   final bool editable;
   final Result<DistributionResult> result;
@@ -182,11 +195,21 @@ class _LimitTile extends ConsumerWidget {
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: identity == null
+            onTap: !editable
                 ? null
-                : _symbol(context, identity!.icon, identity!.color),
+                : () => Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => BranchEditorScreen(
+                        branchId: row.branchId,
+                        period: row,
+                      ),
+                    ),
+                  ),
+            leading: _symbol(context, row.icon, row.color),
             title: Text(name),
-            subtitle: Text(description),
+            subtitle: Text(
+              editable ? '$description · ${S.periodOptions.tr}' : description,
+            ),
             trailing: editable
                 ? IconButton(
                     tooltip: S.editPeriod.tr,

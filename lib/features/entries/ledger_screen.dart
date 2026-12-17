@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/core/constants/app_constants.dart';
 import 'package:rasid/core/icons/icon_palette.dart';
 import 'package:rasid/core/icons/icon_registry.dart';
@@ -12,7 +13,6 @@ import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/data/repositories/activity_repository.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
-import 'package:rasid/features/entries/entry_controller.dart';
 import 'package:rasid/features/entries/ledger_controller.dart';
 import 'package:rasid/features/entries/ledger_detail.dart';
 import 'package:rasid/features/home/presentation/home_controller.dart';
@@ -36,7 +36,7 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
   final search = LedgerSearch();
   final input = TextEditingController();
   late final scroll = widget.controller ?? ScrollController();
-  String? wallet, category;
+  String? wallet, branchFilter;
   EntryKind? kind;
   bool? incoming;
   String term = '';
@@ -82,7 +82,7 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
     final last = range?.end;
     final ActivityQuery query = (
       containerId: id ?? wallet,
-      categoryId: category,
+      branchId: branchFilter,
       kind: kind,
       incoming: incoming,
       search: term,
@@ -186,7 +186,7 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
   bool get filtered =>
       term.isNotEmpty ||
       kind != null ||
-      category != null ||
+      branchFilter != null ||
       wallet != null ||
       incoming != null ||
       range != null;
@@ -195,13 +195,13 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
     input.clear();
     term = '';
     kind = null;
-    category = null;
+    branchFilter = null;
     wallet = null;
     incoming = null;
     range = null;
   });
   Widget filters() {
-    final categories = ref.watch(categoriesProvider).value ?? {};
+    final branches = ref.watch(_filterBranches).value ?? <String, String>{};
     final wallets = ref.watch(homeContainersProvider).value ?? [];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -234,10 +234,10 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
             ),
           ],
           pick(
-            LedgerStrings.category.tr,
-            {for (final e in categories.entries) e.key: e.value.name.tr},
-            category,
-            (v) => category = v,
+            LedgerStrings.branch.tr,
+            branches,
+            branchFilter,
+            (v) => branchFilter = v,
           ),
           FilterChip(
             label: Text(
@@ -378,7 +378,7 @@ Iterable<Widget> groups(List<ActivityItem> rows, BuildContext context) sync* {
                       entryLabel(entry.kind),
                       TimeOfDay.fromDateTime(entry.occurredAt.toLocal())
                           .format(context),
-                      ?row.category?.tr,
+
                       ?row.branch?.branchLabel,
                     ].join(' · '),
                   ),
@@ -542,3 +542,14 @@ class _Header extends ConsumerWidget {
     );
   }
 }
+
+final _filterBranches = StreamProvider.autoDispose((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return db.select(db.planBranchLimits).watch().map((limits) {
+    final names = <String, Set<String>>{};
+    for (final l in limits) {
+      (names[l.branchId] ??= <String>{}).add(l.name.branchLabel);
+    }
+    return names.map((id, labels) => MapEntry(id, labels.join(' / ')));
+  });
+});

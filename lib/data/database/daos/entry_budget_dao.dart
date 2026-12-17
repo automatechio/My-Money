@@ -12,7 +12,7 @@ Stream<Map<String, EntryBudget>> watchEntryBudgets(
   return db
       .customSelect(
         '''
-SELECT b.id,b.name,b.icon,b.color,b.alert_at_bp,l.effective_limit,
+SELECT b.id,l.name,l.icon,l.color,l.alert_at_bp,l.effective_limit,
 COALESCE((SELECT SUM(-e.amount) FROM entries e
  WHERE e.branch_id=b.id AND e.deleted_at IS NULL
  AND e.kind IN ('purchase','fee','income','adjustment') AND e.id<>?
@@ -21,7 +21,7 @@ COALESCE((SELECT SUM(-e.amount) FROM entries e
 FROM monthly_plans p JOIN plan_branch_limits l ON p.id=l.plan_id
  JOIN branches b ON l.branch_id=b.id
 WHERE p.status='active' AND ? BETWEEN p.period_start AND p.period_end
- AND b.kind<>'save' AND b.is_archived=0 ORDER BY l.sort_order
+ AND l.kind<>'save' ORDER BY l.sort_order
 ''',
         variables: [
           Variable.withString(selection.editing ?? ''),

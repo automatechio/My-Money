@@ -44,7 +44,7 @@ SELECT printf('%05d',n),?,'purchase',-1,CASE WHEN n=10 THEN 'O''Brien' ELSE 'Foo
     expect(first.first.daily, const Money.piastres(-5000));
     final next = await ledger.watch((
       containerId: wallet.id,
-      categoryId: null,
+      branchId: null,
       kind: null,
       incoming: null,
       start: null,
@@ -55,7 +55,7 @@ SELECT printf('%05d',n),?,'purchase',-1,CASE WHEN n=10 THEN 'O''Brien' ELSE 'Foo
     expect(next[50].entry.id, '04950');
     final filtered = await ledger.watch((
       containerId: wallet.id,
-      categoryId: null,
+      branchId: null,
       kind: EntryKind.purchase,
       incoming: false,
       start: DateTime(2032, 6),

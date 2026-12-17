@@ -105,7 +105,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
               branch: branch,
               manual: manualBranch,
               initial: widget.entry?.branchId,
-              suggestion: ref.read(categoriesProvider).value?[category]?.branch,
+              suggestion: null,
               available:
                   ref
                       .read(
@@ -318,7 +318,6 @@ class _EntryFormState extends ConsumerState<EntryForm> {
   }
 
   List<Widget> options() {
-    final categories = ref.watch(categoriesProvider).value ?? {};
     final budgets =
         ref
             .watch(
@@ -332,33 +331,16 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     final branches = {
       for (final e in budgets.entries) e.key: e.value.name.branchLabel,
     };
-    final suggested = categories[category]?.branch;
+
     final selected = resolveBranch(
       branch: branch,
       manual: manualBranch,
       initial: widget.entry?.branchId,
-      suggestion: suggested,
+      suggestion: null,
       available: branches.keys,
     );
     final hint = budgets[selected];
     return [
-      choice(
-        LedgerStrings.category.tr,
-        {
-          for (final e in categories.entries)
-            if (e.value.direction == 'both' ||
-                e.value.direction == (income ? 'in' : 'out'))
-              e.key: e.value.name.tr,
-        },
-        category,
-        (id) => setState(() {
-          category = id;
-          if (branch != null && !branches.containsKey(branch)) {
-            manualBranch = false;
-            branch = null;
-          }
-        }),
-      ),
       if (!income)
         choice(
           LedgerStrings.branch.tr,
@@ -378,24 +360,6 @@ class _EntryFormState extends ConsumerState<EntryForm> {
                 ),
               ),
           },
-        ),
-      if (!income && manualBranch && (category != null || branch != null)) ...[
-        Text(LedgerStrings.onlyThisPurchase.tr),
-        if (branches.containsKey(suggested) && branch != suggested)
-          TextButton(
-            onPressed: () => setState(() {
-              manualBranch = false;
-              branch = null;
-            }),
-            child: Text(
-              '${LedgerStrings.useSuggestion.tr} · ${branches[suggested]}',
-            ),
-          ),
-      ] else if (!income && suggested != null)
-        Text(
-          selected == null
-              ? LedgerStrings.unavailable.tr
-              : '${LedgerStrings.suggested.tr} · ${categories[category]?.name.tr}',
         ),
       if (!income && hint != null) BudgetHint(budget: hint, amount: amount),
     ];

@@ -44,6 +44,11 @@ final class InsufficientFundsFailure extends FinancialFailure {
   final Money requiredAmount;
 }
 
+final class EarlyFundingFailure extends FinancialFailure {
+  const EarlyFundingFailure(this.shortfall);
+  final Money shortfall;
+}
+
 final class PlanOverAllocatedFailure extends FinancialFailure {
   const PlanOverAllocatedFailure(this.overage);
   final Money overage;

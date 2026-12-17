@@ -18,10 +18,10 @@ typedef BranchUsage = ({
 });
 
 const usageSql = """
-SELECT b.id,b.name,b.kind,b.icon,b.color,b.alert_at_bp,l.effective_limit,
+SELECT b.id,l.name,l.kind,l.icon,l.color,l.alert_at_bp,l.effective_limit,
  COALESCE(SUM(CASE
- WHEN b.kind='save' THEN CASE WHEN e.kind='transfer_in' AND (b.linked_container_id IS NULL OR e.container_id=b.linked_container_id) THEN e.amount ELSE 0 END
- WHEN b.kind='debt' AND e.kind='transfer_out' THEN -e.amount
+ WHEN l.kind='save' THEN CASE WHEN e.kind='transfer_in' AND (l.linked_container_id IS NULL OR e.container_id=l.linked_container_id) THEN e.amount ELSE 0 END
+ WHEN l.kind='debt' AND e.kind='transfer_out' THEN -e.amount
  WHEN e.kind IN ('purchase','fee','income','adjustment') THEN -e.amount
  ELSE 0 END),0) AS used
  FROM plan_branch_limits l JOIN branches b ON b.id=l.branch_id

@@ -70,10 +70,6 @@ final _incomes = StreamProvider.autoDispose.family(
   (ref, String id) => ref.watch(_repo).incomes(id),
 );
 final _settings = StreamProvider((ref) => ref.watch(_repo).settings());
-final _categories = StreamProvider(
-  (ref) => ref.watch(_branchesRepo).categories(),
-);
-final _mapping = StreamProvider((ref) => ref.watch(_branchesRepo).mappings());
 final _today = Provider.autoDispose(
   (ref) => ref.watch(appDatabaseProvider).clock.nowLocal(),
 );
@@ -85,6 +81,7 @@ String _failure(AppFailure failure) => switch (failure) {
     '${S.over.tr} ${MoneyFormatter().format(overage)}',
   MultipleRemainderBranchesFailure() => S.tooMany.tr,
   ArchivedContainerFailure() => S.different.tr,
+  EarlyFundingFailure() => S.earlyShort.tr,
   InsufficientFundsFailure() => S.insufficient.tr,
   _ => S.failed.tr,
 };

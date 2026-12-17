@@ -41,7 +41,31 @@ class AppDatabase extends _$AppDatabase {
   final AppClock clock;
   final IdGenerator ids;
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  static const snapshotColumns = [
+    'name',
+    'icon',
+    'color',
+    'kind',
+    'month_end_rule',
+    'alert_at_bp',
+    'linked_container_id',
+  ];
+
+  Future<void> backfillSnapshots() async {
+    final names = snapshotColumns.join(',');
+    await customStatement(
+      'UPDATE plan_branch_limits SET ($names) = (SELECT $names FROM branches WHERE branches.id = plan_branch_limits.branch_id)',
+    );
+    if ((await customSelect(
+          "SELECT id FROM plan_branch_limits WHERE trim(name)='' LIMIT 1",
+        ).get()).isNotEmpty ||
+        (await customSelect('PRAGMA foreign_key_check').get()).isNotEmpty) {
+      throw StateError('Invalid branch snapshot');
+    }
+  }
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => transaction(() async {
@@ -51,6 +75,19 @@ class AppDatabase extends _$AppDatabase {
       }
       await _seed();
     }),
+    onUpgrade: (m, from, to) async {
+      if (from != 1 || to != 2) {
+        throw StateError('Unsupported migration $from to $to');
+      }
+      await transaction(() async {
+        for (final c in planBranchLimits.$columns.where(
+          (c) => snapshotColumns.contains(c.$name),
+        )) {
+          await m.addColumn(planBranchLimits, c);
+        }
+        await backfillSnapshots();
+      });
+    },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
       await customStatement('PRAGMA journal_mode = WAL');

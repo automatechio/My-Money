@@ -24,15 +24,25 @@ final class DriftTransferRepository implements TransferRepository {
   final AppClock clock;
   final IdGenerator ids;
   @override
-  Stream<Map<String, String>> savingsFor(String id) =>
-      (db.select(db.branches)..where(
-            (b) =>
-                b.kind.equals('save') &
-                b.isArchived.equals(0) &
-                b.linkedContainerId.equals(id),
-          ))
-          .watch()
-          .map((rows) => {for (final b in rows) b.id: b.name});
+  Stream<Map<String, String>> savingsFor(String id) => db
+      .customSelect(
+        '''
+        SELECT l.branch_id AS id, l.name FROM plan_branch_limits l
+        JOIN monthly_plans p ON p.id=l.plan_id
+        WHERE p.status='active' AND l.kind='save' AND l.linked_container_id=?
+        UNION ALL
+        SELECT id,name FROM branches WHERE kind='save' AND is_archived=0
+        AND linked_container_id=? AND NOT EXISTS(SELECT 1 FROM monthly_plans WHERE status='active')
+      ''',
+        variables: [Variable.withString(id), Variable.withString(id)],
+        readsFrom: {db.branches, db.monthlyPlans, db.planBranchLimits},
+      )
+      .watch()
+      .map(
+        (rows) => {
+          for (final r in rows) r.read<String>('id'): r.read<String>('name'),
+        },
+      );
   @override
   Future<Result<String>> create(
     TransferDraft draft, {
@@ -124,13 +134,8 @@ final class DriftTransferRepository implements TransferRepository {
       reject(const ValidationFailure());
     }
     if (d.savingsId != null) {
-      final branch = await (db.select(
-        db.branches,
-      )..where((b) => b.id.equals(d.savingsId!))).getSingleOrNull();
-      if (branch == null ||
-          branch.isArchived != 0 ||
-          branch.kind != 'save' ||
-          branch.linkedContainerId != d.to) {
+      final candidates = await savingsFor(d.to).first;
+      if (!candidates.containsKey(d.savingsId)) {
         reject(const ValidationFailure());
       }
     }

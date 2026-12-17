@@ -14,7 +14,7 @@ class PaydayScreen extends ConsumerStatefulWidget {
 class _Payday extends ConsumerState<PaydayScreen> {
   final amount = TextEditingController(),
       label = TextEditingController(text: S.payday.tr);
-  String? wallet, target;
+  String? wallet, target, selectedPlan;
   DateTime? when;
   bool busy = false, existing = false;
   @override
@@ -27,7 +27,7 @@ class _Payday extends ConsumerState<PaydayScreen> {
   @override
   Widget build(BuildContext context) {
     final plans = ref.watch(_plans);
-    final plan = _chosen(plans.value ?? [], widget.planId);
+    final plan = _chosen(plans.value ?? [], selectedPlan ?? widget.planId);
     if (plan == null) return _waiting(plans.hasError || plans.hasValue);
     final wallets = ref.watch(homeContainersProvider);
     if (!wallets.hasValue) return _waiting(wallets.hasError);
@@ -47,10 +47,23 @@ class _Payday extends ConsumerState<PaydayScreen> {
     final selected = choices.containsKey(wallet) ? wallet! : choices.keys.first;
     final limits = ref.watch(_limits(plan.id)).value ?? [];
     final names = {
-      for (final b in ref.watch(_branches).value ?? <BranchRecord>[]) b.id: b,
+      for (final b in [
+        ...?ref.watch(_branches).value,
+        ...?ref.watch(_archived).value,
+      ])
+        b.id: b,
     };
-    final start = DateTime.parse(plan.periodStart),
-        end = DateTime.parse(plan.periodEnd);
+    for (final l in limits) {
+      final b = names[l.branchId];
+      if (b != null) {
+        names[l.branchId] = b.copyWith(
+          name: l.name,
+          icon: l.icon,
+          color: l.color,
+        );
+      }
+    }
+    final start = previousStart(plan), end = DateTime.parse(plan.periodEnd);
     final today = ref.watch(_today);
     final date =
         when ??
@@ -60,12 +73,38 @@ class _Payday extends ConsumerState<PaydayScreen> {
             ? end
             : today);
     return _page(S.paid.tr, [
+      _select<String>(
+        S.budgetPeriod.tr,
+        plan.id,
+        {
+          for (final p in plans.requireValue)
+            if (p.status != 'closed')
+              p.id: '${p.periodStart.dateLabel} – ${p.periodEnd.dateLabel}',
+        },
+        busy
+            ? (_) {}
+            : (v) => setState(() {
+                selectedPlan = v;
+                target = null;
+                when = null;
+              }),
+      ),
+      if (plan.periodStart.compareTo(planDate(today)) <= 0 &&
+          plan.periodEnd.compareTo(planDate(today)) >= 0 &&
+          !plans.requireValue.any(
+            (p) => p.periodStart.compareTo(plan.periodEnd) > 0,
+          ))
+        TextButton(
+          onPressed: busy ? null : () => _startPlan(context, today, next: true),
+          child: Text(S.prepareNext.tr),
+        ),
+      Text(S.depositDate.tr),
       SegmentedToggle<bool>(
         options: {false: S.paidNew.tr, true: S.paidExisting.tr},
         value: existing,
         onChanged: busy ? null : (v) => setState(() => existing = v),
       ),
-      Text(existing ? S.linkHint.tr : S.newHint.tr),
+      Text(existing ? S.existingHint.tr : S.newHint.tr),
       _select(
         S.container.tr,
         selected,
