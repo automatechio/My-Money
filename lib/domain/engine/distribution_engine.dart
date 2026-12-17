@@ -9,10 +9,12 @@ final class DistributionRule {
     required this.branchId,
     required this.mode,
     required this.value,
+    this.obligation = Money.zero,
   });
   final String branchId;
   final LimitMode mode;
   final int? value;
+  final Money obligation;
 }
 
 /// All values are exact piastres. Targeted amounts are included in assigned.
@@ -43,6 +45,10 @@ Result<DistributionResult> distributeIncome({
     if (rule.branchId.isEmpty || !seen.add(rule.branchId)) {
       return const FailureResult(ValidationFailure());
     }
+    if (rule.obligation.isNegative) {
+      return const FailureResult(ValidationFailure());
+    }
+    final extra = BigInt.from(rule.obligation.value);
     final value = rule.value;
     if (rule.mode == LimitMode.remainder) {
       if (value != null) return const FailureResult(ValidationFailure());
@@ -50,6 +56,7 @@ Result<DistributionResult> distributeIncome({
         return const FailureResult(MultipleRemainderBranchesFailure());
       }
       remainder = rule;
+      assigned += extra;
       continue;
     }
     if (value == null ||
@@ -61,8 +68,8 @@ Result<DistributionResult> distributeIncome({
         ? BigInt.from(value)
         : (BigInt.from(income.value) * BigInt.from(value)) ~/
               BigInt.from(10000);
-    assigned += amount;
-    amounts[rule.branchId] = amount;
+    assigned += amount + extra;
+    amounts[rule.branchId] = amount + extra;
   }
   final remaining = BigInt.from(income.value) - assigned;
   if (remaining.isNegative) {
@@ -73,7 +80,8 @@ Result<DistributionResult> distributeIncome({
     );
   }
   if (remainder != null) {
-    amounts[remainder.branchId] = remaining;
+    amounts[remainder.branchId] =
+        remaining + BigInt.from(remainder.obligation.value);
     assigned += remaining;
   }
   for (final entry in directIncome.entries) {

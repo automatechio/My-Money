@@ -105,6 +105,7 @@ class Branches extends Table {
 
 @DataClassName('MonthlyPlanRecord')
 class MonthlyPlans extends Table {
+  TextColumn get closingReport => text().nullable()();
   IntColumn get rulesVersion => integer().withDefault(const Constant(1))();
   TextColumn get id => text()();
   TextColumn get periodStart => text()();
@@ -121,6 +122,7 @@ class MonthlyPlans extends Table {
 @DataClassName('PlanBranchLimitRecord')
 class PlanBranchLimits extends Table {
   TextColumn get schedule => text().withDefault(const Constant('[]'))();
+  TextColumn get carrySpec => text().nullable()();
   IntColumn get sumItems => integer().withDefault(const Constant(0))();
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('wallet'))();

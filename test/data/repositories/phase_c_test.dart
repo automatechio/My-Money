@@ -134,6 +134,7 @@ void main() {
     for (final entry in BackupRepository.tables.entries) {
       for (final row
           in ((doc['data'] as Json)[entry.key] as List).cast<Json>()) {
+        row.remove(AppDatabase.phaseEColumns[entry.value]);
         for (final c in AppDatabase.phaseDColumns[entry.value] ?? <String>{}) {
           row.remove(c);
         }
@@ -160,11 +161,17 @@ void main() {
         final backups = BackupRepository(db);
         if (!upgrade) await backups.restore(raw);
         final after = jsonDecode(await backups.export()) as Json;
-        expect(after['appSchemaVersion'], 3);
+        expect(after['appSchemaVersion'], 4);
         final actual = after['data'] as Json;
         for (final key in data.keys) {
           final rows = (actual[key] as List).cast<Json>();
           for (final r in rows) {
+            if (key == 'monthlyPlans') {
+              expect(r.remove('closing_report'), isNull);
+            }
+            if (key == 'planBranchLimits') {
+              expect(r.remove('carry_spec'), isNull);
+            }
             if (key == 'monthlyPlans') expect(r.remove('rules_version'), 1);
             if (key == 'entries') {
               expect(r.remove('coverage'), '{}');

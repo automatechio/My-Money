@@ -10,6 +10,7 @@ import 'package:rasid/core/result/result.dart';
 import 'package:rasid/data/database/converters/utc_milliseconds.dart';
 import 'package:rasid/data/database/indexes.dart';
 import 'package:rasid/data/database/tables/schema_tables.dart';
+import 'package:rasid/domain/engine/carry.dart';
 import 'package:rasid/domain/engine/distribution_engine.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 
@@ -41,7 +42,11 @@ class AppDatabase extends _$AppDatabase {
   final AppClock clock;
   final IdGenerator ids;
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
+  static const phaseEColumns = {
+    'monthly_plans': 'closing_report',
+    'plan_branch_limits': 'carry_spec',
+  };
   static const phaseDColumns = {
     'entries': {'coverage', 'installment', 'item_extra'},
     'monthly_plans': {'rules_version'},
@@ -81,7 +86,7 @@ class AppDatabase extends _$AppDatabase {
       await _seed();
     }),
     onUpgrade: (m, from, to) async {
-      if ((from != 1 && from != 2) || to != 3) {
+      if (from < 1 || from > 3 || to != 4) {
         throw StateError('Unsupported migration $from to $to');
       }
       await transaction(() async {
@@ -95,8 +100,12 @@ class AppDatabase extends _$AppDatabase {
         }
         for (final table in allTables) {
           for (final column in table.$columns) {
-            if (phaseDColumns[table.actualTableName]?.contains(column.$name) ??
-                false) {
+            if (phaseEColumns[table.actualTableName] == column.$name ||
+                from < 3 &&
+                    (phaseDColumns[table.actualTableName]?.contains(
+                          column.$name,
+                        ) ??
+                        false)) {
               await m.addColumn(table, column);
             }
           }
@@ -235,6 +244,10 @@ class AppDatabase extends _$AppDatabase {
         rules.add(
           DistributionRule(
             branchId: limit.branchId,
+            obligation:
+                Carry.decode(limit.carrySpec)
+                    ?.obligation(Money.piastres(plan.totalIncome)) ??
+                Money.zero,
             mode: mode,
             value: limit.limitValue,
           ),

@@ -20,6 +20,7 @@ import 'package:rasid/data/repositories/branch_repository.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
 import 'package:rasid/data/repositories/template_library.dart';
 import 'package:rasid/domain/engine/branch_progress.dart';
+import 'package:rasid/domain/engine/carry.dart';
 import 'package:rasid/domain/engine/distribution_engine.dart';
 import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/engine/plan_template.dart';

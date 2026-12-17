@@ -1,6 +1,13 @@
 // ignore_for_file: deprecated_member_use
 part of 'plan_screens.dart';
 
+final _pending = FutureProvider.autoDispose
+    .family<List<Carry>, MonthlyPlanRecord>((ref, p) async {
+      ref.watch(_limits(p.id));
+      ref.watch(_plans);
+      return ref.watch(_repo).pendingCarry(p);
+    });
+
 class PlanSetupScreen extends ConsumerWidget {
   const PlanSetupScreen({super.key, this.planId});
   final String? planId;
@@ -55,6 +62,39 @@ class PlanSetupScreen extends ConsumerWidget {
         ),
       if (rows.isNotEmpty) _SaveTemplate(id),
       _line(S.income.tr, Money.piastres(plan.totalIncome)),
+      for (final l in rows)
+        if (Carry.decode(l.carrySpec) case final carry?)
+          _line(
+            '${l.name.branchLabel} · ${'Carried in'.tr}',
+            carry.amount(Money.piastres(plan.totalIncome)),
+          ),
+      if (plan.status == 'draft')
+        for (final spec in ref.watch(_pending(plan)).value ?? <Carry>[]) ...[
+          _line(
+            '${'Pending carry'.tr} · ${identities[spec.branch]?.name.branchLabel ?? S.history.tr}',
+            spec.amount(Money.piastres(plan.totalIncome)),
+          ),
+          _select(
+            'Choose branch'.tr,
+            '',
+            {
+              '': S.pick.tr,
+              for (final l in rows)
+                if (l.carrySpec == null) l.branchId: l.name.branchLabel,
+            },
+            (key) async {
+              if (key.isEmpty ||
+                  !await _confirm(context, 'Apply this carry once?'.tr) ||
+                  !context.mounted) {
+                return;
+              }
+              final response = await ref
+                  .read(_repo)
+                  .applyPending(id, spec, key);
+              if (context.mounted) _ok(context, response);
+            },
+          ),
+        ],
       if (editable)
         AppButton(
           label: S.paid.tr,

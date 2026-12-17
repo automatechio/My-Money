@@ -68,12 +68,11 @@ extension PeriodBudget on PlanRepository {
         throw const BudgetViolation();
       }
       slots[l.branchId] =
-          BudgetSlot(
-              l.branchId,
-              l.name,
-              Money.piastres(l.effectiveLimit),
-              items,
-            )
+          BudgetSlot(l.branchId, l.name, Money.piastres(l.effectiveLimit), [
+              ...?Carry.decode(l.carrySpec)
+                  ?.arrears(Money.piastres(plan.totalIncome)),
+              ...items,
+            ])
             ..saving = l.kind == 'save'
             ..carry = Money.piastres(l.carriedIn);
     }

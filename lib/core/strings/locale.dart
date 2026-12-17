@@ -37,6 +37,29 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'Archive only': 'أرشفة فقط',
+  'Keep existing funds': 'ترحيل تمويل موجود',
+  'From next income': 'التزام من الدخل القادم',
+  'Share of remainder': 'نسبة من المتبقي',
+  'Scale with income': 'التزام يتناسب مع تغير الدخل',
+  'Close and save report': 'إقفال وحفظ التقرير',
+  'Wallet balances stay unchanged.': 'تظل أرصدة المحافظ كما هي.',
+  'Confirm pending amounts in the next draft.':
+      'أكّد المبالغ المعلّقة في مسودة الفترة التالية.',
+  'Original target': 'الهدف الأصلي',
+  'Carried in': 'مُرحّل من الفترة السابقة',
+  'Net reallocation': 'صافي إعادة التوزيع',
+  'Review the old closing rule. No automatic transfer.':
+      'راجع قاعدة الإقفال القديمة. لن يتم تحويل أي أموال تلقائيًا.',
+  'Calculated when income is added': 'يُحسب عند إضافة الدخل',
+  'To next period': 'للفترة القادمة',
+  'Unfunded dues': 'استحقاقات بلا تمويل',
+  'Next income': 'الدخل القادم',
+  'Review percentages and choose distinct branches.':
+      'راجع النسب واختر فروعًا مختلفة.',
+  'Record a separate transfer': 'تسجيل تحويل منفصل',
+  'Pending carry': 'ترحيل معلّق',
+  'Apply this carry once?': 'تطبيق هذا الترحيل مرة واحدة؟',
   'Delete draft?': 'حذف المسودة؟',
   'Allocate transfer fee': 'توزيع رسوم التحويل',
   'Review purchase': 'مراجعة المصروف',

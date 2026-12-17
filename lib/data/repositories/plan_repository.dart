@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/money/money.dart';
@@ -7,12 +9,14 @@ import 'package:rasid/data/database/daos/containers_dao.dart';
 import 'package:rasid/data/repositories/balance_cache.dart';
 import 'package:rasid/data/repositories/branch_repository.dart';
 import 'package:rasid/domain/engine/branch_progress.dart';
+import 'package:rasid/domain/engine/carry.dart';
 import 'package:rasid/domain/engine/distribution_engine.dart';
 import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 
 part 'budget_book.dart';
+part 'carry_forward.dart';
 part 'plan_customization.dart';
 part 'plan_usage.dart';
 part 'existing_income.dart';
@@ -159,6 +163,7 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
       db.monthlyPlans,
     )..where((p) => p.status.equals('active') & p.id.equals(id).not())).get();
     require(other.isEmpty, const ConflictFailure());
+    require((await pendingCarry(candidate)).isEmpty, const ConflictFailure());
     if (candidate.status == 'draft') await _checkEarlyFunding(candidate);
     await _calculate(id);
     await (db.update(db.monthlyPlans)..where((p) => p.id.equals(id))).write(
@@ -183,8 +188,9 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
         )
         .map((r) => r.read<int>('n'))
         .getSingle();
-    if (early == 0) return;
-    require(!db.clock.nowLocal().isBefore(start), const ConflictFailure());
+    if (early != 0) {
+      require(!db.clock.nowLocal().isBefore(start), const ConflictFailure());
+    }
     final opening = await db
         .customSelect(
           """
@@ -203,6 +209,7 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
       Money.piastres(early),
       (n, l) => l.carriedIn > 0 ? n + Money.piastres(l.carriedIn) : n,
     );
+    if (needed.isZero) return;
     final available = Money.piastres(opening);
     if (available.compareTo(needed) < 0) {
       throw PlanAbort(EarlyFundingFailure(needed - available));
@@ -310,6 +317,8 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
     await _calculate(income.planId);
     await BalanceCache(dao).recompute(wallet.id, now);
   });
+  Future<void> recalculateCarry(String id, {required bool draft}) =>
+      _calculate(id, allowDraftOverage: draft);
   Future<void> _calculate(String id, {bool allowDraftOverage = false}) async {
     final limits = await (db.select(
       db.planBranchLimits,
@@ -388,6 +397,7 @@ Result<DistributionResult> previewPlan(
       direct[target] = (direct[target] ?? Money.zero) + value;
     }
   }
+  final total = byPlan + sumMoney(direct.values);
   return distributeIncome(
     income: byPlan,
     directIncome: direct,
@@ -395,6 +405,8 @@ Result<DistributionResult> previewPlan(
       for (final limit in limits)
         DistributionRule(
           branchId: limit.branchId,
+          obligation:
+              Carry.decode(limit.carrySpec)?.obligation(total) ?? Money.zero,
           mode: LimitMode.values.firstWhere(
             (m) => m.sqlValue == limit.limitMode,
           ),

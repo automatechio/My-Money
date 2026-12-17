@@ -343,7 +343,10 @@ extension CustomPlans on PlanRepository {
               ..limit(1))
             .getSingleOrNull();
     require(
-      row.carriedIn == 0 && target == null && used == null,
+      row.carrySpec == null &&
+          row.carriedIn == 0 &&
+          target == null &&
+          used == null,
       const ConflictFailure(),
     );
     await (db.delete(

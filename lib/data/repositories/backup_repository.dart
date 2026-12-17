@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show TableUpdate;
 import 'package:drift/native.dart';
 import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
+import 'package:rasid/domain/engine/carry.dart';
 import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 
@@ -92,7 +93,8 @@ class BackupRepository {
           doc['version'] == 1 &&
           (doc['appSchemaVersion'] == db.schemaVersion ||
               doc['appSchemaVersion'] == 1 ||
-              doc['appSchemaVersion'] == 2) &&
+              doc['appSchemaVersion'] == 2 ||
+              doc['appSchemaVersion'] == 3) &&
           DateTime.parse(doc['exportedAtUtc']! as String).isUtc,
     );
     final data = doc['data']! as _Json;
@@ -109,7 +111,12 @@ class BackupRepository {
         final columns = await db
             .customSelect('PRAGMA table_info($table)')
             .get();
-        if (doc['appSchemaVersion'] != 3) {
+        if (doc['appSchemaVersion'] != 4) {
+          columns.removeWhere(
+            (c) => AppDatabase.phaseEColumns[table] == c.read<String>('name'),
+          );
+        }
+        if ((doc['appSchemaVersion']! as int) < 3) {
           columns.removeWhere(
             (c) =>
                 AppDatabase.phaseDColumns[table]?.contains(
@@ -164,7 +171,50 @@ class BackupRepository {
         }
       }
       if (doc['appSchemaVersion'] == 1) await db.backfillSnapshots();
-      for (final p in await db.select(db.monthlyPlans).get()) {
+      final all = {
+        for (final p in await db.select(db.monthlyPlans).get()) p.id: p,
+      };
+      final applied = <String>{};
+      for (final p in all.values) {
+        if (p.closingReport != null) {
+          final j = jsonDecode(p.closingReport!) as _Json;
+          _check(
+            p.status == 'closed' &&
+                j['id'] == p.id &&
+                j['version'] == 1 &&
+                j['income'] == p.totalIncome &&
+                j['end'] == p.periodEnd &&
+                j['saved'] is int &&
+                j['outside'] is int,
+          );
+          final decisions = j['decisions']! as _Json;
+          final rows = (j['rows']! as List).cast<_Json>();
+          for (final r in rows) {
+            _check(
+              r['id'] is String &&
+                  r['name'] is String &&
+                  r['rule'] is String &&
+                  r['remaining'] ==
+                      (r['target']! as int) +
+                          (r['carry']! as int) +
+                          (r['adjustment']! as int) -
+                          (r['used']! as int),
+            );
+            Installment.decode(r['dues']! as String);
+          }
+          for (final e in decisions.entries) {
+            final c = Carry.decode((e.value! as _Json)['spec']! as String)!;
+            final row = rows.singleWhere((r) => r['id'] == e.key);
+            _check(
+              c.source == p.id &&
+                  c.branch == e.key &&
+                  c.basis.value == p.totalIncome &&
+                  c.remaining.value == row['remaining'] &&
+                  Installment.encode(c.dues) == row['dues'],
+            );
+          }
+        }
+
         _check(p.rulesVersion == 1 || p.rulesVersion == 2);
         if (p.rulesVersion == 2 && p.status != 'draft') {
           (await PlanRepository(db).book(p)).check();
@@ -173,6 +223,24 @@ class BackupRepository {
       for (final l in await db.select(db.planBranchLimits).get()) {
         _check(l.sumItems == 0 || l.sumItems == 1);
         Installment.decode(l.schedule);
+        final c = Carry.decode(l.carrySpec);
+        if (c != null) {
+          final old = all[c.source]!, next = all[l.planId]!;
+          final end = DateTime.parse(old.periodEnd);
+          final report = jsonDecode(old.closingReport!) as _Json;
+          final choice = (report['decisions']! as _Json)[c.branch]! as _Json;
+          _check(
+            applied.add(l.carrySpec!) &&
+                choice['spec'] == l.carrySpec &&
+                planDate(DateTime(end.year, end.month, end.day + 1)) ==
+                    next.periodStart &&
+                l.carriedIn ==
+                    (c.mode == CarryMode.funded ? c.remaining.value : 0),
+          );
+          if (report['next'] != null) {
+            _check(report['next'] == next.id && choice['target'] == l.branchId);
+          }
+        }
       }
       for (final e in await db.select(db.entries).get()) {
         _check(

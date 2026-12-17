@@ -81,6 +81,11 @@ class _PlanTabState extends ConsumerState<PlanTab> {
                 child: Text(S.close.tr),
               ),
           ],
+          if (current.status == 'closed')
+            TextButton(
+              onPressed: () => context.push('/plan/${current.id}/close'),
+              child: Text(S.monthEnd.tr),
+            ),
           _CreatePlan(date: today, first: false),
           _Overview(plan: current),
           const _Templates(),

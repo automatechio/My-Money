@@ -985,3 +985,7 @@ Non-destructive Drift additions only. monthly_plans.rules_version INTEGER NOT NU
 Backups accept schema 1, 2 or 3 with strict per-version column lists. Restore into scratch first. Existing plans retain their version when closed, copied plans receive fresh occurrences and no payments or coverage.
 
 - entries.item_extra stores an explicitly approved increase to one occurrence in piastres. It is reversed with the linked purchase, never copied with the recurring schedule.
+
+## Schema 4 — Phase E
+
+monthly_plans.closing_report TEXT NULL stores a versioned immutable close snapshot including the ledger references, plan identity, income, historical totals and choices. Closed periods from 1–3 keep null and remain readable. plan_branch_limits.carry_spec TEXT NULL links a single destination to the adjacent source plan and branch, policy, prior amount, income basis and outstanding occurrences. One source decision per branch. Reuse carried_in only for funded cash. New-income obligations enter distribution before remainder and never change the copied template. Copying a plan drops carry and old payments. Prior dues consume the carry allocation oldest first. No wallet write on close. Existing plans and backups gain nullable fields only.

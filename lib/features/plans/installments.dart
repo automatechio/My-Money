@@ -9,6 +9,9 @@ class _Installments extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = Installment.decode(row.schedule);
+    final overdue =
+        slot?.items.where((i) => i.id.startsWith('due:')).toList() ??
+        <Installment>[];
     final start = DateTime.parse(plan.periodStart),
         end = DateTime.parse(plan.periodEnd);
     final today = DateUtils.dateOnly(ref.watch(_today));
@@ -69,8 +72,8 @@ class _Installments extends ConsumerWidget {
             if (!paid.isZero) _line(S.remaining.tr, left),
           ],
         ),
-        onTap: editable ? () => edit(i) : null,
-        trailing: editable && paid.isZero
+        onTap: editable && !i.id.startsWith('due:') ? () => edit(i) : null,
+        trailing: editable && !i.id.startsWith('due:') && paid.isZero
             ? IconButton(
                 icon: const Icon(Icons.delete_outline),
                 tooltip: 'Remove item'.tr,
@@ -101,6 +104,7 @@ class _Installments extends ConsumerWidget {
             value: sum,
             onChanged: editable ? (v) => save(items, v) : null,
           ),
+        for (final i in overdue) tile(i),
         for (final i in items) tile(i),
         if (editable)
           TextButton.icon(
