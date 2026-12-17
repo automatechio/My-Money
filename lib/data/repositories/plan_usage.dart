@@ -12,6 +12,7 @@ typedef BranchUsage = ({
   String icon,
   String color,
   int alertAtBp,
+  BudgetSlot? slot,
   Money limit,
   Money used,
   BranchProgress progress,
@@ -50,15 +51,31 @@ mixin PlanUsageQueries on PlanStore {
         .customSelect(
           usageSql,
           variables: [..._bounds(start, end), Variable.withString(planId)],
-          readsFrom: {db.branches, db.entries, db.planBranchLimits},
+          readsFrom: {
+            db.branches,
+            db.entries,
+            db.planBranchLimits,
+            db.monthlyPlans,
+          },
         )
         .watch()
-        .map(
-          (rows) => rows.map((r) {
-            final used = Money.piastres(r.read<int>('used')),
-                limit = Money.piastres(r.read<int>('effective_limit'));
+        .asyncMap((rows) async {
+          final plan = await (db.select(
+            db.monthlyPlans,
+          )..where((p) => p.id.equals(planId))).getSingleOrNull();
+          final book = plan?.rulesVersion == 2
+              ? await PlanRepository(db).book(plan!)
+              : null;
+          return rows.map((r) {
+            final slot = book?.slots[r.read<String>('id')];
+            final used = slot?.used ?? Money.piastres(r.read<int>('used')),
+                limit =
+                    slot?.limit ??
+                    Money.piastres(r.read<int>('effective_limit'));
+            final reserved = slot != null && r.read<String>('kind') == 'save';
             final alert = r.read<int>('alert_at_bp');
             return (
+              slot: slot,
               id: r.read<String>('id'),
               name: r.read<String>('name'),
               kind: r.read<String>('kind'),
@@ -68,26 +85,37 @@ mixin PlanUsageQueries on PlanStore {
               limit: limit,
               used: used,
               progress: branchProgress(
-                limit: limit,
-                used: used,
+                limit: reserved ? slot.base : limit,
+                used: reserved ? slot.remaining : used,
                 start: start,
                 end: end,
                 today: db.clock.nowLocal(),
                 alertAtBp: alert,
               ),
             );
-          }).toList(),
-        );
+          }).toList();
+        });
   }
 
   Stream<List<OutsideExpense>> watchUnplanned(String id) async* {
     final (start, end) = await _period(id);
     final e = db.entries, c = db.containers;
+    final plan = await (db.select(
+      db.monthlyPlans,
+    )..where((p) => p.id.equals(id))).getSingle();
+    final outside = plan.rulesVersion == 1
+        ? e.branchId.isNull()
+        : e.branchId.isNull() |
+              e.branchId.isNotInQuery(
+                db.selectOnly(db.planBranchLimits)
+                  ..addColumns([db.planBranchLimits.branchId])
+                  ..where(db.planBranchLimits.planId.equals(id)),
+              );
     final query =
         db.select(e).join([innerJoin(c, c.id.equalsExp(e.containerId))])
           ..where(
             e.deletedAt.isNull() &
-                e.branchId.isNull() &
+                outside &
                 e.kind.isIn(['purchase', 'fee']) &
                 e.occurredAt.isBiggerOrEqualValue(
                   start.millisecondsSinceEpoch,
@@ -142,8 +170,15 @@ mixin PlanUsageQueries on PlanStore {
   Money total,
   Money unplanned,
 ) {
-  var left = total - unplanned, available = total;
+  var left = total - unplanned,
+      available = rows.any((r) => r.slot != null) ? total - unplanned : total;
   for (final row in rows) {
+    if (row.slot != null) {
+      // Carry is added separately from new income.
+      final credit = row.slot!.carry;
+      left += credit;
+      available += credit;
+    }
     left = left - row.used;
     available = available - row.limit;
   }

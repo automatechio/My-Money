@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show TableUpdate;
 import 'package:drift/native.dart';
 import 'package:rasid/data/database/app_database.dart';
+import 'package:rasid/data/repositories/plan_repository.dart';
+import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 
 typedef _Json = Map<String, Object?>;
@@ -89,7 +91,8 @@ class BackupRepository {
       doc['format'] == 'rasid-backup' &&
           doc['version'] == 1 &&
           (doc['appSchemaVersion'] == db.schemaVersion ||
-              doc['appSchemaVersion'] == 1) &&
+              doc['appSchemaVersion'] == 1 ||
+              doc['appSchemaVersion'] == 2) &&
           DateTime.parse(doc['exportedAtUtc']! as String).isUtc,
     );
     final data = doc['data']! as _Json;
@@ -106,6 +109,15 @@ class BackupRepository {
         final columns = await db
             .customSelect('PRAGMA table_info($table)')
             .get();
+        if (doc['appSchemaVersion'] != 3) {
+          columns.removeWhere(
+            (c) =>
+                AppDatabase.phaseDColumns[table]?.contains(
+                  c.read<String>('name'),
+                ) ??
+                false,
+          );
+        }
         if (table == 'plan_branch_limits' && doc['appSchemaVersion'] == 1) {
           columns.removeWhere(
             (c) => AppDatabase.snapshotColumns.contains(c.read<String>('name')),
@@ -152,6 +164,34 @@ class BackupRepository {
         }
       }
       if (doc['appSchemaVersion'] == 1) await db.backfillSnapshots();
+      for (final p in await db.select(db.monthlyPlans).get()) {
+        _check(p.rulesVersion == 1 || p.rulesVersion == 2);
+        if (p.rulesVersion == 2 && p.status != 'draft') {
+          (await PlanRepository(db).book(p)).check();
+        }
+      }
+      for (final l in await db.select(db.planBranchLimits).get()) {
+        _check(l.sumItems == 0 || l.sumItems == 1);
+        Installment.decode(l.schedule);
+      }
+      for (final e in await db.select(db.entries).get()) {
+        _check(
+          e.itemExtra >= 0 &&
+              (e.itemExtra == 0 ||
+                  e.installment != null && e.itemExtra < -e.amount),
+        );
+        _check(
+          e.installment == null || e.kind == 'purchase' && e.branchId != null,
+        );
+        final donors = decodeCoverage(e.coverage);
+        _check(
+          donors.isEmpty ||
+              ((e.kind == 'purchase' || e.kind == 'fee') &&
+                  e.branchId != null &&
+                  donors.values.every((a) => a.value > 0) &&
+                  sumMoney(donors.values).value <= -e.amount),
+        );
+      }
       _check((await db.select(db.settings).getSingle()).id == 1);
       _check((await db.customSelect('PRAGMA foreign_key_check').get()).isEmpty);
       for (final sql in _invalidRows) {

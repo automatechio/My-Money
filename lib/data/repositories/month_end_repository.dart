@@ -32,7 +32,7 @@ class MonthEndRepository extends PlanStore {
   const MonthEndRepository(super.db);
   Money _saved(List<BranchUsage> rows) => rows
       .where((r) => r.kind == 'save')
-      .fold(Money.zero, (sum, r) => sum + r.used);
+      .fold(Money.zero, (sum, r) => sum + (r.slot?.remaining ?? r.used));
   Future<MonthReview> review(String id) async {
     final plans = PlanRepository(db);
     final current = await (db.select(
@@ -57,7 +57,9 @@ class MonthEndRepository extends PlanStore {
     var onBudget = 0;
     for (final row in rows) {
       final rule = rules[row.id]!;
-      final remaining = row.limit - row.used;
+      final remaining = row.slot != null && row.kind == 'save'
+          ? Money.zero
+          : row.limit - row.used;
       if (!remaining.isNegative) {
         onBudget++;
       } else if (-remaining.compareTo(-max) > 0) {

@@ -29,6 +29,11 @@ extension CustomPlans on PlanRepository {
         LimitMode.values.byName(l.limitMode),
         l.limitValue,
         sourceId: l.branchId,
+        schedule: Installment.encode(
+          Installment.decode(l.schedule),
+          fresh: true,
+        ),
+        sumItems: l.sumItems == 1,
         monthEndRule: l.monthEndRule,
         linkedContainerId: l.linkedContainerId,
         alertAtBp: l.alertAtBp,
@@ -93,6 +98,7 @@ extension CustomPlans on PlanRepository {
 
   Future<void> _applyRules(String id, List<TemplateRule> rules) async {
     require(TemplateRule.validSet(rules));
+    final period = await _editable(id);
     final selected = <String>{};
     final current = await (db.select(
       db.planBranchLimits,
@@ -113,6 +119,17 @@ extension CustomPlans on PlanRepository {
       )..where((b) => b.id.equals(branch))).getSingle();
       final snapshot = _identity(rule, identity);
       require(selected.add(branch), const ConflictFailure());
+      require(
+        period.rulesVersion == 2 || rule.schedule == '[]' && !rule.sumItems,
+      );
+      final items = Installment.decode(rule.schedule);
+      final target = rule.sumItems
+          ? dueTotal(
+              items,
+              DateTime.parse(period.periodStart),
+              DateTime.parse(period.periodEnd),
+            ).value
+          : rule.value;
       final previous = current.where((l) => l.branchId == branch).firstOrNull;
       if (previous == null) {
         await db
@@ -130,8 +147,10 @@ extension CustomPlans on PlanRepository {
                 planId: id,
                 branchId: branch,
                 sortOrder: Value(index),
-                limitMode: rule.mode.sqlValue,
-                limitValue: Value(rule.value),
+                schedule: Value(Installment.encode(items, fresh: true)),
+                sumItems: Value(rule.sumItems ? 1 : 0),
+                limitMode: rule.sumItems ? 'fixed' : rule.mode.sqlValue,
+                limitValue: Value(target),
                 createdAt: now,
                 updatedAt: now,
               ),
@@ -142,6 +161,8 @@ extension CustomPlans on PlanRepository {
         )..where((l) => l.id.equals(previous.id))).write(
           PlanBranchLimitsCompanion(
             sortOrder: Value(index),
+            schedule: Value(Installment.encode(items, fresh: true)),
+            sumItems: Value(rule.sumItems ? 1 : 0),
             name: snapshot.name,
             icon: snapshot.icon,
             color: snapshot.color,
@@ -149,8 +170,8 @@ extension CustomPlans on PlanRepository {
             monthEndRule: snapshot.monthEndRule,
             alertAtBp: snapshot.alertAtBp,
             linkedContainerId: snapshot.linkedContainerId,
-            limitMode: Value(rule.mode.sqlValue),
-            limitValue: Value(rule.value),
+            limitMode: Value(rule.sumItems ? 'fixed' : rule.mode.sqlValue),
+            limitValue: Value(target),
             updatedAt: Value(now),
           ),
         );
@@ -215,6 +236,10 @@ extension CustomPlans on PlanRepository {
     final rows = await (db.select(
       db.planBranchLimits,
     )..where((l) => l.planId.equals(plan.id))).get();
+    require(
+      original.sumItems == 0 ||
+          mode == LimitMode.fixed && original.limitValue == value,
+    );
     require(rows.contains(original), const ConflictFailure());
     require(
       name.trim().isNotEmpty &&

@@ -85,7 +85,7 @@ class PlanSetupScreen extends ConsumerWidget {
       if (result is FailureResult<DistributionResult>)
         Text(_failure(result.failure)),
       if (preview != null) _line(S.unassigned.tr, preview.unassigned),
-      for (final row in rows)
+      for (final row in rows) ...[
         _LimitTile(
           row: row,
 
@@ -94,6 +94,18 @@ class PlanSetupScreen extends ConsumerWidget {
           result: result,
           total: Money.piastres(plan.totalIncome),
         ),
+        if (plan.rulesVersion == 2 && row.kind != 'save')
+          _Installments(
+            plan,
+            row,
+            ref
+                .watch(_usage(plan.id))
+                .value
+                ?.where((r) => r.id == row.branchId)
+                .firstOrNull
+                ?.slot,
+          ),
+      ],
       if (editable && rows.isEmpty) Text(S.noBranches.tr),
       if (editable && available.isNotEmpty)
         _select(
@@ -210,7 +222,7 @@ class _LimitTile extends ConsumerWidget {
             subtitle: Text(
               editable ? '$description · ${S.periodOptions.tr}' : description,
             ),
-            trailing: editable
+            trailing: editable && row.sumItems == 0
                 ? IconButton(
                     tooltip: S.editPeriod.tr,
                     icon: const Icon(Icons.edit_outlined),

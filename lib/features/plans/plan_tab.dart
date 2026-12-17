@@ -179,6 +179,9 @@ class _Overview extends ConsumerWidget {
       Money.piastres(plan.totalIncome),
       unplanned,
     );
+    final reserved = sumMoney(
+      rows.where((r) => r.slot?.saving == true).map((r) => r.slot!.remaining),
+    );
     final tokens = Theme.of(context).extension<AppTokens>()!;
     Future<void> detail(BranchUsage row) async {
       await context.push<void>('/plan/branch/${row.id}?planId=${plan.id}');
@@ -189,6 +192,20 @@ class _Overview extends ConsumerWidget {
       children: [
         if (!compact) _line(S.income.tr, Money.piastres(plan.totalIncome)),
         _line(compact ? S.monthlyBudgetLeft.tr : S.left.tr, totals.left),
+        if (!compact && plan.rulesVersion == 2) ...[
+          _line('Reserved savings'.tr, reserved),
+          _line(
+            'Unpaid commitments'.tr,
+            sumMoney(
+              rows.map(
+                (r) => r.slot == null
+                    ? Money.zero
+                    : r.slot!.remaining - r.slot!.free,
+              ),
+            ),
+          ),
+          _line('Available to spend'.tr, totals.left - reserved),
+        ],
         if (!compact && rows.isNotEmpty)
           _line(
             S.allocatedLeft.tr,
@@ -277,12 +294,15 @@ class _BranchBody extends StatelessWidget {
           ],
         ),
         SizedBox(height: t.space.sm),
-        ProgressBarWithPace(
-          progressBp: progress.progressBp,
-          elapsedBp: progress.elapsedBp,
-          label:
-              '${row.name.branchLabel} ${Language.digits(fieldAmount(progress.progressBp))}%',
-        ),
+        if (saved && row.slot?.base.isZero == true)
+          Text('No savings target'.tr)
+        else
+          ProgressBarWithPace(
+            progressBp: progress.progressBp,
+            elapsedBp: progress.elapsedBp,
+            label:
+                '${row.name.branchLabel} ${Language.digits(fieldAmount(progress.progressBp))}%',
+          ),
         SizedBox(height: t.space.sm),
         _line(
           saved
@@ -290,12 +310,20 @@ class _BranchBody extends StatelessWidget {
               : row.kind == 'bills'
               ? S.paidBills.tr
               : S.used.tr,
-          row.used,
+          saved && row.slot != null ? row.slot!.remaining : row.used,
         ),
-        _line(
-          row.kind == 'debt' ? S.debt.tr : S.remaining.tr,
-          progress.remaining,
-        ),
+        if (row.slot case final slot?) ...[
+          if (saved) _line('Spent from savings'.tr, row.used),
+          if (!slot.incoming.isZero)
+            _line('Coverage received'.tr, slot.incoming),
+          if (!slot.outgoing.isZero) _line('Reallocated'.tr, slot.outgoing),
+          if (slot.items.isNotEmpty) _line('Undivided balance'.tr, slot.free),
+        ],
+        if (!saved || row.slot == null)
+          _line(
+            row.kind == 'debt' ? S.debt.tr : S.remaining.tr,
+            progress.remaining,
+          ),
         if (row.kind == 'spend') _line(S.daily.tr, progress.safePerDay),
         if (!saved && progress.aheadOfPace.value > 0)
           _line(S.ahead.tr, progress.aheadOfPace),
@@ -319,7 +347,11 @@ class BranchDetailScreen extends ConsumerWidget {
     final entries = ref.watch(_tagged((plan.id, branchId)));
     return _page(row.name.branchLabel, [
       _BranchBody(row: row),
-      if (row.kind == 'save')
+      if (row.slot != null && row.kind != 'save')
+        for (final limit
+            in ref.watch(_limits(plan.id)).value ?? <PlanBranchLimitRecord>[])
+          if (limit.branchId == row.id) _Installments(plan, limit, row.slot),
+      if (row.kind == 'save' && row.slot?.base.isZero != true)
         SavingsProgress(progressBp: row.progress.progressBp),
       if (row.kind == 'debt')
         ProgressBarWithPace(
@@ -344,7 +376,27 @@ class BranchDetailScreen extends ConsumerWidget {
         for (final entry in entries.requireValue)
           ListTile(
             title: Text(entry.title),
-            subtitle: Text(planDate(entry.occurredAt.toLocal()).dateLabel),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(planDate(entry.occurredAt.toLocal()).dateLabel),
+                if (entry.installment != null)
+                  for (final i in row.slot?.items ?? <Installment>[])
+                    if (i.id == entry.installment) Text(i.name),
+                for (final donor in decodeCoverage(entry.coverage).entries)
+                  _line(
+                    donor.key.isEmpty
+                        ? 'Unallocated income'.tr
+                        : data.requireValue
+                                  .where((r) => r.id == donor.key)
+                                  .firstOrNull
+                                  ?.name
+                                  .branchLabel ??
+                              S.history.tr,
+                    donor.value,
+                  ),
+              ],
+            ),
             trailing: MoneyText(money: Money.piastres(entry.amount)),
             onTap: () => context.push('/activity/entry/${entry.id}'),
           ),
@@ -366,7 +418,10 @@ class _History extends ConsumerWidget {
     if (row == null) return const SizedBox.shrink();
     return Column(
       children: [
-        _line(plan.periodStart, row.used),
+        _line(
+          plan.periodStart,
+          row.slot?.saving == true ? row.slot!.remaining : row.used,
+        ),
         ProgressBarWithPace(
           progressBp: row.progress.progressBp,
           elapsedBp: 0,

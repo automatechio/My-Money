@@ -301,6 +301,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           mode,
           rule.value,
           sourceId: old.sourceId,
+          schedule: old.schedule,
+          sumItems: old.sumItems,
           alertAtBp: old.alertAtBp,
           monthEndRule: old.monthEndRule,
           linkedContainerId: old.linkedContainerId,

@@ -27,6 +27,9 @@ class Containers extends Table {
 
 @DataClassName('EntryRecord')
 class Entries extends Table {
+  TextColumn get coverage => text().withDefault(const Constant('{}'))();
+  IntColumn get itemExtra => integer().withDefault(const Constant(0))();
+  TextColumn get installment => text().nullable()();
   TextColumn get id => text()();
   TextColumn get containerId => text().references(Containers, #id)();
   TextColumn get kind => text()();
@@ -102,6 +105,7 @@ class Branches extends Table {
 
 @DataClassName('MonthlyPlanRecord')
 class MonthlyPlans extends Table {
+  IntColumn get rulesVersion => integer().withDefault(const Constant(1))();
   TextColumn get id => text()();
   TextColumn get periodStart => text()();
   TextColumn get periodEnd => text()();
@@ -116,6 +120,8 @@ class MonthlyPlans extends Table {
 
 @DataClassName('PlanBranchLimitRecord')
 class PlanBranchLimits extends Table {
+  TextColumn get schedule => text().withDefault(const Constant('[]'))();
+  IntColumn get sumItems => integer().withDefault(const Constant(0))();
   TextColumn get name => text().withDefault(const Constant(''))();
   TextColumn get icon => text().withDefault(const Constant('wallet'))();
   TextColumn get color => text().withDefault(const Constant('#6B3FE7'))();

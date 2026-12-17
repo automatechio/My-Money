@@ -9,6 +9,8 @@ import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/database/daos/containers_dao.dart';
 import 'package:rasid/data/repositories/balance_cache.dart';
 import 'package:rasid/data/repositories/ledger_transaction.dart';
+import 'package:rasid/data/repositories/plan_repository.dart';
+import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/repositories/transfer_repository.dart';
 
 typedef _Group = ({EntryRecord debit, EntryRecord credit, EntryRecord? fee});
@@ -29,7 +31,7 @@ final class DriftTransferRepository implements TransferRepository {
         '''
         SELECT l.branch_id AS id, l.name FROM plan_branch_limits l
         JOIN monthly_plans p ON p.id=l.plan_id
-        WHERE p.status='active' AND l.kind='save' AND l.linked_container_id=?
+        WHERE p.status='active' AND p.rules_version=1 AND l.kind='save' AND l.linked_container_id=?
         UNION ALL
         SELECT id,name FROM branches WHERE kind='save' AND is_archived=0
         AND linked_container_id=? AND NOT EXISTS(SELECT 1 FROM monthly_plans WHERE status='active')
@@ -175,6 +177,7 @@ final class DriftTransferRepository implements TransferRepository {
         title: title,
         note: Value(d.note),
         branchId: Value(branch),
+        coverage: Value(kind == 'fee' ? encodeCoverage(d.coverage) : '{}'),
         transferGroupId: Value(id),
         occurredAt: d.date.toUtc(),
         createdAt: row?.createdAt ?? now,
@@ -210,8 +213,25 @@ final class DriftTransferRepository implements TransferRepository {
                   (e) => e.transferGroupId.equals(id) & e.kind.equals('fee'),
                 ))
                 .getSingleOrNull();
-      await write(previousFee, d.from, 'fee', -d.fee, TransferStrings.feeTitle);
+      await PlanRepository(db).authorize(
+        revision: d.revision,
+        wallet: d.from,
+        date: d.date,
+        branch: d.feeBranch,
+        amount: d.fee,
+        coverage: d.coverage,
+        exclude: previousFee?.id,
+      );
+      await write(
+        previousFee,
+        d.from,
+        'fee',
+        -d.fee,
+        TransferStrings.feeTitle,
+        branch: d.feeBranch,
+      );
     }
+    await _validateFee(old?.fee);
     await _refresh(affected, now);
     if (archiveSource) {
       await dao.updateContainer(
@@ -224,6 +244,16 @@ final class DriftTransferRepository implements TransferRepository {
       );
     }
     return id;
+  }
+
+  Future<void> _validateFee(EntryRecord? fee) async {
+    if (fee == null) return;
+    final plans = PlanRepository(db);
+    final plan = await plans.budgetAt(fee.occurredAt);
+    if (plan?.rulesVersion == 2) {
+      if (plan!.status == 'closed') throw const BudgetViolation();
+      (await plans.book(plan)).check();
+    }
   }
 
   Future<Result<String>> _toggle(String id, bool deleted) => ledgerTransaction(
@@ -254,6 +284,7 @@ final class DriftTransferRepository implements TransferRepository {
           ),
         );
       }
+      await _validateFee(group.fee);
       await _refresh({group.debit.containerId, group.credit.containerId}, now);
       return id;
     },

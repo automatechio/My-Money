@@ -41,7 +41,12 @@ class AppDatabase extends _$AppDatabase {
   final AppClock clock;
   final IdGenerator ids;
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
+  static const phaseDColumns = {
+    'entries': {'coverage', 'installment', 'item_extra'},
+    'monthly_plans': {'rules_version'},
+    'plan_branch_limits': {'schedule', 'sum_items'},
+  };
 
   static const snapshotColumns = [
     'name',
@@ -76,16 +81,26 @@ class AppDatabase extends _$AppDatabase {
       await _seed();
     }),
     onUpgrade: (m, from, to) async {
-      if (from != 1 || to != 2) {
+      if ((from != 1 && from != 2) || to != 3) {
         throw StateError('Unsupported migration $from to $to');
       }
       await transaction(() async {
-        for (final c in planBranchLimits.$columns.where(
-          (c) => snapshotColumns.contains(c.$name),
-        )) {
-          await m.addColumn(planBranchLimits, c);
+        if (from == 1) {
+          for (final c in planBranchLimits.$columns.where(
+            (c) => snapshotColumns.contains(c.$name),
+          )) {
+            await m.addColumn(planBranchLimits, c);
+          }
+          await backfillSnapshots();
         }
-        await backfillSnapshots();
+        for (final table in allTables) {
+          for (final column in table.$columns) {
+            if (phaseDColumns[table.actualTableName]?.contains(column.$name) ??
+                false) {
+              await m.addColumn(table, column);
+            }
+          }
+        }
       });
     },
     beforeOpen: (_) async {

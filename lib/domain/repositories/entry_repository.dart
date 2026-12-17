@@ -11,8 +11,16 @@ final class EntryDraft {
     required this.occurredAt,
     this.categoryId,
     this.branchId,
+    this.coverage = const {},
+    this.installment,
+    this.requestId,
+    this.revision,
+    this.increase = Money.zero,
     this.note,
   });
+  final Map<String, Money> coverage;
+  final String? installment, requestId, revision;
+  final Money increase;
   final String containerId, title;
   final Money amount;
   final DateTime occurredAt;

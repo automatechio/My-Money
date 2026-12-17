@@ -151,11 +151,33 @@ class LocalNotificationService {
       for (final l in await repo.limits(plan.id).first) {
         left -= BigInt.from(l.computedLimit);
       }
+      if (plan.rulesVersion == 2) {
+        left = BigInt.from((await repo.book(plan)).unassigned.value);
+      }
       if (left > BigInt.zero) {
         await notify('plan_unassigned_income', plan.id, plan: plan.id);
       }
       for (final b in await repo.watchUsage(plan.id).first) {
         if (b.kind == 'save') continue;
+        if (b.slot case final slot?) {
+          for (final i in slot.items) {
+            final due = i.due(
+              DateTime.parse(plan.periodStart),
+              DateTime.parse(plan.periodEnd),
+            );
+            if (i.remind &&
+                due != null &&
+                day.compareTo(planDate(due)) >= 0 &&
+                !slot.outstanding(i).isZero) {
+              await notify(
+                'item_due',
+                '${plan.id}:${b.id}:${i.id}:${planDate(due)}',
+                plan: plan.id,
+                branch: b.id,
+              );
+            }
+          }
+        }
         for (final (key, level) in [
           ('branch_alert_threshold', b.alertAtBp),
           ('branch_overspent', 10000),

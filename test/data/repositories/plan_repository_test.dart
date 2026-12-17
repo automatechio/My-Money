@@ -169,6 +169,10 @@ void main() {
   test(
     'legacy closed period keeps transfer-based savings and limits on restore',
     () async {
+      await db.customStatement(
+        'UPDATE monthly_plans SET rules_version=1 WHERE id=?',
+        [id],
+      );
       const rules = [
         TemplateRule('Essentials A', BranchKind.spend, LimitMode.fixed, 200000),
         TemplateRule('Giving A', BranchKind.spend, LimitMode.percent, 500),

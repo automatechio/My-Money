@@ -8,9 +8,11 @@ import 'package:rasid/data/repositories/balance_cache.dart';
 import 'package:rasid/data/repositories/branch_repository.dart';
 import 'package:rasid/domain/engine/branch_progress.dart';
 import 'package:rasid/domain/engine/distribution_engine.dart';
+import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 
+part 'budget_book.dart';
 part 'plan_customization.dart';
 part 'plan_usage.dart';
 part 'existing_income.dart';
@@ -75,6 +77,7 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
             .into(db.monthlyPlans)
             .insert(
               MonthlyPlansCompanion.insert(
+                rulesVersion: const Value(2),
                 id: id,
                 periodStart: start,
                 periodEnd: end,
@@ -134,15 +137,19 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
   ) => write(() async {
     final plan = await _editable(id);
     final changed =
-        await (db.update(
-          db.planBranchLimits,
-        )..where((l) => l.planId.equals(id) & l.branchId.equals(branch))).write(
-          PlanBranchLimitsCompanion(
-            limitMode: Value(mode.sqlValue),
-            limitValue: Value(value),
-            updatedAt: Value(now),
-          ),
-        );
+        await (db.update(db.planBranchLimits)..where(
+              (l) =>
+                  l.planId.equals(id) &
+                  l.branchId.equals(branch) &
+                  l.sumItems.equals(0),
+            ))
+            .write(
+              PlanBranchLimitsCompanion(
+                limitMode: Value(mode.sqlValue),
+                limitValue: Value(value),
+                updatedAt: Value(now),
+              ),
+            );
     require(changed == 1, const NotFoundFailure());
     await _calculate(id, allowDraftOverage: plan.status == 'draft');
   });
@@ -361,6 +368,8 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
         ),
       );
     }
+    final plan = await _editable(id);
+    if (!allowDraftOverage) await validatePeriod(plan);
   }
 }
 

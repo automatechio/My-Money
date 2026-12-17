@@ -7,22 +7,28 @@ import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/formatting/money_formatter.dart';
 import 'package:rasid/core/icons/icon_palette.dart';
 import 'package:rasid/core/icons/icon_registry.dart';
+import 'package:rasid/core/ids/id_generator.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/strings/ledger_strings.dart';
 import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
+import 'package:rasid/data/repositories/pending_purchases.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/domain/repositories/entry_repository.dart';
 import 'package:rasid/features/entries/budget_hint.dart';
+import 'package:rasid/features/entries/coverage_dialog.dart';
 import 'package:rasid/features/entries/entry_controller.dart';
 import 'package:rasid/features/home/presentation/home_controller.dart';
 import 'package:rasid/shared/presentation/widgets/amount_keypad.dart';
 import 'package:rasid/shared/presentation/widgets/app_controls.dart';
 import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
+
+const _pending = PendingPurchases();
+final _unposted = FutureProvider.autoDispose((ref) => _pending.load());
 
 class EntryForm extends ConsumerStatefulWidget {
   const EntryForm({
@@ -73,8 +79,53 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     super.dispose();
   }
 
+  String? request;
+  bool reviewing = false;
+  bool resumed = false;
+  Future<void> defer(String? target) async {
+    try {
+      await _pending.save(
+        EntryDraft(
+          requestId: request ??= const UuidIdGenerator().next(),
+          containerId: wallet!,
+          amount: amount,
+          title: title.text.trim(),
+          note: note.text,
+          occurredAt: when,
+          branchId: target,
+        ),
+      );
+      if (!mounted) return;
+      ref.invalidate(_unposted);
+      Navigator.of(context).pop(false);
+    } on Object {
+      if (mounted) setState(() => error = LedgerStrings.saveError.tr);
+    }
+  }
+
+  Future<void> discard(String id) async {
+    try {
+      await _pending.remove(id);
+      if (mounted) ref.invalidate(_unposted);
+    } on Object {
+      if (mounted) setState(() => error = LedgerStrings.saveError.tr);
+    }
+  }
+
+  void resume(EntryDraft d) => setState(() {
+    request = d.requestId;
+    wallet = d.containerId;
+    when = d.occurredAt.toLocal();
+    amount = d.amount;
+    title.text = d.title;
+    note.text = d.note ?? '';
+    branch = d.branchId;
+    manualBranch = true;
+    resumed = true;
+    reset++;
+  });
   Future<void> submit(MoneyContainer? selected, bool another) async {
-    if (saved || ref.read(entrySaveProvider).isLoading) return;
+    if (reviewing || saved || ref.read(entrySaveProvider).isLoading) return;
     FocusScope.of(context).unfocus();
     setState(() {
       error = selected == null
@@ -92,6 +143,40 @@ class _EntryFormState extends ConsumerState<EntryForm> {
       );
       return;
     }
+    final resolved = income
+        ? null
+        : resolveBranch(
+            branch: branch,
+            manual: manualBranch,
+            initial: widget.entry?.branchId,
+            suggestion: null,
+            available:
+                ref
+                    .read(
+                      entryBudgets((
+                        day: DateUtils.dateOnly(when),
+                        editing: widget.entry?.id,
+                      )),
+                    )
+                    .value
+                    ?.keys ??
+                const <String>[],
+          );
+    Allocation? choice;
+    if (!income && selected.details.currency == 'EGP') {
+      reviewing = true;
+      choice = await chooseCoverage(
+        context,
+        ref,
+        amount: amount,
+        date: when,
+        branch: resolved,
+        editing: widget.entry?.id,
+        defer: widget.entry == null && widget.onSave == null ? defer : null,
+      );
+      reviewing = false;
+      if (!mounted || choice == null) return;
+    }
     final draft = EntryDraft(
       containerId: selected.id,
       amount: amount,
@@ -99,25 +184,12 @@ class _EntryFormState extends ConsumerState<EntryForm> {
       note: note.text.trim().isEmpty ? null : note.text.trim(),
       occurredAt: when.toUtc(),
       categoryId: category,
-      branchId: income
-          ? null
-          : resolveBranch(
-              branch: branch,
-              manual: manualBranch,
-              initial: widget.entry?.branchId,
-              suggestion: null,
-              available:
-                  ref
-                      .read(
-                        entryBudgets((
-                          day: DateUtils.dateOnly(when),
-                          editing: widget.entry?.id,
-                        )),
-                      )
-                      .value
-                      ?.keys ??
-                  const <String>[],
-            ),
+      branchId: choice?.branch ?? resolved,
+      coverage: choice?.donors ?? const {},
+      installment: choice?.item,
+      increase: choice?.increase ?? Money.zero,
+      revision: choice?.revision,
+      requestId: request ??= const UuidIdGenerator().next(),
     );
     final failure = await ref
         .read(entrySaveProvider.notifier)
@@ -138,10 +210,17 @@ class _EntryFormState extends ConsumerState<EntryForm> {
                   currencyCode: selected.details.currency,
                 ),
               )
+            : failure is ConflictFailure
+            ? 'Review your available balances again.'.tr
             : LedgerStrings.saveError.tr,
       );
       await Scrollable.ensureVisible(amountKey.currentContext!);
       return;
+    }
+    if (resumed) {
+      await discard(request!);
+      if (!mounted) return;
+      resumed = false;
     }
     setState(() => saved = true);
     await Future<void>.delayed(
@@ -154,6 +233,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     }
     setState(() {
       wallet = selected.id;
+      request = null;
       title.clear();
       note.clear();
       category = null;
@@ -243,6 +323,35 @@ class _EntryFormState extends ConsumerState<EntryForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: t.space.sm,
       children: [
+        if (!income && widget.entry == null && widget.onSave == null)
+          for (final d in ref.watch(_unposted).value ?? <EntryDraft>[])
+            ListTile(
+              title: Text('Unposted purchase'.tr),
+              subtitle: Text(d.title),
+              onTap: () => resume(d),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () async {
+                  final ok = await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: Text('Delete draft?'.tr),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(c, false),
+                          child: Text('Cancel'.tr),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(c, true),
+                          child: Text('Confirm'.tr),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (ok == true && mounted) await discard(d.requestId!);
+                },
+              ),
+            ),
         KeyedSubtree(
           key: amountKey,
           child: AmountKeypad(
@@ -264,6 +373,10 @@ class _EntryFormState extends ConsumerState<EntryForm> {
             },
             value: income,
             onChanged: (v) => setState(() {
+              if (v) {
+                request = null;
+                resumed = false;
+              }
               income = v;
               category = null;
               branch = null;

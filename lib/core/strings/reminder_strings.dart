@@ -1,4 +1,5 @@
 const reminderLabels = {
+  'item_due': 'A scheduled payment is due.',
   'branch_alert_threshold': 'A budget has reached its alert level.',
   'branch_overspent': 'A budget has reached its limit.',
   'container_rebalance_due': 'Check your wallet balances.',

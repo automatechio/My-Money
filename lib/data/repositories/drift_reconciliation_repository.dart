@@ -9,6 +9,8 @@ import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/database/daos/containers_dao.dart';
 import 'package:rasid/data/repositories/balance_cache.dart';
 import 'package:rasid/data/repositories/ledger_transaction.dart';
+import 'package:rasid/data/repositories/plan_repository.dart';
+import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/entry_repository.dart';
 import 'package:rasid/domain/repositories/reconciliation_repository.dart';
@@ -89,6 +91,18 @@ final class DriftReconciliationRepository implements ReconciliationRepository {
             createdAt: now,
           ),
         );
+    if (forgotten) {
+      await PlanRepository(db).authorize(
+        revision: purchase?.revision,
+        increase: purchase?.increase ?? Money.zero,
+        wallet: id,
+        date: purchase?.occurredAt ?? now,
+        branch: purchase?.branchId,
+        amount: -delta,
+        coverage: purchase?.coverage ?? {},
+        item: purchase?.installment,
+      );
+    }
     if (!delta.isZero) {
       await db
           .into(db.entries)
@@ -102,6 +116,9 @@ final class DriftReconciliationRepository implements ReconciliationRepository {
                   purchase?.title.trim() ?? RebalanceStrings.reasons[choice]!,
               categoryId: Value(purchase?.categoryId),
               branchId: Value(purchase?.branchId),
+              coverage: Value(encodeCoverage(purchase?.coverage ?? {})),
+              installment: Value(purchase?.installment),
+              itemExtra: Value(purchase?.increase.value ?? 0),
               note: Value(purchase?.note ?? note),
               reconciliationId: Value(checkId),
               occurredAt: purchase?.occurredAt.toUtc() ?? now,

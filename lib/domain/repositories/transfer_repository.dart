@@ -10,11 +10,15 @@ final class TransferDraft {
     this.fee = Money.zero,
     this.note,
     this.savingsId,
+    this.feeBranch,
+    this.revision,
+    this.coverage = const {},
   });
   final String from, to;
   final Money amount, fee;
   final DateTime date;
-  final String? note, savingsId;
+  final String? note, savingsId, feeBranch, revision;
+  final Map<String, Money> coverage;
 }
 
 abstract interface class TransferRepository {

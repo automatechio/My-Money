@@ -13,6 +13,7 @@ import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/domain/repositories/transfer_repository.dart';
 import 'package:rasid/features/containers/presentation/container_form_controller.dart';
+import 'package:rasid/features/entries/coverage_dialog.dart';
 import 'package:rasid/features/home/presentation/home_controller.dart';
 import 'package:rasid/features/transfers/transfer_controller.dart';
 import 'package:rasid/shared/presentation/widgets/amount_keypad.dart';
@@ -174,7 +175,25 @@ class _FormState extends ConsumerState<_Form> {
       return;
     }
     final currency = source.details.currency;
+    Allocation? choice;
+    if (!delete &&
+        currency == 'EGP' &&
+        parsed is Success<Money> &&
+        parsed.value.value > 0) {
+      choice = await chooseCoverage(
+        context,
+        ref,
+        amount: parsed.value,
+        date: date,
+        fee: true,
+        editing: widget.groupId,
+      );
+      if (!mounted || choice == null) return;
+    }
     final draft = TransferDraft(
+      feeBranch: choice?.branch,
+      revision: choice?.revision,
+      coverage: choice?.donors ?? const {},
       from: from,
       to: to,
       amount: amount,

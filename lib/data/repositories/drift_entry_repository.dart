@@ -8,6 +8,8 @@ import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/database/daos/containers_dao.dart';
 import 'package:rasid/data/database/daos/entries_dao.dart';
 import 'package:rasid/data/repositories/balance_cache.dart';
+import 'package:rasid/data/repositories/plan_repository.dart';
+import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/entry_repository.dart';
 
@@ -47,6 +49,8 @@ final class DriftEntryRepository implements EntryRepository {
       return Success(await db.transaction(operation));
     } on _Abort catch (abort) {
       return FailureResult(abort.failure);
+    } on BudgetViolation {
+      return const FailureResult(ConflictFailure());
     } on RangeError {
       return const FailureResult(ValidationFailure());
     } on Exception {
@@ -104,12 +108,35 @@ final class DriftEntryRepository implements EntryRepository {
     }
   }
 
+  Future<void> _authorize(EntryDraft draft, {String? exclude}) =>
+      PlanRepository(db).authorize(
+        revision: draft.revision,
+        increase: draft.increase,
+        wallet: draft.containerId,
+        date: draft.occurredAt,
+        branch: draft.branchId,
+        amount: draft.amount,
+        coverage: draft.coverage,
+        item: draft.installment,
+        exclude: exclude,
+      );
+
+  Future<void> _checkOld(LedgerEntry entry) async {
+    final repo = PlanRepository(db);
+    final plan = await repo.budgetAt(entry.occurredAt);
+    if (plan?.rulesVersion == 2) {
+      if (plan!.status == 'closed') throw const BudgetViolation();
+      (await repo.book(plan)).check();
+    }
+  }
+
   Future<Result<LedgerEntry>> _record(EntryDraft draft, EntryKind kind) =>
       _write(() async {
         if (!_valid(draft)) throw const _Abort(ValidationFailure());
+        if (kind == EntryKind.purchase) await _authorize(draft);
         final amount = _signed(draft, kind);
         await _checkBalances({draft.containerId: BigInt.from(amount)});
-        final id = ids.next();
+        final id = draft.requestId ?? ids.next();
         final now = clock.nowUtc();
         await entries.insert(
           EntriesCompanion.insert(
@@ -120,6 +147,9 @@ final class DriftEntryRepository implements EntryRepository {
             title: draft.title.trim(),
             categoryId: Value(draft.categoryId),
             branchId: Value(draft.branchId),
+            coverage: Value(encodeCoverage(draft.coverage)),
+            installment: Value(draft.installment),
+            itemExtra: Value(draft.increase.value),
             note: Value(draft.note),
             occurredAt: draft.occurredAt.toUtc(),
             createdAt: now,
@@ -131,39 +161,45 @@ final class DriftEntryRepository implements EntryRepository {
       });
 
   @override
-  Future<Result<LedgerEntry>> edit(String id, EntryDraft draft) =>
-      _write(() async {
-        if (!_valid(draft)) throw const _Abort(ValidationFailure());
-        final old = await _required(id);
-        await _checkIndependent(old);
-        if (old.deletedAt != null ||
-            (old.kind != EntryKind.purchase && old.kind != EntryKind.income)) {
-          throw const _Abort(ConflictFailure());
-        }
-        final amount = _signed(draft, old.kind);
-        final deltas = <String, BigInt>{
-          old.containerId: -BigInt.from(old.amount.value),
-        };
-        deltas[draft.containerId] =
-            (deltas[draft.containerId] ?? BigInt.zero) + BigInt.from(amount);
-        await _checkBalances(deltas);
-        final now = clock.nowUtc();
-        await entries.update(
-          id,
-          EntriesCompanion(
-            containerId: Value(draft.containerId),
-            amount: Value(amount),
-            title: Value(draft.title.trim()),
-            categoryId: Value(draft.categoryId),
-            branchId: Value(draft.branchId),
-            note: Value(draft.note),
-            occurredAt: Value(draft.occurredAt.toUtc()),
-            updatedAt: Value(now),
-          ),
-        );
-        await _refresh(deltas.keys, now);
-        return _required(id);
-      });
+  Future<Result<LedgerEntry>> edit(String id, EntryDraft draft) => _write(
+    () async {
+      if (!_valid(draft)) throw const _Abort(ValidationFailure());
+      final old = await _required(id);
+      await _checkIndependent(old);
+      if (old.deletedAt != null ||
+          (old.kind != EntryKind.purchase && old.kind != EntryKind.income)) {
+        throw const _Abort(ConflictFailure());
+      }
+      if (old.kind == EntryKind.purchase) await _authorize(draft, exclude: id);
+      final amount = _signed(draft, old.kind);
+      final deltas = <String, BigInt>{
+        old.containerId: -BigInt.from(old.amount.value),
+      };
+      deltas[draft.containerId] =
+          (deltas[draft.containerId] ?? BigInt.zero) + BigInt.from(amount);
+      await _checkBalances(deltas);
+      final now = clock.nowUtc();
+      await entries.update(
+        id,
+        EntriesCompanion(
+          containerId: Value(draft.containerId),
+          amount: Value(amount),
+          title: Value(draft.title.trim()),
+          categoryId: Value(draft.categoryId),
+          branchId: Value(draft.branchId),
+          coverage: Value(encodeCoverage(draft.coverage)),
+          installment: Value(draft.installment),
+          itemExtra: Value(draft.increase.value),
+          note: Value(draft.note),
+          occurredAt: Value(draft.occurredAt.toUtc()),
+          updatedAt: Value(now),
+        ),
+      );
+      await _checkOld(old);
+      await _refresh(deltas.keys, now);
+      return _required(id);
+    },
+  );
 
   @override
   Future<Result<void>> softDelete(String id) => _setDeleted(id, deleted: true);
@@ -187,6 +223,7 @@ final class DriftEntryRepository implements EntryRepository {
             updatedAt: Value(now),
           ),
         );
+        await _checkOld(entry);
         await _refresh([entry.containerId], now);
       });
 

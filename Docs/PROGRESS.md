@@ -1,12 +1,18 @@
 # PROGRESS
 
 ## Current
-Phase C implemented locally. Next: D, starting with reserved savings and the 100% retention example. Read [contracts](feedback/11-phase-b.md), [branches](feedback/10-branches.md), [coverage](feedback/10-settlement.md) and [schema](03-data-model.md). Keep legacy closed periods on transfer-based savings. No release until remaining phases are complete per owner. Group 4 still needs the exact warning and phone/OS.
+Phase D implemented locally. Next is E, archive-only closing by default, explicit funded carry and item arrears without double counting. Read [settlement](feedback/10-settlement.md), [contracts](feedback/11-phase-b.md), [branches](feedback/10-branches.md) and [schema](03-data-model.md). Test historical reports, rollback, repeated close, early funding and partial payments across periods. No release until remaining phases are complete per owner. Group 4 still needs the exact warning and phone/OS.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
 Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.4+6. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
+
+## Phase D · schema 3 · local only
+- New plans enforce EGP spending on active dates. Previously saved plans keep version 1 calculations. Spending and donor allocations are linked by entry ID. Authorization checks the preview again within the ledger transaction. Coverage uses free funds only. To release a scheduled commitment, explicitly reduce its target first.
+- Savings retention uses the original funded goal. Scheduled items reserve unpaid amounts, support partial payments and optional local reminders. Copying resets payment history and one-period exceptions. Existing purchases can be linked by editing. Unposted purchases are separate secure device records outside the backup, rechecked when resumed.
+- Schema 1 and 2 disk upgrade and backup compatibility, failed upgrade rollback, donor conservation, invalid and concurrent attempts, forced transaction failure, fee, edit, deletion, restore, recurrence and dialog checks in test/data/repositories/phase_{c,d}_test.dart. Phone notifications and physical device migration still require acceptance. Old binaries cannot open schema 3. Keep a pre-upgrade backup for rollback.
+- Flutter analyzer clean and 266 tests passed. No release, tag or push.
 
 ## Phase C · schema 2 · local only
 - Per-period identity, limit, alert, destination and closing rule. Copy any saved month into a new plan or review replacement of a draft. Existing drafts retain income links and protected limits. A previously altered historical name or icon absent from v1 can only be seeded from the surviving library record.

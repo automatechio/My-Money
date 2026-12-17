@@ -22,6 +22,7 @@ void main() {
   final data = old['data'] as Json;
   AppDatabase open({
     bool upgrade = false,
+    bool v2 = false,
     File? file,
     bool invalid = false,
     bool reopen = false,
@@ -81,7 +82,21 @@ void main() {
               "UPDATE branches SET name='' WHERE id=(SELECT branch_id FROM plan_branch_limits LIMIT 1)",
             );
           }
-          sql.execute('PRAGMA user_version=1');
+          if (v2) {
+            for (final c in AppDatabase.snapshotColumns) {
+              sql.execute(
+                'ALTER TABLE plan_branch_limits ADD COLUMN $c ${c == "alert_at_bp" ? "INTEGER" : "TEXT"}',
+              );
+            }
+            final names = AppDatabase.snapshotColumns.join(',');
+            sql.execute(
+              'UPDATE plan_branch_limits SET ($names)=(SELECT $names FROM branches WHERE id=branch_id)',
+            );
+            sql.execute(
+              "UPDATE plan_branch_limits SET name='Historical label'",
+            );
+          }
+          sql.execute('PRAGMA user_version=${v2 ? 2 : 1}');
         },
       ),
       clock: FixedAppClock(DateTime(2027, 1, 2)),
@@ -111,6 +126,30 @@ void main() {
     },
   );
 
+  test('v2 snapshots survive disk upgrade and v2 backup restore', () async {
+    final db = open(upgrade: true, v2: true);
+    final backup = BackupRepository(db);
+    final doc = jsonDecode(await backup.export()) as Json;
+    doc['appSchemaVersion'] = 2;
+    for (final entry in BackupRepository.tables.entries) {
+      for (final row
+          in ((doc['data'] as Json)[entry.key] as List).cast<Json>()) {
+        for (final c in AppDatabase.phaseDColumns[entry.value] ?? <String>{}) {
+          row.remove(c);
+        }
+      }
+    }
+    await backup.restore(jsonEncode(doc));
+    expect(
+      (await db.select(db.planBranchLimits).get()).map((l) => l.name),
+      everyElement('Historical label'),
+    );
+    expect(
+      (await db.select(db.monthlyPlans).get()).map((p) => p.rulesVersion),
+      everyElement(1),
+    );
+    expect(await db.planLimitIssues(), 0);
+  });
   for (final upgrade in [true, false]) {
     test(
       upgrade
@@ -121,10 +160,22 @@ void main() {
         final backups = BackupRepository(db);
         if (!upgrade) await backups.restore(raw);
         final after = jsonDecode(await backups.export()) as Json;
-        expect(after['appSchemaVersion'], 2);
+        expect(after['appSchemaVersion'], 3);
         final actual = after['data'] as Json;
         for (final key in data.keys) {
           final rows = (actual[key] as List).cast<Json>();
+          for (final r in rows) {
+            if (key == 'monthlyPlans') expect(r.remove('rules_version'), 1);
+            if (key == 'entries') {
+              expect(r.remove('coverage'), '{}');
+              expect(r.remove('installment'), isNull);
+              expect(r.remove('item_extra'), 0);
+            }
+            if (key == 'planBranchLimits') {
+              expect(r.remove('schedule'), '[]');
+              expect(r.remove('sum_items'), 0);
+            }
+          }
           if (key == 'planBranchLimits') {
             for (final r in rows) {
               final b = (data['branches'] as List).cast<Json>().singleWhere(

@@ -2,6 +2,7 @@ import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/database/daos/containers_dao.dart';
+import 'package:rasid/domain/engine/installment.dart';
 
 Never reject(AppFailure failure) => throw _Rejected(failure);
 
@@ -18,6 +19,8 @@ Future<Result<T>> ledgerTransaction<T>(
     return Success(await db.transaction(write));
   } on _Rejected catch (error) {
     return FailureResult(error.failure);
+  } on BudgetViolation {
+    return const FailureResult(ConflictFailure());
   } on RangeError {
     return const FailureResult(ValidationFailure());
   } on Exception {

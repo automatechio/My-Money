@@ -8,13 +8,16 @@ final class TemplateRule {
     this.mode,
     this.value, {
     this.sourceId,
+    this.schedule = '[]',
+    this.sumItems = false,
     this.alertAtBp,
     this.monthEndRule,
     this.linkedContainerId,
     this.icon = 'wallet',
     this.color = '#6B3FE7',
   });
-  final String icon, color;
+  final String icon, color, schedule;
+  final bool sumItems;
   final String name;
   final String? sourceId, monthEndRule, linkedContainerId;
   final int? alertAtBp;

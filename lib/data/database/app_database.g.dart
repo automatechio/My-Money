@@ -2285,6 +2285,18 @@ class $MonthlyPlansTable extends MonthlyPlans
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $MonthlyPlansTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _rulesVersionMeta = const VerificationMeta(
+    'rulesVersion',
+  );
+  @override
+  late final GeneratedColumn<int> rulesVersion = GeneratedColumn<int>(
+    'rules_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -2367,6 +2379,7 @@ class $MonthlyPlansTable extends MonthlyPlans
       ).withConverter<DateTime>($MonthlyPlansTable.$converterupdatedAt);
   @override
   List<GeneratedColumn> get $columns => [
+    rulesVersion,
     id,
     periodStart,
     periodEnd,
@@ -2388,6 +2401,15 @@ class $MonthlyPlansTable extends MonthlyPlans
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('rules_version')) {
+      context.handle(
+        _rulesVersionMeta,
+        rulesVersion.isAcceptableOrUnknown(
+          data['rules_version']!,
+          _rulesVersionMeta,
+        ),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -2436,6 +2458,10 @@ class $MonthlyPlansTable extends MonthlyPlans
   MonthlyPlanRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return MonthlyPlanRecord(
+      rulesVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rules_version'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -2494,6 +2520,7 @@ class $MonthlyPlansTable extends MonthlyPlans
 
 class MonthlyPlanRecord extends DataClass
     implements Insertable<MonthlyPlanRecord> {
+  final int rulesVersion;
   final String id;
   final String periodStart;
   final String periodEnd;
@@ -2503,6 +2530,7 @@ class MonthlyPlanRecord extends DataClass
   final DateTime createdAt;
   final DateTime updatedAt;
   const MonthlyPlanRecord({
+    required this.rulesVersion,
     required this.id,
     required this.periodStart,
     required this.periodEnd,
@@ -2515,6 +2543,7 @@ class MonthlyPlanRecord extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['rules_version'] = Variable<int>(rulesVersion);
     map['id'] = Variable<String>(id);
     map['period_start'] = Variable<String>(periodStart);
     map['period_end'] = Variable<String>(periodEnd);
@@ -2540,6 +2569,7 @@ class MonthlyPlanRecord extends DataClass
 
   MonthlyPlansCompanion toCompanion(bool nullToAbsent) {
     return MonthlyPlansCompanion(
+      rulesVersion: Value(rulesVersion),
       id: Value(id),
       periodStart: Value(periodStart),
       periodEnd: Value(periodEnd),
@@ -2559,6 +2589,7 @@ class MonthlyPlanRecord extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return MonthlyPlanRecord(
+      rulesVersion: serializer.fromJson<int>(json['rulesVersion']),
       id: serializer.fromJson<String>(json['id']),
       periodStart: serializer.fromJson<String>(json['periodStart']),
       periodEnd: serializer.fromJson<String>(json['periodEnd']),
@@ -2573,6 +2604,7 @@ class MonthlyPlanRecord extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'rulesVersion': serializer.toJson<int>(rulesVersion),
       'id': serializer.toJson<String>(id),
       'periodStart': serializer.toJson<String>(periodStart),
       'periodEnd': serializer.toJson<String>(periodEnd),
@@ -2585,6 +2617,7 @@ class MonthlyPlanRecord extends DataClass
   }
 
   MonthlyPlanRecord copyWith({
+    int? rulesVersion,
     String? id,
     String? periodStart,
     String? periodEnd,
@@ -2594,6 +2627,7 @@ class MonthlyPlanRecord extends DataClass
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => MonthlyPlanRecord(
+    rulesVersion: rulesVersion ?? this.rulesVersion,
     id: id ?? this.id,
     periodStart: periodStart ?? this.periodStart,
     periodEnd: periodEnd ?? this.periodEnd,
@@ -2605,6 +2639,9 @@ class MonthlyPlanRecord extends DataClass
   );
   MonthlyPlanRecord copyWithCompanion(MonthlyPlansCompanion data) {
     return MonthlyPlanRecord(
+      rulesVersion: data.rulesVersion.present
+          ? data.rulesVersion.value
+          : this.rulesVersion,
       id: data.id.present ? data.id.value : this.id,
       periodStart: data.periodStart.present
           ? data.periodStart.value
@@ -2623,6 +2660,7 @@ class MonthlyPlanRecord extends DataClass
   @override
   String toString() {
     return (StringBuffer('MonthlyPlanRecord(')
+          ..write('rulesVersion: $rulesVersion, ')
           ..write('id: $id, ')
           ..write('periodStart: $periodStart, ')
           ..write('periodEnd: $periodEnd, ')
@@ -2637,6 +2675,7 @@ class MonthlyPlanRecord extends DataClass
 
   @override
   int get hashCode => Object.hash(
+    rulesVersion,
     id,
     periodStart,
     periodEnd,
@@ -2650,6 +2689,7 @@ class MonthlyPlanRecord extends DataClass
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is MonthlyPlanRecord &&
+          other.rulesVersion == this.rulesVersion &&
           other.id == this.id &&
           other.periodStart == this.periodStart &&
           other.periodEnd == this.periodEnd &&
@@ -2661,6 +2701,7 @@ class MonthlyPlanRecord extends DataClass
 }
 
 class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRecord> {
+  final Value<int> rulesVersion;
   final Value<String> id;
   final Value<String> periodStart;
   final Value<String> periodEnd;
@@ -2671,6 +2712,7 @@ class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRecord> {
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const MonthlyPlansCompanion({
+    this.rulesVersion = const Value.absent(),
     this.id = const Value.absent(),
     this.periodStart = const Value.absent(),
     this.periodEnd = const Value.absent(),
@@ -2682,6 +2724,7 @@ class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRecord> {
     this.rowid = const Value.absent(),
   });
   MonthlyPlansCompanion.insert({
+    this.rulesVersion = const Value.absent(),
     required String id,
     required String periodStart,
     required String periodEnd,
@@ -2697,6 +2740,7 @@ class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRecord> {
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<MonthlyPlanRecord> custom({
+    Expression<int>? rulesVersion,
     Expression<String>? id,
     Expression<String>? periodStart,
     Expression<String>? periodEnd,
@@ -2708,6 +2752,7 @@ class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRecord> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (rulesVersion != null) 'rules_version': rulesVersion,
       if (id != null) 'id': id,
       if (periodStart != null) 'period_start': periodStart,
       if (periodEnd != null) 'period_end': periodEnd,
@@ -2721,6 +2766,7 @@ class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRecord> {
   }
 
   MonthlyPlansCompanion copyWith({
+    Value<int>? rulesVersion,
     Value<String>? id,
     Value<String>? periodStart,
     Value<String>? periodEnd,
@@ -2732,6 +2778,7 @@ class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRecord> {
     Value<int>? rowid,
   }) {
     return MonthlyPlansCompanion(
+      rulesVersion: rulesVersion ?? this.rulesVersion,
       id: id ?? this.id,
       periodStart: periodStart ?? this.periodStart,
       periodEnd: periodEnd ?? this.periodEnd,
@@ -2747,6 +2794,9 @@ class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRecord> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (rulesVersion.present) {
+      map['rules_version'] = Variable<int>(rulesVersion.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -2786,6 +2836,7 @@ class MonthlyPlansCompanion extends UpdateCompanion<MonthlyPlanRecord> {
   @override
   String toString() {
     return (StringBuffer('MonthlyPlansCompanion(')
+          ..write('rulesVersion: $rulesVersion, ')
           ..write('id: $id, ')
           ..write('periodStart: $periodStart, ')
           ..write('periodEnd: $periodEnd, ')
@@ -3816,6 +3867,41 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRecord> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $EntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _coverageMeta = const VerificationMeta(
+    'coverage',
+  );
+  @override
+  late final GeneratedColumn<String> coverage = GeneratedColumn<String>(
+    'coverage',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _itemExtraMeta = const VerificationMeta(
+    'itemExtra',
+  );
+  @override
+  late final GeneratedColumn<int> itemExtra = GeneratedColumn<int>(
+    'item_extra',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _installmentMeta = const VerificationMeta(
+    'installment',
+  );
+  @override
+  late final GeneratedColumn<String> installment = GeneratedColumn<String>(
+    'installment',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<String> id = GeneratedColumn<String>(
@@ -3991,6 +4077,9 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRecord> {
       ).withConverter<DateTime?>($EntriesTable.$converterdeletedAtn);
   @override
   List<GeneratedColumn> get $columns => [
+    coverage,
+    itemExtra,
+    installment,
     id,
     containerId,
     kind,
@@ -4020,6 +4109,27 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRecord> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('coverage')) {
+      context.handle(
+        _coverageMeta,
+        coverage.isAcceptableOrUnknown(data['coverage']!, _coverageMeta),
+      );
+    }
+    if (data.containsKey('item_extra')) {
+      context.handle(
+        _itemExtraMeta,
+        itemExtra.isAcceptableOrUnknown(data['item_extra']!, _itemExtraMeta),
+      );
+    }
+    if (data.containsKey('installment')) {
+      context.handle(
+        _installmentMeta,
+        installment.isAcceptableOrUnknown(
+          data['installment']!,
+          _installmentMeta,
+        ),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
@@ -4123,6 +4233,18 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRecord> {
   EntryRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return EntryRecord(
+      coverage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}coverage'],
+      )!,
+      itemExtra: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item_extra'],
+      )!,
+      installment: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}installment'],
+      ),
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}id'],
@@ -4216,6 +4338,9 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRecord> {
 }
 
 class EntryRecord extends DataClass implements Insertable<EntryRecord> {
+  final String coverage;
+  final int itemExtra;
+  final String? installment;
   final String id;
   final String containerId;
   final String kind;
@@ -4233,6 +4358,9 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
   final DateTime updatedAt;
   final DateTime? deletedAt;
   const EntryRecord({
+    required this.coverage,
+    required this.itemExtra,
+    this.installment,
     required this.id,
     required this.containerId,
     required this.kind,
@@ -4253,6 +4381,11 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['coverage'] = Variable<String>(coverage);
+    map['item_extra'] = Variable<int>(itemExtra);
+    if (!nullToAbsent || installment != null) {
+      map['installment'] = Variable<String>(installment);
+    }
     map['id'] = Variable<String>(id);
     map['container_id'] = Variable<String>(containerId);
     map['kind'] = Variable<String>(kind);
@@ -4304,6 +4437,11 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
 
   EntriesCompanion toCompanion(bool nullToAbsent) {
     return EntriesCompanion(
+      coverage: Value(coverage),
+      itemExtra: Value(itemExtra),
+      installment: installment == null && nullToAbsent
+          ? const Value.absent()
+          : Value(installment),
       id: Value(id),
       containerId: Value(containerId),
       kind: Value(kind),
@@ -4343,6 +4481,9 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return EntryRecord(
+      coverage: serializer.fromJson<String>(json['coverage']),
+      itemExtra: serializer.fromJson<int>(json['itemExtra']),
+      installment: serializer.fromJson<String?>(json['installment']),
       id: serializer.fromJson<String>(json['id']),
       containerId: serializer.fromJson<String>(json['containerId']),
       kind: serializer.fromJson<String>(json['kind']),
@@ -4365,6 +4506,9 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'coverage': serializer.toJson<String>(coverage),
+      'itemExtra': serializer.toJson<int>(itemExtra),
+      'installment': serializer.toJson<String?>(installment),
       'id': serializer.toJson<String>(id),
       'containerId': serializer.toJson<String>(containerId),
       'kind': serializer.toJson<String>(kind),
@@ -4385,6 +4529,9 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
   }
 
   EntryRecord copyWith({
+    String? coverage,
+    int? itemExtra,
+    Value<String?> installment = const Value.absent(),
     String? id,
     String? containerId,
     String? kind,
@@ -4402,6 +4549,9 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
   }) => EntryRecord(
+    coverage: coverage ?? this.coverage,
+    itemExtra: itemExtra ?? this.itemExtra,
+    installment: installment.present ? installment.value : this.installment,
     id: id ?? this.id,
     containerId: containerId ?? this.containerId,
     kind: kind ?? this.kind,
@@ -4427,6 +4577,11 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
   );
   EntryRecord copyWithCompanion(EntriesCompanion data) {
     return EntryRecord(
+      coverage: data.coverage.present ? data.coverage.value : this.coverage,
+      itemExtra: data.itemExtra.present ? data.itemExtra.value : this.itemExtra,
+      installment: data.installment.present
+          ? data.installment.value
+          : this.installment,
       id: data.id.present ? data.id.value : this.id,
       containerId: data.containerId.present
           ? data.containerId.value
@@ -4463,6 +4618,9 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
   @override
   String toString() {
     return (StringBuffer('EntryRecord(')
+          ..write('coverage: $coverage, ')
+          ..write('itemExtra: $itemExtra, ')
+          ..write('installment: $installment, ')
           ..write('id: $id, ')
           ..write('containerId: $containerId, ')
           ..write('kind: $kind, ')
@@ -4485,6 +4643,9 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
 
   @override
   int get hashCode => Object.hash(
+    coverage,
+    itemExtra,
+    installment,
     id,
     containerId,
     kind,
@@ -4506,6 +4667,9 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is EntryRecord &&
+          other.coverage == this.coverage &&
+          other.itemExtra == this.itemExtra &&
+          other.installment == this.installment &&
           other.id == this.id &&
           other.containerId == this.containerId &&
           other.kind == this.kind &&
@@ -4525,6 +4689,9 @@ class EntryRecord extends DataClass implements Insertable<EntryRecord> {
 }
 
 class EntriesCompanion extends UpdateCompanion<EntryRecord> {
+  final Value<String> coverage;
+  final Value<int> itemExtra;
+  final Value<String?> installment;
   final Value<String> id;
   final Value<String> containerId;
   final Value<String> kind;
@@ -4543,6 +4710,9 @@ class EntriesCompanion extends UpdateCompanion<EntryRecord> {
   final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const EntriesCompanion({
+    this.coverage = const Value.absent(),
+    this.itemExtra = const Value.absent(),
+    this.installment = const Value.absent(),
     this.id = const Value.absent(),
     this.containerId = const Value.absent(),
     this.kind = const Value.absent(),
@@ -4562,6 +4732,9 @@ class EntriesCompanion extends UpdateCompanion<EntryRecord> {
     this.rowid = const Value.absent(),
   });
   EntriesCompanion.insert({
+    this.coverage = const Value.absent(),
+    this.itemExtra = const Value.absent(),
+    this.installment = const Value.absent(),
     required String id,
     required String containerId,
     required String kind,
@@ -4588,6 +4761,9 @@ class EntriesCompanion extends UpdateCompanion<EntryRecord> {
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<EntryRecord> custom({
+    Expression<String>? coverage,
+    Expression<int>? itemExtra,
+    Expression<String>? installment,
     Expression<String>? id,
     Expression<String>? containerId,
     Expression<String>? kind,
@@ -4607,6 +4783,9 @@ class EntriesCompanion extends UpdateCompanion<EntryRecord> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (coverage != null) 'coverage': coverage,
+      if (itemExtra != null) 'item_extra': itemExtra,
+      if (installment != null) 'installment': installment,
       if (id != null) 'id': id,
       if (containerId != null) 'container_id': containerId,
       if (kind != null) 'kind': kind,
@@ -4628,6 +4807,9 @@ class EntriesCompanion extends UpdateCompanion<EntryRecord> {
   }
 
   EntriesCompanion copyWith({
+    Value<String>? coverage,
+    Value<int>? itemExtra,
+    Value<String?>? installment,
     Value<String>? id,
     Value<String>? containerId,
     Value<String>? kind,
@@ -4647,6 +4829,9 @@ class EntriesCompanion extends UpdateCompanion<EntryRecord> {
     Value<int>? rowid,
   }) {
     return EntriesCompanion(
+      coverage: coverage ?? this.coverage,
+      itemExtra: itemExtra ?? this.itemExtra,
+      installment: installment ?? this.installment,
       id: id ?? this.id,
       containerId: containerId ?? this.containerId,
       kind: kind ?? this.kind,
@@ -4670,6 +4855,15 @@ class EntriesCompanion extends UpdateCompanion<EntryRecord> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (coverage.present) {
+      map['coverage'] = Variable<String>(coverage.value);
+    }
+    if (itemExtra.present) {
+      map['item_extra'] = Variable<int>(itemExtra.value);
+    }
+    if (installment.present) {
+      map['installment'] = Variable<String>(installment.value);
+    }
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
@@ -4735,6 +4929,9 @@ class EntriesCompanion extends UpdateCompanion<EntryRecord> {
   @override
   String toString() {
     return (StringBuffer('EntriesCompanion(')
+          ..write('coverage: $coverage, ')
+          ..write('itemExtra: $itemExtra, ')
+          ..write('installment: $installment, ')
           ..write('id: $id, ')
           ..write('containerId: $containerId, ')
           ..write('kind: $kind, ')
@@ -4763,6 +4960,30 @@ class $PlanBranchLimitsTable extends PlanBranchLimits
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $PlanBranchLimitsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _scheduleMeta = const VerificationMeta(
+    'schedule',
+  );
+  @override
+  late final GeneratedColumn<String> schedule = GeneratedColumn<String>(
+    'schedule',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _sumItemsMeta = const VerificationMeta(
+    'sumItems',
+  );
+  @override
+  late final GeneratedColumn<int> sumItems = GeneratedColumn<int>(
+    'sum_items',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -4967,6 +5188,8 @@ class $PlanBranchLimitsTable extends PlanBranchLimits
       ).withConverter<DateTime>($PlanBranchLimitsTable.$converterupdatedAt);
   @override
   List<GeneratedColumn> get $columns => [
+    schedule,
+    sumItems,
     name,
     icon,
     color,
@@ -4998,6 +5221,18 @@ class $PlanBranchLimitsTable extends PlanBranchLimits
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('schedule')) {
+      context.handle(
+        _scheduleMeta,
+        schedule.isAcceptableOrUnknown(data['schedule']!, _scheduleMeta),
+      );
+    }
+    if (data.containsKey('sum_items')) {
+      context.handle(
+        _sumItemsMeta,
+        sumItems.isAcceptableOrUnknown(data['sum_items']!, _sumItemsMeta),
+      );
+    }
     if (data.containsKey('name')) {
       context.handle(
         _nameMeta,
@@ -5120,6 +5355,14 @@ class $PlanBranchLimitsTable extends PlanBranchLimits
   PlanBranchLimitRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PlanBranchLimitRecord(
+      schedule: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}schedule'],
+      )!,
+      sumItems: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sum_items'],
+      )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -5212,6 +5455,8 @@ class $PlanBranchLimitsTable extends PlanBranchLimits
 
 class PlanBranchLimitRecord extends DataClass
     implements Insertable<PlanBranchLimitRecord> {
+  final String schedule;
+  final int sumItems;
   final String name;
   final String icon;
   final String color;
@@ -5231,6 +5476,8 @@ class PlanBranchLimitRecord extends DataClass
   final DateTime createdAt;
   final DateTime updatedAt;
   const PlanBranchLimitRecord({
+    required this.schedule,
+    required this.sumItems,
     required this.name,
     required this.icon,
     required this.color,
@@ -5253,6 +5500,8 @@ class PlanBranchLimitRecord extends DataClass
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['schedule'] = Variable<String>(schedule);
+    map['sum_items'] = Variable<int>(sumItems);
     map['name'] = Variable<String>(name);
     map['icon'] = Variable<String>(icon);
     map['color'] = Variable<String>(color);
@@ -5288,6 +5537,8 @@ class PlanBranchLimitRecord extends DataClass
 
   PlanBranchLimitsCompanion toCompanion(bool nullToAbsent) {
     return PlanBranchLimitsCompanion(
+      schedule: Value(schedule),
+      sumItems: Value(sumItems),
       name: Value(name),
       icon: Value(icon),
       color: Value(color),
@@ -5319,6 +5570,8 @@ class PlanBranchLimitRecord extends DataClass
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PlanBranchLimitRecord(
+      schedule: serializer.fromJson<String>(json['schedule']),
+      sumItems: serializer.fromJson<int>(json['sumItems']),
       name: serializer.fromJson<String>(json['name']),
       icon: serializer.fromJson<String>(json['icon']),
       color: serializer.fromJson<String>(json['color']),
@@ -5345,6 +5598,8 @@ class PlanBranchLimitRecord extends DataClass
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'schedule': serializer.toJson<String>(schedule),
+      'sumItems': serializer.toJson<int>(sumItems),
       'name': serializer.toJson<String>(name),
       'icon': serializer.toJson<String>(icon),
       'color': serializer.toJson<String>(color),
@@ -5367,6 +5622,8 @@ class PlanBranchLimitRecord extends DataClass
   }
 
   PlanBranchLimitRecord copyWith({
+    String? schedule,
+    int? sumItems,
     String? name,
     String? icon,
     String? color,
@@ -5386,6 +5643,8 @@ class PlanBranchLimitRecord extends DataClass
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => PlanBranchLimitRecord(
+    schedule: schedule ?? this.schedule,
+    sumItems: sumItems ?? this.sumItems,
     name: name ?? this.name,
     icon: icon ?? this.icon,
     color: color ?? this.color,
@@ -5409,6 +5668,8 @@ class PlanBranchLimitRecord extends DataClass
   );
   PlanBranchLimitRecord copyWithCompanion(PlanBranchLimitsCompanion data) {
     return PlanBranchLimitRecord(
+      schedule: data.schedule.present ? data.schedule.value : this.schedule,
+      sumItems: data.sumItems.present ? data.sumItems.value : this.sumItems,
       name: data.name.present ? data.name.value : this.name,
       icon: data.icon.present ? data.icon.value : this.icon,
       color: data.color.present ? data.color.value : this.color,
@@ -5443,6 +5704,8 @@ class PlanBranchLimitRecord extends DataClass
   @override
   String toString() {
     return (StringBuffer('PlanBranchLimitRecord(')
+          ..write('schedule: $schedule, ')
+          ..write('sumItems: $sumItems, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
@@ -5467,6 +5730,8 @@ class PlanBranchLimitRecord extends DataClass
 
   @override
   int get hashCode => Object.hash(
+    schedule,
+    sumItems,
     name,
     icon,
     color,
@@ -5490,6 +5755,8 @@ class PlanBranchLimitRecord extends DataClass
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PlanBranchLimitRecord &&
+          other.schedule == this.schedule &&
+          other.sumItems == this.sumItems &&
           other.name == this.name &&
           other.icon == this.icon &&
           other.color == this.color &&
@@ -5511,6 +5778,8 @@ class PlanBranchLimitRecord extends DataClass
 }
 
 class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
+  final Value<String> schedule;
+  final Value<int> sumItems;
   final Value<String> name;
   final Value<String> icon;
   final Value<String> color;
@@ -5531,6 +5800,8 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const PlanBranchLimitsCompanion({
+    this.schedule = const Value.absent(),
+    this.sumItems = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
@@ -5552,6 +5823,8 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
     this.rowid = const Value.absent(),
   });
   PlanBranchLimitsCompanion.insert({
+    this.schedule = const Value.absent(),
+    this.sumItems = const Value.absent(),
     this.name = const Value.absent(),
     this.icon = const Value.absent(),
     this.color = const Value.absent(),
@@ -5578,6 +5851,8 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<PlanBranchLimitRecord> custom({
+    Expression<String>? schedule,
+    Expression<int>? sumItems,
     Expression<String>? name,
     Expression<String>? icon,
     Expression<String>? color,
@@ -5599,6 +5874,8 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (schedule != null) 'schedule': schedule,
+      if (sumItems != null) 'sum_items': sumItems,
       if (name != null) 'name': name,
       if (icon != null) 'icon': icon,
       if (color != null) 'color': color,
@@ -5622,6 +5899,8 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
   }
 
   PlanBranchLimitsCompanion copyWith({
+    Value<String>? schedule,
+    Value<int>? sumItems,
     Value<String>? name,
     Value<String>? icon,
     Value<String>? color,
@@ -5643,6 +5922,8 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
     Value<int>? rowid,
   }) {
     return PlanBranchLimitsCompanion(
+      schedule: schedule ?? this.schedule,
+      sumItems: sumItems ?? this.sumItems,
       name: name ?? this.name,
       icon: icon ?? this.icon,
       color: color ?? this.color,
@@ -5668,6 +5949,12 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (schedule.present) {
+      map['schedule'] = Variable<String>(schedule.value);
+    }
+    if (sumItems.present) {
+      map['sum_items'] = Variable<int>(sumItems.value);
+    }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
@@ -5735,6 +6022,8 @@ class PlanBranchLimitsCompanion extends UpdateCompanion<PlanBranchLimitRecord> {
   @override
   String toString() {
     return (StringBuffer('PlanBranchLimitsCompanion(')
+          ..write('schedule: $schedule, ')
+          ..write('sumItems: $sumItems, ')
           ..write('name: $name, ')
           ..write('icon: $icon, ')
           ..write('color: $color, ')
@@ -9411,6 +9700,7 @@ typedef $$BranchesTableProcessedTableManager =
     >;
 typedef $$MonthlyPlansTableCreateCompanionBuilder =
     MonthlyPlansCompanion Function({
+      Value<int> rulesVersion,
       required String id,
       required String periodStart,
       required String periodEnd,
@@ -9423,6 +9713,7 @@ typedef $$MonthlyPlansTableCreateCompanionBuilder =
     });
 typedef $$MonthlyPlansTableUpdateCompanionBuilder =
     MonthlyPlansCompanion Function({
+      Value<int> rulesVersion,
       Value<String> id,
       Value<String> periodStart,
       Value<String> periodEnd,
@@ -9514,6 +9805,11 @@ class $$MonthlyPlansTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<int> get rulesVersion => $composableBuilder(
+    column: $table.rulesVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -9642,6 +9938,11 @@ class $$MonthlyPlansTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<int> get rulesVersion => $composableBuilder(
+    column: $table.rulesVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -9692,6 +9993,11 @@ class $$MonthlyPlansTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<int> get rulesVersion => $composableBuilder(
+    column: $table.rulesVersion,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -9829,6 +10135,7 @@ class $$MonthlyPlansTableTableManager
               $$MonthlyPlansTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<int> rulesVersion = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> periodStart = const Value.absent(),
                 Value<String> periodEnd = const Value.absent(),
@@ -9839,6 +10146,7 @@ class $$MonthlyPlansTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MonthlyPlansCompanion(
+                rulesVersion: rulesVersion,
                 id: id,
                 periodStart: periodStart,
                 periodEnd: periodEnd,
@@ -9851,6 +10159,7 @@ class $$MonthlyPlansTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<int> rulesVersion = const Value.absent(),
                 required String id,
                 required String periodStart,
                 required String periodEnd,
@@ -9861,6 +10170,7 @@ class $$MonthlyPlansTableTableManager
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => MonthlyPlansCompanion.insert(
+                rulesVersion: rulesVersion,
                 id: id,
                 periodStart: periodStart,
                 periodEnd: periodEnd,
@@ -11091,6 +11401,9 @@ typedef $$PlanIncomesTableProcessedTableManager =
       })
     >;
 typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
+  Value<String> coverage,
+  Value<int> itemExtra,
+  Value<String?> installment,
   required String id,
   required String containerId,
   required String kind,
@@ -11110,6 +11423,9 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   Value<int> rowid,
 });
 typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
+  Value<String> coverage,
+  Value<int> itemExtra,
+  Value<String?> installment,
   Value<String> id,
   Value<String> containerId,
   Value<String> kind,
@@ -11247,6 +11563,21 @@ class $$EntriesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get coverage => $composableBuilder(
+    column: $table.coverage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get itemExtra => $composableBuilder(
+    column: $table.itemExtra,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get installment => $composableBuilder(
+    column: $table.installment,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -11456,6 +11787,21 @@ class $$EntriesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get coverage => $composableBuilder(
+    column: $table.coverage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get itemExtra => $composableBuilder(
+    column: $table.itemExtra,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get installment => $composableBuilder(
+    column: $table.installment,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -11636,6 +11982,17 @@ class $$EntriesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get coverage =>
+      $composableBuilder(column: $table.coverage, builder: (column) => column);
+
+  GeneratedColumn<int> get itemExtra =>
+      $composableBuilder(column: $table.itemExtra, builder: (column) => column);
+
+  GeneratedColumn<String> get installment => $composableBuilder(
+    column: $table.installment,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -11852,6 +12209,9 @@ class $$EntriesTableTableManager
               $$EntriesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String> coverage = const Value.absent(),
+                Value<int> itemExtra = const Value.absent(),
+                Value<String?> installment = const Value.absent(),
                 Value<String> id = const Value.absent(),
                 Value<String> containerId = const Value.absent(),
                 Value<String> kind = const Value.absent(),
@@ -11870,6 +12230,9 @@ class $$EntriesTableTableManager
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion(
+                coverage: coverage,
+                itemExtra: itemExtra,
+                installment: installment,
                 id: id,
                 containerId: containerId,
                 kind: kind,
@@ -11890,6 +12253,9 @@ class $$EntriesTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String> coverage = const Value.absent(),
+                Value<int> itemExtra = const Value.absent(),
+                Value<String?> installment = const Value.absent(),
                 required String id,
                 required String containerId,
                 required String kind,
@@ -11908,6 +12274,9 @@ class $$EntriesTableTableManager
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntriesCompanion.insert(
+                coverage: coverage,
+                itemExtra: itemExtra,
+                installment: installment,
                 id: id,
                 containerId: containerId,
                 kind: kind,
@@ -12075,6 +12444,8 @@ typedef $$EntriesTableProcessedTableManager =
     >;
 typedef $$PlanBranchLimitsTableCreateCompanionBuilder =
     PlanBranchLimitsCompanion Function({
+      Value<String> schedule,
+      Value<int> sumItems,
       Value<String> name,
       Value<String> icon,
       Value<String> color,
@@ -12097,6 +12468,8 @@ typedef $$PlanBranchLimitsTableCreateCompanionBuilder =
     });
 typedef $$PlanBranchLimitsTableUpdateCompanionBuilder =
     PlanBranchLimitsCompanion Function({
+      Value<String> schedule,
+      Value<int> sumItems,
       Value<String> name,
       Value<String> icon,
       Value<String> color,
@@ -12193,6 +12566,16 @@ class $$PlanBranchLimitsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get schedule => $composableBuilder(
+    column: $table.schedule,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sumItems => $composableBuilder(
+    column: $table.sumItems,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnFilters(column),
@@ -12349,6 +12732,16 @@ class $$PlanBranchLimitsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get schedule => $composableBuilder(
+    column: $table.schedule,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sumItems => $composableBuilder(
+    column: $table.sumItems,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -12503,6 +12896,12 @@ class $$PlanBranchLimitsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get schedule =>
+      $composableBuilder(column: $table.schedule, builder: (column) => column);
+
+  GeneratedColumn<int> get sumItems =>
+      $composableBuilder(column: $table.sumItems, builder: (column) => column);
+
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
@@ -12660,6 +13059,8 @@ class $$PlanBranchLimitsTableTableManager
               $$PlanBranchLimitsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String> schedule = const Value.absent(),
+                Value<int> sumItems = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<String> color = const Value.absent(),
@@ -12680,6 +13081,8 @@ class $$PlanBranchLimitsTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PlanBranchLimitsCompanion(
+                schedule: schedule,
+                sumItems: sumItems,
                 name: name,
                 icon: icon,
                 color: color,
@@ -12702,6 +13105,8 @@ class $$PlanBranchLimitsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String> schedule = const Value.absent(),
+                Value<int> sumItems = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> icon = const Value.absent(),
                 Value<String> color = const Value.absent(),
@@ -12722,6 +13127,8 @@ class $$PlanBranchLimitsTableTableManager
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => PlanBranchLimitsCompanion.insert(
+                schedule: schedule,
+                sumItems: sumItems,
                 name: name,
                 icon: icon,
                 color: color,
