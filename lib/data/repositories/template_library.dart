@@ -25,6 +25,8 @@ class TemplateLibrary {
               BranchKind.values.byName(item['kind'] as String),
               LimitMode.values.byName(item['mode'] as String),
               item['value'] as int?,
+              icon: item['icon'] as String? ?? 'wallet',
+              color: item['color'] as String? ?? '#6B3FE7',
             ),
           )
           .toList();
@@ -59,6 +61,8 @@ class TemplateLibrary {
               'kind': r.kind.name,
               'mode': r.mode.name,
               'value': r.value,
+              'icon': r.icon,
+              'color': r.color,
             },
         ]),
       ),

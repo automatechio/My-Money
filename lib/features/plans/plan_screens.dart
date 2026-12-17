@@ -8,6 +8,7 @@ import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/formatting/money_formatter.dart';
 import 'package:rasid/core/icons/icon_palette.dart';
+import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/result/result.dart';
@@ -40,6 +41,13 @@ part 'plan_settings.dart';
 part 'plan_setup.dart';
 part 'plan_tab.dart';
 
+Widget _symbol(BuildContext context, String icon, String color) => DuoIcon(
+  icon,
+  color: IconPalette.resolve(
+    color,
+    Theme.of(context).extension<AppTokens>()!.color.accent,
+  ),
+);
 typedef S = PlanStrings;
 Map<LimitMode, String> get _modes => {
   LimitMode.percent: S.percent.tr,
@@ -131,8 +139,9 @@ Widget _select<T>(
   String label,
   T value,
   Map<T, String> options,
-  ValueChanged<T> change,
-) => DropdownButtonFormField<T>(
+  ValueChanged<T> change, {
+  Map<T, BranchRecord>? symbols,
+}) => DropdownButtonFormField<T>(
   key: ValueKey((label, value)),
   initialValue: value,
   isExpanded: true,
@@ -141,7 +150,13 @@ Widget _select<T>(
     for (final e in options.entries)
       DropdownMenuItem(
         value: e.key,
-        child: Text(e.value, overflow: TextOverflow.ellipsis),
+        child: Row(
+          children: [
+            if (symbols?[e.key] case final b?)
+              Builder(builder: (context) => _symbol(context, b.icon, b.color)),
+            Expanded(child: Text(e.value, overflow: TextOverflow.ellipsis)),
+          ],
+        ),
       ),
   ],
   onChanged: (v) {

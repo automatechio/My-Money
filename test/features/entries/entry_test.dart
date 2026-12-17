@@ -19,6 +19,8 @@ import '../../fixtures/test_container.dart';
 void main() {
   test('budget warns exactly at threshold and allows spending over limit', () {
     const budget = (
+      icon: 'wallet',
+      color: '#123456',
       name: 'Food',
       limit: Money.piastres(10000),
       used: Money.piastres(7000),

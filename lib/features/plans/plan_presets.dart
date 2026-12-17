@@ -37,10 +37,17 @@ class _StartOptions extends ConsumerWidget {
     Widget tile(MapEntry<String, List<TemplateRule>> item) => ListTile(
       leading: const Icon(Icons.dashboard_customize_outlined),
       title: Text(item.key),
-      subtitle: Text(
-        item.value
-            .map((r) => '${r.name.branchLabel} ${_ruleLabel(r)}')
-            .join(' · '),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final r in item.value)
+            Row(
+              children: [
+                _symbol(context, r.icon, r.color),
+                Expanded(child: Text('${r.name.branchLabel} ${_ruleLabel(r)}')),
+              ],
+            ),
+        ],
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => choose(item.value),

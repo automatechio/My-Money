@@ -20,12 +20,12 @@ class PlanSetupScreen extends ConsumerWidget {
     if (!limits.hasValue || !incomes.hasValue || !branches.hasValue) {
       return _waiting(limits.hasError || incomes.hasError || branches.hasError);
     }
-    final names = {
+    final identities = {
       for (final b in [
         ...branches.requireValue,
         ...?ref.watch(_archived).value,
       ])
-        b.id: b.name.branchLabel,
+        b.id: b,
     };
     final rows = limits.requireValue;
     final result = previewPlan(rows, incomes.requireValue);
@@ -53,7 +53,9 @@ class PlanSetupScreen extends ConsumerWidget {
       for (final entry in incomes.requireValue)
         ListTile(
           title: MoneyText(money: Money.piastres(entry.amount)),
-          subtitle: Text(names[entry.targetBranchId] ?? S.byPlan.tr),
+          subtitle: Text(
+            identities[entry.targetBranchId]?.name.branchLabel ?? S.byPlan.tr,
+          ),
           trailing: editable
               ? IconButton(
                   tooltip: S.detachAction.tr,
@@ -76,7 +78,8 @@ class PlanSetupScreen extends ConsumerWidget {
       for (final row in rows)
         _LimitTile(
           row: row,
-          name: names[row.branchId] ?? S.branch.tr,
+          identity: identities[row.branchId],
+          name: identities[row.branchId]?.name.branchLabel ?? S.branch.tr,
           editable: editable,
           result: result,
           total: Money.piastres(plan.totalIncome),
@@ -94,6 +97,7 @@ class PlanSetupScreen extends ConsumerWidget {
                 .addBranch(id, key);
             if (context.mounted) _ok(context, response);
           },
+          symbols: identities,
         ),
       if (editable)
         AppButton(
@@ -133,12 +137,14 @@ class PlanSetupScreen extends ConsumerWidget {
 class _LimitTile extends ConsumerWidget {
   const _LimitTile({
     required this.row,
+    required this.identity,
     required this.name,
     required this.editable,
     required this.result,
     required this.total,
   });
   final PlanBranchLimitRecord row;
+  final BranchRecord? identity;
   final String name;
   final bool editable;
   final Result<DistributionResult> result;
@@ -176,6 +182,9 @@ class _LimitTile extends ConsumerWidget {
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
+            leading: identity == null
+                ? null
+                : _symbol(context, identity!.icon, identity!.color),
             title: Text(name),
             subtitle: Text(description),
             trailing: editable

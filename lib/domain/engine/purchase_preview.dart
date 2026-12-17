@@ -1,6 +1,13 @@
 import 'package:rasid/core/money/money.dart';
 
-typedef EntryBudget = ({String name, Money limit, Money used, int alert});
+typedef EntryBudget = ({
+  String icon,
+  String color,
+  String name,
+  Money limit,
+  Money used,
+  int alert,
+});
 ({Money left, Money? after, bool alert, bool over}) previewPurchase(
   EntryBudget budget,
   Money amount,

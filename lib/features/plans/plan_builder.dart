@@ -110,7 +110,7 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
             contentPadding: EdgeInsets.zero,
             title: Text(r.name.branchLabel),
             subtitle: Text('${_kinds[r.kind]} · ${_ruleLabel(r)}'),
-            leading: const Icon(Icons.edit_outlined),
+            leading: _symbol(context, r.icon, r.color),
             onTap: busy ? null : () => edit(i),
             trailing: IconButton(
               tooltip: S.removeLimit.tr,
@@ -171,8 +171,15 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
     return AppCard(
       child: Column(
         children: [
-          for (final e in value.limits.entries)
-            _line(e.key.branchLabel, e.value),
+          for (final r in list)
+            Row(
+              children: [
+                _symbol(context, r.icon, r.color),
+                Expanded(
+                  child: _line(r.name.branchLabel, value.limits[r.name]!),
+                ),
+              ],
+            ),
           _line(S.unassigned.tr, value.unassigned),
         ],
       ),
@@ -193,6 +200,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     text: widget.rule?.value == null ? '' : fieldAmount(widget.rule!.value!),
   );
   late var mode = widget.rule?.mode ?? LimitMode.percent;
+  late String icon = widget.rule?.icon ?? 'wallet',
+      color = widget.rule?.color ?? '#6B3FE7';
   late var kind = widget.rule?.kind ?? BranchKind.spend;
   String? error;
   @override
@@ -208,6 +217,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       kind,
       mode,
       mode == LimitMode.remainder ? null : parseField(amount.text),
+      icon: icon,
+      color: color,
     );
     if (!rule.valid) {
       setState(() => error = S.invalidRule.tr);
@@ -222,12 +233,31 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       setState(() => error = S.existingType.tr);
       return;
     }
-    Navigator.pop(context, rule);
+    final existing = branches
+        .where((b) => b.name.trim().toLowerCase() == rule.name.toLowerCase())
+        .firstOrNull;
+    Navigator.pop(
+      context,
+      existing == null
+          ? rule
+          : TemplateRule(
+              rule.name,
+              rule.kind,
+              rule.mode,
+              rule.value,
+              icon: existing.icon,
+              color: existing.color,
+            ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(_branches);
+    final existing = (ref.watch(_branches).value ?? <BranchRecord>[])
+        .where(
+          (b) => b.name.trim().toLowerCase() == name.text.trim().toLowerCase(),
+        )
+        .firstOrNull;
     return AlertDialog(
       title: Text(S.branch.tr),
       content: SingleChildScrollView(
@@ -236,6 +266,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           children: [
             TextField(
               controller: name,
+              onChanged: (_) => setState(() {}),
               maxLength: 25,
               decoration: InputDecoration(labelText: S.name.tr),
             ),
@@ -244,6 +275,22 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             _select(S.value.tr, mode, _modes, (v) => setState(() => mode = v)),
             if (mode != LimitMode.remainder) _number(_modes[mode]!, amount),
             if (error != null) Text(error!),
+            if (existing != null)
+              ListTile(
+                leading: _symbol(context, existing.icon, existing.color),
+                title: Text(S.branchLibrary.tr),
+                onTap: () => context.push('/plan/branch/${existing.id}/edit'),
+              )
+            else
+              SizedBox(
+                width: MediaQuery.sizeOf(context).width,
+                child: IconColorPicker(
+                  iconKey: icon,
+                  colorHex: color,
+                  onIconChanged: (v) => setState(() => icon = v),
+                  onColorChanged: (v) => setState(() => color = v),
+                ),
+              ),
           ],
         ),
       ),

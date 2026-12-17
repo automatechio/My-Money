@@ -138,7 +138,19 @@ class _Overview extends ConsumerWidget {
     }
     if (!data.hasValue) return const LoadingSkeleton(shape: SkeletonShape.card);
     final rows = data.requireValue;
-    final unplanned = ref.watch(_unplanned(plan.id)).value ?? Money.zero;
+    final outside = ref.watch(_unplanned(plan.id));
+    if (outside.hasError) {
+      return ErrorState(
+        message: S.loadingError.tr,
+        retryLabel: S.retry.tr,
+        onRetry: () => ref.invalidate(_unplanned(plan.id)),
+      );
+    }
+    if (!outside.hasValue) {
+      return const LoadingSkeleton(shape: SkeletonShape.card);
+    }
+    final items = outside.requireValue;
+    final unplanned = outsideTotal(items);
     final totals = budgetTotals(
       rows,
       Money.piastres(plan.totalIncome),
@@ -169,16 +181,32 @@ class _Overview extends ConsumerWidget {
             label: S.planned.tr,
             onTap: (i) => detail(rows[i]),
           ),
-          if (rows.isNotEmpty)
-            Text(
-              '${S.period.tr} · ${fieldAmount(rows.first.progress.elapsedBp)}%',
+          Text(
+            periodCaption(
+              DateTime.parse(plan.periodStart),
+              DateTime.parse(plan.periodEnd),
+              ref.watch(_today),
             ),
+          ),
+          Text('${plan.periodStart.dateLabel} – ${plan.periodEnd.dateLabel}'),
           if (!totals.available.isZero)
             _line(
               totals.available.isNegative ? S.over.tr : S.unassigned.tr,
               totals.available.abs(),
             ),
-          _line(S.unplanned.tr, unplanned),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(S.outside.tr),
+            subtitle: MoneyText(money: unplanned),
+            trailing: items.isEmpty ? null : const Icon(Icons.expand_more),
+            onTap: items.isEmpty
+                ? null
+                : () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    builder: (_) => _OutsideSheet(plan.id),
+                  ),
+          ),
           for (final row in rows)
             Padding(
               padding: EdgeInsetsDirectional.symmetric(
@@ -210,6 +238,7 @@ class _BranchBody extends StatelessWidget {
         Wrap(
           spacing: t.space.sm,
           children: [
+            _symbol(context, row.icon, row.color),
             Text(row.name.branchLabel, style: t.text.headingS),
             StatePill(
               label: saved ? S.funded.tr : state.tr,
@@ -410,4 +439,71 @@ class _Water extends CustomPainter {
   @override
   bool shouldRepaint(_Water old) =>
       old.progress != progress || old.color != color || old.wave != wave;
+}
+
+String periodCaption(DateTime start, DateTime end, DateTime today) {
+  int day(DateTime d) =>
+      DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+  final count = day(end) - day(start) + 1;
+  final current = day(today) - day(start) + 1;
+  if (current < 1) return '${S.starts.tr} ${planDate(start).dateLabel}';
+  final elapsed = current.clamp(1, count);
+  return Language.digits(
+    '${S.day.tr} $elapsed ${S.ofDays.tr} $count · ${S.elapsed.tr} ${fieldAmount(elapsed * 10000 ~/ count)}%',
+  );
+}
+
+class _OutsideSheet extends ConsumerWidget {
+  const _OutsideSheet(this.id);
+  final String id;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(_unplanned(id));
+    if (data.hasError) {
+      return ErrorState(
+        message: S.loadingError.tr,
+        retryLabel: S.retry.tr,
+        onRetry: () => ref.invalidate(_unplanned(id)),
+      );
+    }
+    if (!data.hasValue) return const LoadingSkeleton(shape: SkeletonShape.card);
+    final rows = data.requireValue;
+    return SafeArea(
+      child: ListView.builder(
+        itemCount: rows.length + 1,
+        itemBuilder: (ctx, i) {
+          if (i == 0) {
+            return ListTile(
+              title: Text(S.outside.tr),
+              subtitle: Text(S.outsideHint.tr),
+            );
+          }
+          final item = rows[i - 1], e = item.entry;
+          return ListTile(
+            title: Text(e.title),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${item.wallet} · ${e.kind == 'fee' ? S.feeKind.tr : S.purchaseKind.tr} · ${planDate(e.occurredAt.toLocal()).dateLabel}',
+                ),
+                MoneyText(
+                  money: Money.piastres(e.amount),
+                  currencyCode: item.currency,
+                ),
+                if (item.currency != 'EGP') Text(S.excluded.tr),
+              ],
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () async {
+              final router = GoRouter.of(context);
+              Navigator.pop(context);
+              await router.push<void>('/activity/entry/${e.id}');
+            },
+          );
+        },
+      ),
+    );
+  }
 }

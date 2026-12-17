@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rasid/application/providers/app_database_provider.dart';
+import 'package:rasid/core/icons/icon_palette.dart';
+import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/strings/locale.dart';
@@ -108,6 +110,13 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
                 ),
               for (final a in r.actions) ...[
                 ListTile(
+                  leading: DuoIcon(
+                    a.icon,
+                    color: IconPalette.resolve(
+                      a.color,
+                      Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
                   title: Text(a.name.branchLabel),
                   subtitle: MoneyText(money: a.remaining),
                   trailing: Text(

@@ -11,6 +11,8 @@ import 'package:rasid/domain/repositories/transfer_repository.dart';
 typedef MonthAction = ({
   String id,
   String name,
+  String icon,
+  String color,
   String rule,
   String? destination,
   Money remaining,
@@ -65,6 +67,8 @@ class MonthEndRepository extends PlanStore {
       actions.add((
         id: row.id,
         name: row.name,
+        icon: row.icon,
+        color: row.color,
         rule: rule.monthEndRule,
         destination: rule.linkedContainerId,
         remaining: remaining,

@@ -1,4 +1,14 @@
 abstract final class PlanStrings {
+  static const day = 'Day',
+      ofDays = 'of',
+      elapsed = 'Time elapsed',
+      starts = 'Starts on',
+      outside = 'Expenses without a branch',
+      outsideHint =
+          'Purchases and fees across wallets for this period, including before setup. Only EGP counts towards the budget.',
+      excluded = 'Excluded from EGP total',
+      feeKind = 'Fee',
+      purchaseKind = 'Purchase';
   static const plan = 'Plan',
       setup = 'Set up plan',
       paid = 'Add or link income',
@@ -163,7 +173,7 @@ abstract final class PlanStrings {
       fromTemplate = 'Copy active branches',
       removeLimit = 'Remove from plan',
       setAmount = 'Set amount',
-      planned = 'Planned',
+      planned = 'Budget allocation',
       change = 'Change',
       category = 'Category',
       restoreBranch = 'Restore branch',

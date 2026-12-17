@@ -37,6 +37,19 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'Allow': 'سماح',
+  'Could not change screenshot protection': 'تعذّر تغيير حماية الشاشة',
+  'Stop screenshots': 'إيقاف التصوير',
+  'Hide amounts first': 'إخفاء المبالغ أولًا',
+  'Recording and sharing can expose names and notes. Protection resumes when leaving the app.': 'قد يكشف تسجيل الشاشة ومشاركتها الأسماء والملاحظات. تعود الحماية عند مغادرة التطبيق.',
+  'Allow screenshots this session': 'السماح بلقطات الشاشة لهذه الجلسة',
+  'Excluded from EGP total': 'خارج إجمالي الجنيه المصري',
+  'Purchases and fees across wallets for this period, including before setup. Only EGP counts towards the budget.': 'مشتريات ورسوم الفترة من كل المحافظ، حتى قبل إنشاء الخطة. يُحسب الجنيه المصري فقط في الميزانية.',
+  'Expenses without a branch': 'مصروفات بدون فرع',
+  'Starts on': 'تبدأ يوم',
+  'Time elapsed': 'الوقت المنقضي',
+  'of': 'من',
+  'Day': 'اليوم',
   'currency dollar': 'دولار',
   'coins': 'عملات',
   'coin': 'عملة',
@@ -608,6 +621,7 @@ const _ar = <String, String>{
   'Remove from plan': 'إزالة من الخطة',
   'Set amount': 'تحديد المبلغ',
   'Planned': 'المخطط',
+  'Budget allocation': 'توزيع الميزانية',
   'Change': 'تغيير',
   'Restore branch': 'استعادة الفرع',
   'End date': 'تاريخ النهاية',

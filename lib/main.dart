@@ -7,11 +7,13 @@ import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/application/providers/safety_provider.dart';
 import 'package:rasid/application/services/local_notification_service.dart';
 import 'package:rasid/core/privacy_scope.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_color_scheme.dart';
 import 'package:rasid/core/theme/app_theme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/core/theme/appearance.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
+import 'package:rasid/features/safety/capture_session.dart';
 import 'package:rasid/features/safety/lock_gate.dart';
 import 'package:rasid/navigation/app_router.dart';
 
@@ -57,7 +59,10 @@ class RasidApp extends StatelessWidget {
           appearance.brand ??
           (selection == AppThemeMode.midnightGold ? Brand.gold : Brand.navy);
       final theme = AppTheme.resolve(brand, night);
-      final hidden = ref.watch(safetySettingsProvider).value?.hideBalances != 0;
+      final capture = ref.watch(captureProvider);
+      final hidden =
+          capture == true ||
+          ref.watch(safetySettingsProvider).value?.hideBalances != 0;
       return MaterialApp.router(
         theme: theme,
         locale: Locale(appearance.arabic ? 'ar' : 'en'),
@@ -65,8 +70,29 @@ class RasidApp extends StatelessWidget {
         // ignore: deprecated_member_use
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
-        builder: (context, child) =>
-            PrivacyScope(obscured: hidden, child: child!),
+        builder: (context, child) => PrivacyScope(
+          obscured: hidden,
+          easternDigits: appearance.eastern,
+          child: capture == null
+              ? child!
+              : Column(
+                  children: [
+                    Material(
+                      child: SafeArea(
+                        bottom: false,
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.screenshot),
+                          label: Text('Stop screenshots'.tr),
+                          onPressed: () async {
+                            await ref.read(captureProvider.notifier).stop();
+                          },
+                        ),
+                      ),
+                    ),
+                    Expanded(child: child!),
+                  ],
+                ),
+        ),
         routerConfig: ref.watch(appRouterProvider),
         themeAnimationDuration: MotionConfig.of(context)
             .duration(const AppMotion().medium),

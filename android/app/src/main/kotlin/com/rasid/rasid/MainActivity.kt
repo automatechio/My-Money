@@ -13,6 +13,16 @@ import android.util.Base64
 class MainActivity : FlutterFragmentActivity() {
     private var pending: MethodChannel.Result? = null
     private var backup: String? = null
+    private var foreground = false
+    override fun onResume() {
+        super.onResume()
+        foreground = true
+    }
+    override fun onPause() {
+        foreground = false
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        super.onPause()
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -20,6 +30,12 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rasid/storage")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "allowCapture" -> {
+                        val allow = call.arguments == true
+                        if (allow && foreground) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        result.success(!allow || foreground)
+                    }
                     "scheduleReminders" -> result.success(ReminderJob.configure(this, call.arguments == true))
                     "databaseDirectory" -> result.success(filesDir.absolutePath)
                     "derive" -> {

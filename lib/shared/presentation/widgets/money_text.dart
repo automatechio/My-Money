@@ -89,6 +89,19 @@ class AnimatedMoneyText extends StatelessWidget {
     if (obscured) {
       return Text(value, key: const ValueKey('hidden'), style: effectiveStyle);
     }
+    // Keep the complete number in one bidi run. Individual RTL children
+    // reverse the digits and break joining in the currency abbreviation.
+    if (Directionality.of(context) == TextDirection.rtl) {
+      return Semantics(
+        label: value,
+        child: ExcludeSemantics(
+          child: AnimatedSwitcher(
+            duration: motion.duration(t.motion.medium),
+            child: Text(value, key: ValueKey(value), style: effectiveStyle),
+          ),
+        ),
+      );
+    }
     return Semantics(
       label: value,
       child: ExcludeSemantics(

@@ -12,7 +12,7 @@ Stream<Map<String, EntryBudget>> watchEntryBudgets(
   return db
       .customSelect(
         '''
-SELECT b.id,b.name,b.alert_at_bp,l.effective_limit,
+SELECT b.id,b.name,b.icon,b.color,b.alert_at_bp,l.effective_limit,
 COALESCE((SELECT SUM(-e.amount) FROM entries e
  WHERE e.branch_id=b.id AND e.deleted_at IS NULL
  AND e.kind IN ('purchase','fee','income','adjustment') AND e.id<>?
@@ -40,6 +40,8 @@ WHERE p.status='active' AND ? BETWEEN p.period_start AND p.period_end
           for (final r in rows)
             r.read<String>('id'): (
               name: r.read<String>('name'),
+              icon: r.read<String>('icon'),
+              color: r.read<String>('color'),
               limit: Money.piastres(r.read<int>('effective_limit')),
               used: Money.piastres(r.read<int>('used')),
               alert: r.read<int>('alert_at_bp'),

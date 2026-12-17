@@ -1,12 +1,18 @@
 # PROGRESS
 
 ## Current
-Planning only (2026-12-17). Read [the 1.0.4 review](feedback/10-roadmap.md) and [branch proposal](feedback/10-branches.md). Await user direction before implementation. First proposed ticket: reproduce the [Arabic total display issue](feedback/10-interface.md) with asymmetric amounts and both digit styles. Group 4 [installation safety](feedback/01-installation.md) still needs the exact warning and phone/OS.
+Phase A implemented locally (2026-12-17). Next: owner chooses Arabic typeface from the preview (IBM Plex Sans Arabic remains active). Read [interface acceptance](feedback/10-interface.md). Test chosen font with Arabic and Latin digits, negative amounts and large text. Verify temporary capture and protected screens on a device before release. Then review [Phase B](feedback/10-roadmap.md) before any schema change. Group 4 still needs the exact warning and phone/OS.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
 Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.4+6. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
+
+## Phase A · local changes since 1.0.4
+- RTL monetary animation uses the entire string. Branch symbols and colours propagate through plan creation, saved rules, spending and review. Reused branch identities keep their existing style. Historical per-period identity snapshots remain a separate proposal.
+- Plan day and elapsed time now accompany a drill-down into purchases and fees without a branch. Only EGP contributes to the outside-expense sum. No ledger migration.
+- Temporary Android screenshots from Settings, optional masking, verification with lock, stop on background or sensitive settings. Test native lifecycle, recording, task previews and credential screens with sample records. Masking is not full redaction.
+- Clean analysis, 243 Flutter tests passed. Local x86_64 debug APK built with incremental Kotlin compilation disabled for this run. No release or phone installation.
 
 ## Android 1.0.4+6 · Group 3 · Identity and Arabic
 - Published [v1.0.4](https://github.com/automatechio/My-Money/releases/tag/v1.0.4). Clean analyzer, 239 tests passed, signed APKs and checksums verified. Previous CupertinoIcons build warning persists.

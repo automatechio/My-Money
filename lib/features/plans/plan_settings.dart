@@ -135,6 +135,7 @@ class _Templates extends ConsumerWidget {
         ),
         for (final b in [...active, ...archived])
           ListTile(
+            leading: _symbol(context, b.icon, b.color),
             title: Text(b.name.branchLabel),
             onTap: b.isArchived != 0
                 ? null

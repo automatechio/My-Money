@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasid/application/providers/app_database_provider.dart';
+import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/data/repositories/drift_container_repository.dart';
 import 'package:rasid/data/repositories/drift_reconciliation_repository.dart';
@@ -27,7 +28,14 @@ void main() {
     () async {
       const library = TemplateLibrary();
       const rules = [
-        TemplateRule('بيت', BranchKind.bills, LimitMode.fixed, 10101),
+        TemplateRule(
+          'بيت',
+          BranchKind.bills,
+          LimitMode.fixed,
+          10101,
+          icon: 'bank',
+          color: '#123456',
+        ),
         TemplateRule('Other', BranchKind.spend, LimitMode.remainder, null),
       ];
       await library.save('My plan', rules, replace: false);
@@ -40,6 +48,8 @@ void main() {
       );
       await library.save('My plan', copy, replace: true);
       expect((await library.load())['My plan']!.single.name, 'بيت');
+      expect((await library.load())['My plan']!.single.icon, 'bank');
+      expect((await library.load())['My plan']!.single.color, '#123456');
     },
   );
 
@@ -73,6 +83,11 @@ void main() {
       await tap(S.create);
       await tap(S.blank);
       expect(find.text(S.noBranches), findsOneWidget);
+      await tap(S.newBranch);
+      await tester.enterText(find.byType(TextField).first, 'My test branch');
+      await tester.pumpAndSettle();
+      expect(find.byType(DuoIcon), findsWidgets);
+      await tap(S.cancel);
       await tester.tap(find.byType(CloseButton));
       await tester.pumpAndSettle();
       expect(await db.select(db.monthlyPlans).get(), isEmpty);

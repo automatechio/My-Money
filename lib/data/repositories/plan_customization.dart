@@ -29,6 +29,8 @@ extension CustomPlans on PlanRepository {
         BranchKind.values.byName(b.kind),
         LimitMode.values.byName(l.limitMode),
         l.limitValue,
+        icon: b.icon,
+        color: b.color,
       );
     }).toList();
   }
@@ -139,8 +141,8 @@ extension CustomPlans on PlanRepository {
     final saved = await BranchRepository(db).save(
       name: rule.name,
       kind: rule.kind,
-      color: '#6B3FE7',
-      icon: 'wallet',
+      color: rule.color,
+      icon: rule.icon,
       mode: rule.mode,
       value: rule.value,
     );

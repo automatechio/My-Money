@@ -47,8 +47,7 @@ class _Payday extends ConsumerState<PaydayScreen> {
     final selected = choices.containsKey(wallet) ? wallet! : choices.keys.first;
     final limits = ref.watch(_limits(plan.id)).value ?? [];
     final names = {
-      for (final b in ref.watch(_branches).value ?? <BranchRecord>[])
-        b.id: b.name.branchLabel,
+      for (final b in ref.watch(_branches).value ?? <BranchRecord>[]) b.id: b,
     };
     final start = DateTime.parse(plan.periodStart),
         end = DateTime.parse(plan.periodEnd);
@@ -73,11 +72,18 @@ class _Payday extends ConsumerState<PaydayScreen> {
         choices,
         (v) => setState(() => wallet = v),
       ),
-      _select(S.distribution.tr, target ?? '', {
-        '': S.byPlan.tr,
-        for (final l in limits)
-          if (names.containsKey(l.branchId)) l.branchId: names[l.branchId]!,
-      }, (v) => setState(() => target = v.isEmpty ? null : v)),
+      _select(
+        S.distribution.tr,
+        target ?? '',
+        {
+          '': S.byPlan.tr,
+          for (final l in limits)
+            if (names.containsKey(l.branchId))
+              l.branchId: names[l.branchId]!.name.branchLabel,
+        },
+        (v) => setState(() => target = v.isEmpty ? null : v),
+        symbols: names,
+      ),
       if (existing)
         ..._recorded(plan.id, selected)
       else ...[

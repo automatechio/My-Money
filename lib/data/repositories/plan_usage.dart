@@ -1,9 +1,15 @@
 part of 'plan_repository.dart';
 
+typedef OutsideExpense = ({EntryRecord entry, String wallet, String currency});
+Money outsideTotal(List<OutsideExpense> items) => items
+    .where((r) => r.currency == 'EGP')
+    .fold(Money.zero, (sum, r) => sum - Money.piastres(r.entry.amount));
+
 typedef BranchUsage = ({
   String id,
   String name,
   String kind,
+  String icon,
   String color,
   int alertAtBp,
   Money limit,
@@ -12,7 +18,7 @@ typedef BranchUsage = ({
 });
 
 const usageSql = """
-SELECT b.id,b.name,b.kind,b.color,b.alert_at_bp,l.effective_limit,
+SELECT b.id,b.name,b.kind,b.icon,b.color,b.alert_at_bp,l.effective_limit,
  COALESCE(SUM(CASE
  WHEN b.kind='save' THEN CASE WHEN e.kind='transfer_in' AND (b.linked_container_id IS NULL OR e.container_id=b.linked_container_id) THEN e.amount ELSE 0 END
  WHEN b.kind='debt' AND e.kind='transfer_out' THEN -e.amount
@@ -56,6 +62,7 @@ mixin PlanUsageQueries on PlanStore {
               id: r.read<String>('id'),
               name: r.read<String>('name'),
               kind: r.read<String>('kind'),
+              icon: r.read<String>('icon'),
               color: r.read<String>('color'),
               alertAtBp: alert,
               limit: limit,
@@ -73,16 +80,38 @@ mixin PlanUsageQueries on PlanStore {
         );
   }
 
-  Stream<Money> watchUnplanned(String id) async* {
+  Stream<List<OutsideExpense>> watchUnplanned(String id) async* {
     final (start, end) = await _period(id);
-    yield* db
-        .customSelect(
-          "SELECT COALESCE(SUM(-amount),0) AS n FROM entries WHERE deleted_at IS NULL AND branch_id IS NULL AND occurred_at>=? AND occurred_at<? AND kind IN ('purchase','fee')",
-          variables: _bounds(start, end),
-          readsFrom: {db.entries},
-        )
-        .watchSingle()
-        .map((r) => Money.piastres(r.read<int>('n')));
+    final e = db.entries, c = db.containers;
+    final query =
+        db.select(e).join([innerJoin(c, c.id.equalsExp(e.containerId))])
+          ..where(
+            e.deletedAt.isNull() &
+                e.branchId.isNull() &
+                e.kind.isIn(['purchase', 'fee']) &
+                e.occurredAt.isBiggerOrEqualValue(
+                  start.millisecondsSinceEpoch,
+                ) &
+                e.occurredAt.isSmallerThanValue(
+                  DateTime(
+                    end.year,
+                    end.month,
+                    end.day + 1,
+                  ).millisecondsSinceEpoch,
+                ),
+          )
+          ..orderBy([OrderingTerm.desc(e.occurredAt)]);
+    yield* query.watch().map(
+      (rows) => rows
+          .map(
+            (r) => (
+              entry: r.readTable(e),
+              wallet: r.readTable(c).name,
+              currency: r.readTable(c).currency,
+            ),
+          )
+          .toList(),
+    );
   }
 
   Stream<List<EntryRecord>> tagged(String id, String branch) async* {

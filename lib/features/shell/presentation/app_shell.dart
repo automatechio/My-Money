@@ -11,6 +11,7 @@ import 'package:rasid/core/theme/app_color_scheme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/core/theme/appearance.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
+import 'package:rasid/features/safety/capture_session.dart';
 import 'package:rasid/features/updates/update_settings.dart';
 import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
@@ -348,6 +349,7 @@ class SettingsPlaceholder extends ConsumerWidget {
               }
             },
           ),
+        const CaptureTile(),
         for (final (label, path, icon) in [
           (SafetyStrings.plans.tr, 'plan', Icons.calendar_month_outlined),
           (SafetyStrings.categories.tr, 'categories', Icons.category_outlined),
@@ -362,7 +364,13 @@ class SettingsPlaceholder extends ConsumerWidget {
           ListTile(
             leading: Icon(icon),
             title: Text(label),
-            onTap: () => context.push('/settings/$path'),
+            onTap: () async {
+              if ((path == 'security' || path == 'backup') &&
+                  !await ref.read(captureProvider.notifier).stop()) {
+                return;
+              }
+              if (context.mounted) await context.push<void>('/settings/$path');
+            },
           ),
         const UpdateSettings(),
       ],

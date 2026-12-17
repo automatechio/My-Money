@@ -55,6 +55,49 @@ void main() {
       .firstWhere((l) => l.branchId == branch)
       .computedLimit;
   test(
+    '150 purchase and 50 fee explain the 200 gap without duplicate expense',
+    () async {
+      for (final (kind, amount) in [('purchase', -15000), ('fee', -5000)]) {
+        await db
+            .into(db.entries)
+            .insert(
+              EntriesCompanion.insert(
+                id: kind,
+                containerId: wallet,
+                kind: kind,
+                amount: amount,
+                title: kind,
+                occurredAt: date,
+                createdAt: date,
+                updatedAt: date,
+              ),
+            );
+      }
+      final items = await repo.watchUnplanned(id).first;
+      expect(items, hasLength(2));
+      expect(items.first.wallet, 'Wallet');
+      expect(outsideTotal(items).value, 20000);
+      expect(
+        budgetTotals(
+          [],
+          const Money.piastres(800000),
+          outsideTotal(items),
+        ).left.value,
+        780000,
+      );
+      expect(
+        outsideTotal([
+          ...items,
+          (entry: items.first.entry, wallet: 'Other', currency: 'USD'),
+        ]).value,
+        20000,
+      );
+      await (db.delete(
+        db.entries,
+      )..where((e) => e.id.isIn(['purchase', 'fee']))).go();
+    },
+  );
+  test(
     'salary and bonuses preserve targeted and fixed amounts across removal',
     () async {
       await repo.editLimit(id, rent, LimitMode.fixed, 10000);

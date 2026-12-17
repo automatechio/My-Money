@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:rasid/application/providers/entry_budget_provider.dart';
 import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/formatting/money_formatter.dart';
+import 'package:rasid/core/icons/icon_palette.dart';
+import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
@@ -366,6 +368,16 @@ class _EntryFormState extends ConsumerState<EntryForm> {
             manualBranch = true;
             branch = id;
           }),
+          symbols: {
+            for (final e in budgets.entries)
+              e.key: DuoIcon(
+                e.value.icon,
+                color: IconPalette.resolve(
+                  e.value.color,
+                  Theme.of(context).colorScheme.primary,
+                ),
+              ),
+          },
         ),
       if (!income && manualBranch && (category != null || branch != null)) ...[
         Text(LedgerStrings.onlyThisPurchase.tr),
@@ -395,6 +407,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     String? value,
     ValueChanged<String?> changed, {
     bool optional = true,
+    Map<String, Widget> symbols = const {},
   }) => DropdownButtonFormField<String>(
     key: ValueKey((label, value, options.containsKey(value))),
     initialValue: options.containsKey(value) ? value : null,
@@ -404,7 +417,19 @@ class _EntryFormState extends ConsumerState<EntryForm> {
       if (optional)
         DropdownMenuItem(value: '', child: Text(LedgerStrings.none.tr)),
       for (final e in options.entries)
-        DropdownMenuItem(value: e.key, child: Text(e.value)),
+        DropdownMenuItem(
+          value: e.key,
+          child: symbols.containsKey(e.key)
+              ? Row(
+                  children: [
+                    symbols[e.key]!,
+                    Expanded(
+                      child: Text(e.value, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                )
+              : Text(e.value),
+        ),
     ],
     onChanged: (v) => changed(v == '' ? null : v),
   );
