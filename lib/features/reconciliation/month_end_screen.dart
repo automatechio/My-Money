@@ -10,6 +10,7 @@ import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/data/repositories/month_end_repository.dart';
 import 'package:rasid/domain/engine/carry.dart';
+import 'package:rasid/domain/engine/distribution_engine.dart';
 import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/features/plans/plan_strings.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
@@ -18,9 +19,10 @@ import 'package:rasid/shared/presentation/widgets/money_text.dart';
 final _repository = Provider(
   (ref) => MonthEndRepository(ref.watch(appDatabaseProvider)),
 );
-final _review = FutureProvider.autoDispose.family<MonthReview, String>(
-  (ref, id) => ref.watch(_repository).review(id),
-);
+final monthReviewProvider = FutureProvider.autoDispose
+    .family<MonthReview, String>(
+      (ref, id) => ref.watch(_repository).review(id),
+    );
 
 class MonthEndScreen extends ConsumerStatefulWidget {
   const MonthEndScreen({required this.planId, super.key});
@@ -60,10 +62,16 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
               Text('Confirm pending amounts in the next draft.'.tr),
             for (final a in review.actions)
               if (choices[a.id] case final c?)
-                line(
-                  a.name.branchLabel,
-                  a.carry(review, c).amount(review.nextIncome),
-                ),
+                if (c.mode == CarryMode.proportional &&
+                    review.nextIncome.isZero)
+                  Text(
+                    '${a.name.branchLabel} · ${'Calculated when income is added'.tr}',
+                  )
+                else
+                  line(
+                    a.name.branchLabel,
+                    a.carry(review, c).amount(review.nextIncome),
+                  ),
           ],
         ),
         actions: [
@@ -96,7 +104,7 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
       busy = false;
       choices.clear();
     });
-    ref.invalidate(_review(widget.planId));
+    ref.invalidate(monthReviewProvider(widget.planId));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: gap == null
@@ -209,7 +217,7 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = _review(widget.planId);
+    final provider = monthReviewProvider(widget.planId);
     return AppScaffold(
       title: PlanStrings.monthEnd.tr,
       children: ref
@@ -233,6 +241,15 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
                   ) ||
                   choices.values.map((c) => c.target).toSet().length !=
                       choices.length;
+              final preview =
+                  !invalid && choices.isNotEmpty && !r.nextIncome.isZero
+                  ? r.forecast(choices)
+                  : null;
+              final gap =
+                  preview is FailureResult<DistributionResult> &&
+                      preview.failure is PlanOverAllocatedFailure
+                  ? (preview.failure as PlanOverAllocatedFailure).overage
+                  : null;
               final cash = sumMoney(
                 r.actions
                     .where((a) => choices[a.id]?.mode == CarryMode.funded)
@@ -256,12 +273,33 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
                 ),
                 if (r.next != null) line('Next income'.tr, r.nextIncome),
                 for (final a in r.actions) branch(r, a),
+                if (preview is Success<DistributionResult>) ...[
+                  Text('Next period after carry'.tr),
+                  for (final l in r.targets)
+                    line(
+                      l.name.branchLabel,
+                      preview.value.limits[l.branchId]! +
+                          Money.piastres(l.carriedIn) +
+                          sumMoney(
+                            r.actions
+                                .where(
+                                  (a) =>
+                                      choices[a.id]?.mode == CarryMode.funded &&
+                                      choices[a.id]?.target == l.branchId,
+                                )
+                                .map((a) => a.remaining),
+                          ),
+                    ),
+                ],
+                if (gap != null) line('Shortfall'.tr, gap),
                 if (short) line('Shortfall'.tr, cash - r.funds),
                 if (invalid)
                   Text('Review percentages and choose distinct branches.'.tr),
                 if (!r.closed)
                   FilledButton(
-                    onPressed: busy || short || invalid ? null : () => close(r),
+                    onPressed: busy || short || invalid || gap != null
+                        ? null
+                        : () => close(r),
                     child: Text('Close and save report'.tr),
                   ),
                 if (r.closed)

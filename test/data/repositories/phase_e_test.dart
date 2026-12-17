@@ -1,20 +1,28 @@
+// ignore_for_file: deprecated_member_use
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/core/date/app_clock.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
+import 'package:rasid/core/theme/app_theme.dart';
 import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/repositories/backup_repository.dart';
 import 'package:rasid/data/repositories/drift_container_repository.dart';
 import 'package:rasid/data/repositories/drift_entry_repository.dart';
+import 'package:rasid/data/repositories/drift_reconciliation_repository.dart';
 import 'package:rasid/data/repositories/month_end_repository.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
 import 'package:rasid/domain/engine/carry.dart';
+import 'package:rasid/domain/engine/distribution_engine.dart';
 import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/domain/repositories/entry_repository.dart';
+import 'package:rasid/features/reconciliation/month_end_screen.dart';
 
 void main() {
   late AppDatabase db;
@@ -114,6 +122,9 @@ void main() {
         final entries = await db.select(db.entries).get();
         final r = await closing.review(id);
         final choices = {giving: (mode: mode, bp: 5000, target: giving)};
+        final preview =
+            (r.forecast(choices) as Success<DistributionResult>).value;
+        expect(preview.limits[r.targets.last.branchId]!.value, rest);
         expect(await closing.settle(r, choices), isA<Success<String>>());
         expect(await closing.settle(r, choices), isA<FailureResult<void>>());
         expect(await db.select(db.containers).get(), wallets);
@@ -207,6 +218,83 @@ void main() {
       );
       expect((await repo.limits(next).first)[1].carrySpec, isNull);
       expect((await closing.review(id)).closed, isFalse);
+    },
+  );
+
+  testWidgets(
+    'cancel archive preview without asking for a transfer or changing balances',
+    (tester) async {
+      final preview = await tester.runAsync(() => closing.review(id));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(db),
+            monthReviewProvider(id).overrideWith((ref) async => preview!),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.navyLight,
+            home: MonthEndScreen(planId: id),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Wallet balances stay unchanged.'),
+        findsOneWidget,
+      );
+      final button = find.text('Close and save report');
+      await tester.scrollUntilVisible(button, 160);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(
+        (await tester.runAsync(() => closing.review(id)))!.closed,
+        isFalse,
+      );
+    },
+  );
+  test(
+    'early income cannot fund cash carry and closed report stays unchanged',
+    () async {
+      final date = DateTime(2026, 12, 29);
+      expect(
+        await DriftReconciliationRepository(
+          db,
+          clock: FixedAppClock(date),
+        ).reconcile(wallet, m(5000), ReconciliationReason.unknown),
+        isA<Success<void>>(),
+      );
+      final next = (await repo.create(
+        jan,
+        rules: await repo.rulesFor(id),
+      ) as Success<String>).value;
+      expect(
+        await repo.addIncome(
+          next,
+          containerId: wallet,
+          amount: m(1000000),
+          date: DateTime(2026, 12, 30),
+          label: 'Early salary',
+        ),
+        isA<Success<void>>(),
+      );
+      final review = await closing.review(id);
+      expect(review.funds, m(5000));
+      expect(
+        await closing.settle(review, {
+          giving: (mode: CarryMode.funded, bp: 10000, target: giving),
+        }),
+        isA<FailureResult<void>>(),
+      );
+      expect((await closing.review(id)).closed, isFalse);
+      expect(await closing.settle(review, {}), isA<Success<void>>());
+      expect(await repo.activate(next), isA<Success<void>>());
+      expect((await closing.review(id)).income, m(800000));
     },
   );
 }

@@ -37,6 +37,7 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'Next period after carry': 'توزيع الفترة القادمة بعد الترحيل',
   'Periods, branches and templates': 'الفترات والفروع والقوالب',
   'Privacy and security': 'الخصوصية والأمان',
   'Screenshots and app lock': 'لقطات الشاشة وقفل التطبيق',

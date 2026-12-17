@@ -8,6 +8,7 @@ import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/repositories/branch_repository.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
 import 'package:rasid/domain/engine/carry.dart';
+import 'package:rasid/domain/engine/distribution_engine.dart';
 import 'package:rasid/domain/engine/installment.dart';
 
 typedef Json = Map<String, Object?>;
@@ -31,13 +32,33 @@ class MonthReview {
     this.data, {
     this.closed = false,
     this.targets = const [],
+    this.deposits = const [],
     this.next,
     this.funds = Money.zero,
   });
   final Json data;
   final bool closed;
   final MonthlyPlanRecord? next;
+  final List<PlanIncomeRecord> deposits;
   final List<PlanBranchLimitRecord> targets;
+  Result<DistributionResult> forecast(Map<String, Choice> choices) {
+    final changes = <String, Carry>{};
+    for (final a in actions) {
+      final c = choices[a.id];
+      if (c != null && c.mode != CarryMode.archive) {
+        changes[c.target] = a.carry(this, c);
+      }
+    }
+    final rows = [
+      for (final l in targets)
+        if (changes[l.branchId] case final spec?)
+          l.copyWith(carrySpec: Value(spec.encode()))
+        else
+          l,
+    ];
+    return previewPlan(rows, deposits);
+  }
+
   final Money funds;
   String get id => data['id']! as String;
   String get end => data['end']! as String;
@@ -48,6 +69,7 @@ class MonthReview {
   String get revision => jsonEncode([
     data,
     next?.toString(),
+    deposits.map((d) => d.toString()).toList(),
     targets.map((r) => r.toString()).toList(),
     funds.value,
   ]);
@@ -76,17 +98,23 @@ class MonthEndRepository extends PlanStore {
       for (final l in await plans.limits(id).first) l.branchId: l,
     };
     final outside = outsideTotal(await plans.watchUnplanned(id).first);
+    // A deposit belongs to its selected period even when paid early.
+    // Opening balances and unrelated transfers never enter a plan report.
+    final incomeIds = (await plans.incomes(id).first).map((i) => i.entryId);
     final entries =
         await (db.select(db.entries)
               ..where(
                 (e) =>
                     e.deletedAt.isNull() &
-                    e.occurredAt.isBiggerOrEqualValue(
-                      start.millisecondsSinceEpoch,
-                    ) &
-                    e.occurredAt.isSmallerThanValue(
-                      boundary.millisecondsSinceEpoch,
-                    ),
+                    (e.id.isIn(incomeIds) |
+                        ((e.kind.isIn(['purchase', 'fee']) |
+                                e.branchId.isNotNull()) &
+                            e.occurredAt.isBiggerOrEqualValue(
+                              start.millisecondsSinceEpoch,
+                            ) &
+                            e.occurredAt.isSmallerThanValue(
+                              boundary.millisecondsSinceEpoch,
+                            ))),
               )
               ..orderBy([(e) => OrderingTerm.asc(e.id)]))
             .get();
@@ -164,6 +192,7 @@ class MonthEndRepository extends PlanStore {
       },
       closed: p.status == 'closed',
       next: next,
+      deposits: next == null ? [] : await plans.incomes(next.id).first,
       targets: next == null ? [] : await plans.limits(next.id).first,
       funds: funds,
     );

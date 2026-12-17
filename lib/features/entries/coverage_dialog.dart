@@ -142,7 +142,14 @@ Future<Allocation?> chooseCoverage(
                           child: Text('Undivided balance'.tr),
                         ),
                         for (final i in row.items)
-                          DropdownMenuItem(value: i.id, child: Text(i.name)),
+                          DropdownMenuItem(
+                            value: i.id,
+                            child: Text(
+                              i.id.startsWith('due:')
+                                  ? '${i.name} · ${dateKey(i.anchor).dateLabel}'
+                                  : i.name,
+                            ),
+                          ),
                       ],
                       onChanged: (id) => refresh(() {
                         item = id == '' ? null : id;

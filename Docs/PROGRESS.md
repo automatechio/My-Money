@@ -1,12 +1,16 @@
 # PROGRESS
 
 ## Current
-Phase F implemented locally. Next G, full cycle and installation review in feedback/10-roadmap.md and feedback/01-installation.md. No release or push.
+E and F implemented. G local checks complete. Next is device acceptance and dark preview approval. Read [G evidence and remaining gates](feedback/12-phase-g.md) and [installation review](feedback/01-installation.md). Need the exact installation warning, phone model, OS and source. No release, signing, upload or push without owner instruction.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
 Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.4+6. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
+
+## Phase G · 2026-12-17 · local checks
+- Clean analyzer and 280 Flutter tests passed. Drift debug diagnostics report multiple AppDatabase instances during scratch restore tests. The independent in-memory executors do not share the ledger. Kotlin version checks and offline verification of six existing APKs passed. Android 16 emulator updated 1.0.3 to 1.0.4 offline. No E–G APK built. See feedback/12-phase-g.md for device-only gates.
+- Fixed report references to exclude unrelated opening entries and capture the plan's actual income IDs. Funded next-draft previews show updated limits before confirmation. Historical settings and unposted drafts have separate retention policies.
 
 ## Phase F · settings and appearance
 - Six settings destinations with immediate language and display mode controls, previews, privacy, permissions, budget links, backup and update controls. Enhanced dark contrast is optional pending owner review of [color comparisons](feedback/dark-review.html). Light palettes and navy unchanged.

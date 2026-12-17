@@ -23,6 +23,7 @@ void main() {
   AppDatabase open({
     bool upgrade = false,
     bool v2 = false,
+    bool v3 = false,
     File? file,
     bool invalid = false,
     bool reopen = false,
@@ -82,7 +83,7 @@ void main() {
               "UPDATE branches SET name='' WHERE id=(SELECT branch_id FROM plan_branch_limits LIMIT 1)",
             );
           }
-          if (v2) {
+          if (v2 || v3) {
             for (final c in AppDatabase.snapshotColumns) {
               sql.execute(
                 'ALTER TABLE plan_branch_limits ADD COLUMN $c ${c == "alert_at_bp" ? "INTEGER" : "TEXT"}',
@@ -96,7 +97,25 @@ void main() {
               "UPDATE plan_branch_limits SET name='Historical label'",
             );
           }
-          sql.execute('PRAGMA user_version=${v2 ? 2 : 1}');
+          if (v3) {
+            for (final (name, definition) in [
+              ('entries', "coverage TEXT NOT NULL DEFAULT '{}'"),
+              ('entries', 'installment TEXT'),
+              ('entries', 'item_extra INTEGER NOT NULL DEFAULT 0'),
+              ('monthly_plans', 'rules_version INTEGER NOT NULL DEFAULT 1'),
+              ('plan_branch_limits', "schedule TEXT NOT NULL DEFAULT '[]'"),
+              ('plan_branch_limits', 'sum_items INTEGER NOT NULL DEFAULT 0'),
+            ]) {
+              sql.execute('ALTER TABLE $name ADD COLUMN $definition');
+            }
+          }
+          sql.execute(
+            'PRAGMA user_version=${v3
+                ? 3
+                : v2
+                ? 2
+                : 1}',
+          );
         },
       ),
       clock: FixedAppClock(DateTime(2027, 1, 2)),
@@ -150,6 +169,23 @@ void main() {
       everyElement(1),
     );
     expect(await db.planLimitIssues(), 0);
+  });
+  test('v3 disk upgrade and backup preserve each period without a fabricated report', () async {
+    final db = open(upgrade: true, v3: true);
+    final backup = BackupRepository(db);
+    final doc = jsonDecode(await backup.export()) as Json;
+    doc['appSchemaVersion'] = 3;
+    for (final entry in BackupRepository.tables.entries) {
+      final field = AppDatabase.phaseEColumns[entry.value];
+      if (field == null) continue;
+      for (final row
+          in ((doc['data'] as Json)[entry.key] as List).cast<Json>()) {
+        expect(row.remove(field), isNull);
+      }
+    }
+    final before = await db.select(db.monthlyPlans).get();
+    await backup.restore(jsonEncode(doc));
+    expect(await db.select(db.monthlyPlans).get(), before);
   });
   for (final upgrade in [true, false]) {
     test(
