@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current
-Next ticket: Feedback group 4. Read [the feedback index](USER_FEEDBACK.md) and [installation safety](feedback/01-installation.md). Identify the exact warning and phone/OS before proposing distribution changes.
+Planning only (2026-12-17). Read [the 1.0.4 review](feedback/10-roadmap.md) and [branch proposal](feedback/10-branches.md). Await user direction before implementation. First proposed ticket: reproduce the [Arabic total display issue](feedback/10-interface.md) with asymmetric amounts and both digit styles. Group 4 [installation safety](feedback/01-installation.md) still needs the exact warning and phone/OS.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
 Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.4+6. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
