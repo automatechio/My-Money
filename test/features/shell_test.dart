@@ -99,7 +99,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<MaterialApp>(find.byType(MaterialApp)).theme,
-        AppTheme.light,
+        AppTheme.navyLight,
       );
     },
   );

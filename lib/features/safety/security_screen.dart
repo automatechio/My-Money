@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rasid/application/providers/safety_provider.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
 
@@ -51,9 +52,9 @@ class _Security extends ConsumerState<SecurityScreen> {
     } on FormatException {
       pin.clear();
       await Future<void>.delayed(const Duration(seconds: 1));
-      if (mounted) setState(() => error = SafetyStrings.wrong);
+      if (mounted) setState(() => error = SafetyStrings.wrong.tr);
     } on Object {
-      if (mounted) setState(() => error = SafetyStrings.error);
+      if (mounted) setState(() => error = SafetyStrings.error.tr);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -64,9 +65,9 @@ class _Security extends ConsumerState<SecurityScreen> {
     final enabled = ref.watch(safetySettingsProvider).value?.lockEnabled == 1;
     final unlocking = widget.onUnlock != null;
     return AppScaffold(
-      title: unlocking ? SafetyStrings.locked : SafetyStrings.lock,
+      title: unlocking ? SafetyStrings.locked.tr : SafetyStrings.lock.tr,
       children: [
-        if (!enabled) const Text(SafetyStrings.warning),
+        if (!enabled) Text(SafetyStrings.warning.tr),
         for (final field in [pin, if (!enabled) confirm])
           TextField(
             controller: field,
@@ -75,23 +76,26 @@ class _Security extends ConsumerState<SecurityScreen> {
             maxLength: 6,
             decoration: InputDecoration(
               labelText: field == pin
-                  ? SafetyStrings.pin
-                  : SafetyStrings.confirm,
+                  ? SafetyStrings.pin.tr
+                  : SafetyStrings.confirm.tr,
             ),
           ),
         if (!enabled) ...[
           SwitchListTile(
-            title: const Text(SafetyStrings.bio),
+            title: Text(SafetyStrings.bio.tr),
             value: bio,
             onChanged: (v) => setState(() => bio = v),
           ),
           DropdownButtonFormField<int>(
             initialValue: timeout,
-            decoration: const InputDecoration(labelText: SafetyStrings.timeout),
-            items: const [
-              DropdownMenuItem(value: 0, child: Text(SafetyStrings.immediate)),
-              DropdownMenuItem(value: 1, child: Text(SafetyStrings.minute)),
-              DropdownMenuItem(value: 5, child: Text(SafetyStrings.five)),
+            decoration: InputDecoration(labelText: SafetyStrings.timeout.tr),
+            items: [
+              DropdownMenuItem(
+                value: 0,
+                child: Text(SafetyStrings.immediate.tr),
+              ),
+              DropdownMenuItem(value: 1, child: Text(SafetyStrings.minute.tr)),
+              DropdownMenuItem(value: 5, child: Text(SafetyStrings.five.tr)),
             ],
             onChanged: (v) => setState(() => timeout = v ?? 0),
           ),
@@ -105,16 +109,16 @@ class _Security extends ConsumerState<SecurityScreen> {
           onPressed: busy ? null : () => submit(enabled),
           child: Text(
             unlocking
-                ? SafetyStrings.unlock
+                ? SafetyStrings.unlock.tr
                 : enabled
-                ? SafetyStrings.disable
-                : SafetyStrings.enable,
+                ? SafetyStrings.disable.tr
+                : SafetyStrings.enable.tr,
           ),
         ),
         if (unlocking)
           TextButton(
             onPressed: busy ? null : () => submit(enabled, biometric: true),
-            child: const Text(SafetyStrings.bio),
+            child: Text(SafetyStrings.bio.tr),
           ),
       ],
     );

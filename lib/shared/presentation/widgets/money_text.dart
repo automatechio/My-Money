@@ -4,6 +4,7 @@ import 'package:rasid/core/constants/app_constants.dart';
 import 'package:rasid/core/formatting/money_formatter.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/privacy_scope.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 
 /// Displays a formatted exact amount. Privacy replaces the entire value.
@@ -27,7 +28,7 @@ class MoneyText extends StatelessWidget {
     final t = Theme.of(context).extension<AppTokens>()!;
     final obscured = this.obscured || PrivacyScope.hidden(context);
     final locale = Localizations.localeOf(context).toString();
-    final value = MoneyFormatter(locale: locale)
+    final value = MoneyFormatter(locale: Language.arabic ? null : locale)
         .format(
           money,
           currencyCode: showCurrency ? currencyCode : '',
@@ -70,7 +71,7 @@ class AnimatedMoneyText extends StatelessWidget {
     final motion = MotionConfig.of(context);
     final obscured = this.obscured || PrivacyScope.hidden(context);
     final locale = Localizations.localeOf(context).toString();
-    final formatted = MoneyFormatter(locale: locale)
+    final formatted = MoneyFormatter(locale: Language.arabic ? null : locale)
         .format(
           money,
           currencyCode: showCurrency ? currencyCode : '',

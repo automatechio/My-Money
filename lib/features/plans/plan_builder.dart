@@ -38,7 +38,7 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
     if (busy) return;
     final selected = List<TemplateRule>.of(rules!);
     final draft = widget.draft;
-    if (draft != null && !await _confirm(context, S.replaceDraft)) return;
+    if (draft != null && !await _confirm(context, S.replaceDraft.tr)) return;
     if (!mounted) return;
     setState(() => busy = true);
     final commands = ref.read(planCommandsProvider);
@@ -50,7 +50,7 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
         return;
       }
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(S.cannotRemove)));
+          .showSnackBar(SnackBar(content: Text(S.cannotRemove.tr)));
     } else {
       final result = await commands.create(widget.date, rules: selected);
       if (!mounted) return;
@@ -78,8 +78,8 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
     if (!TemplateRule.validSet(updated)) {
       final message =
           updated.where((r) => r.mode == LimitMode.remainder).length > 1
-          ? S.tooMany
-          : S.invalidRule;
+          ? S.tooMany.tr
+          : S.invalidRule.tr;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));
       return;
@@ -96,29 +96,29 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
       settings.requireValue.monthStartDay,
     );
     final list = rules;
-    final title = list == null ? S.chooseStart : S.customize;
+    final title = list == null ? S.chooseStart.tr : S.customize.tr;
     return _page(title, [
       Text('${planDate(period.start)} – ${planDate(period.end)}'),
       if (list == null) ...[
-        const Text(S.intro),
+        Text(S.intro.tr),
         _StartOptions((items) => setState(() => rules = List.of(items))),
       ] else ...[
-        const Text(S.reviewHint),
-        if (list.isEmpty) const Text(S.noBranches),
+        Text(S.reviewHint.tr),
+        if (list.isEmpty) Text(S.noBranches.tr),
         for (final (i, r) in list.indexed)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(r.name),
+            title: Text(r.name.branchLabel),
             subtitle: Text('${_kinds[r.kind]} · ${_ruleLabel(r)}'),
             leading: const Icon(Icons.edit_outlined),
             onTap: busy ? null : () => edit(i),
             trailing: IconButton(
-              tooltip: S.removeLimit,
+              tooltip: S.removeLimit.tr,
               icon: const Icon(Icons.remove_circle_outline),
               onPressed: busy
                   ? null
                   : () async {
-                      if (await _confirm(context, S.removeQuestion) &&
+                      if (await _confirm(context, S.removeQuestion.tr) &&
                           mounted) {
                         setState(() => list.removeAt(i));
                       }
@@ -126,17 +126,17 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
             ),
           ),
         AppButton(
-          label: S.newBranch,
+          label: S.newBranch.tr,
           leadingIcon: Icons.add,
           variant: AppButtonVariant.tonal,
           onPressed: busy ? null : () => edit(),
         ),
         if (list.isNotEmpty) ...[
-          _number(S.previewIncome, sample, () => setState(() {})),
+          _number(S.previewIncome.tr, sample, () => setState(() {})),
           if (sample.text.isNotEmpty) _preview(list),
         ],
         AppButton(
-          label: widget.draft == null ? S.newPlan : S.apply,
+          label: widget.draft == null ? S.newPlan.tr : S.apply.tr,
           isLoading: busy,
           onPressed: busy ? null : submit,
         ),
@@ -144,11 +144,11 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
           onPressed: busy
               ? null
               : () async {
-                  if (await _confirm(context, S.chooseAgain) && mounted) {
+                  if (await _confirm(context, S.chooseAgain.tr) && mounted) {
                     setState(() => rules = null);
                   }
                 },
-          child: const Text(S.restart),
+          child: Text(S.restart.tr),
         ),
       ],
     ]);
@@ -156,7 +156,7 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
 
   Widget _preview(List<TemplateRule> list) {
     final amount = parseField(sample.text);
-    if (amount == null) return const Text(S.invalid);
+    if (amount == null) return Text(S.invalid.tr);
     final result = distributeIncome(
       income: Money.piastres(amount),
       rules: [
@@ -171,8 +171,9 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
     return AppCard(
       child: Column(
         children: [
-          for (final e in value.limits.entries) _line(e.key, e.value),
-          _line(S.unassigned, value.unassigned),
+          for (final e in value.limits.entries)
+            _line(e.key.branchLabel, e.value),
+          _line(S.unassigned.tr, value.unassigned),
         ],
       ),
     );
@@ -209,7 +210,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       mode == LimitMode.remainder ? null : parseField(amount.text),
     );
     if (!rule.valid) {
-      setState(() => error = S.invalidRule);
+      setState(() => error = S.invalidRule.tr);
       return;
     }
     final branches = ref.read(_branches).value ?? [];
@@ -218,7 +219,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           b.name.trim().toLowerCase() == rule.name.toLowerCase() &&
           b.kind != kind.sqlValue,
     )) {
-      setState(() => error = S.existingType);
+      setState(() => error = S.existingType.tr);
       return;
     }
     Navigator.pop(context, rule);
@@ -228,7 +229,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   Widget build(BuildContext context) {
     ref.watch(_branches);
     return AlertDialog(
-      title: const Text(S.branch),
+      title: Text(S.branch.tr),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -236,11 +237,11 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             TextField(
               controller: name,
               maxLength: 25,
-              decoration: const InputDecoration(labelText: S.name),
+              decoration: InputDecoration(labelText: S.name.tr),
             ),
-            _select(S.kind, kind, _kinds, (v) => setState(() => kind = v)),
-            const Text(S.ruleHint),
-            _select(S.value, mode, _modes, (v) => setState(() => mode = v)),
+            _select(S.kind.tr, kind, _kinds, (v) => setState(() => kind = v)),
+            Text(S.ruleHint.tr),
+            _select(S.value.tr, mode, _modes, (v) => setState(() => mode = v)),
             if (mode != LimitMode.remainder) _number(_modes[mode]!, amount),
             if (error != null) Text(error!),
           ],
@@ -249,9 +250,9 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text(S.cancel),
+          child: Text(S.cancel.tr),
         ),
-        TextButton(onPressed: save, child: const Text(S.save)),
+        TextButton(onPressed: save, child: Text(S.save.tr)),
       ],
     );
   }

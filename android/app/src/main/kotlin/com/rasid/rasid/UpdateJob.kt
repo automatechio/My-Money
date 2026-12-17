@@ -108,17 +108,20 @@ internal class ReleaseChecks(private val context: Context) {
 
     fun announce(version: String) {
         if (!enabled || !allowed || prefs.getString("notified", null) == version) return
+        val config = android.content.res.Configuration(context.resources.configuration)
+        config.setLocale(if (prefs.getBoolean("arabic", false)) java.util.Locale("ar") else java.util.Locale.ENGLISH)
+        val localized = context.createConfigurationContext(config)
         if (Build.VERSION.SDK_INT >= 26) {
             notifications.createNotificationChannel(
-                NotificationChannel(CHANNEL, context.getString(R.string.update_channel), NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL, localized.getString(R.string.update_channel), NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
         val action = PendingIntent.getActivity(context, JOB_ID, intent(version),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val message = NotificationCompat.Builder(context, CHANNEL)
-            .setContentTitle(context.getString(R.string.update_available, version))
-            .setContentText(context.getString(R.string.update_action))
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle(localized.getString(R.string.update_available, version))
+            .setContentText(localized.getString(R.string.update_action))
+            .setSmallIcon(R.drawable.rasid_notification)
             .setAutoCancel(true).setContentIntent(action).build()
         if (enabled && allowed) {
             notifications.notify(JOB_ID, message)

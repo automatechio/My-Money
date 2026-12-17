@@ -3,6 +3,17 @@
 import 'package:flutter/material.dart';
 import 'package:rasid/core/theme/primitive_colors.dart';
 
+enum Brand {
+  navy('Navy & emerald', 0xff076B58, 0xff5FE0B0),
+  emerald('Emerald', 0xff086253, 0xff70E1B7),
+  violet('Violet', 0xff5736AE, 0xffC1A7FF),
+  gold('Midnight Gold', 0xff885800, 0xffF5C869);
+
+  const Brand(this.label, this.day, this.night);
+  final String label;
+  final int day, night;
+}
+
 @immutable
 class AppColorScheme {
   const AppColorScheme({
@@ -75,6 +86,59 @@ class AppColorScheme {
   final Color selectionTint;
   final Color skeletonBase;
   final Color skeletonHighlight;
+  AppColorScheme branded(Brand brand, bool night) {
+    if (brand == Brand.violet) return this;
+    if (brand == Brand.gold && night) return midnightGold;
+    final panel = brand == Brand.emerald
+        ? const Color(0xff10332D)
+        : const Color(0xff172941);
+    final accent = Color(night ? brand.night : brand.day);
+    return AppColorScheme(
+      background: night
+          ? (brand == Brand.emerald
+                ? const Color(0xff081F1C)
+                : const Color(0xff0D1A2E))
+          : const Color(0xffF5F8FC),
+      surface: night ? panel : const Color(0xffffffff),
+      surfaceRaised: night
+          ? Color.lerp(panel, const Color(0xffffffff), 0.06)!
+          : const Color(0xffEDF2F7),
+      surfaceSunken: night
+          ? Color.lerp(panel, const Color(0xff000000), 0.2)!
+          : const Color(0xffEFF4F8),
+      surfaceOverlay: surfaceOverlay,
+      border: border,
+      borderStrong: borderStrong,
+      divider: divider,
+      textPrimary: textPrimary,
+      textSecondary: textSecondary,
+      textTertiary: textTertiary,
+      textOnAccent: night ? const Color(0xff091929) : const Color(0xffffffff),
+      textInverse: textInverse,
+      accent: accent,
+      accentHover: accent,
+      accentPressed: Color.lerp(accent, textInverse, 0.12)!,
+      accentSubtle: accent.withValues(alpha: 0.14),
+      accentOnSubtle: accent,
+      income: income,
+      expense: expense,
+      transfer: transfer,
+      savings: savings,
+      stateNormal: stateNormal,
+      stateAttention: stateAttention,
+      stateWarning: stateWarning,
+      stateOver: stateOver,
+      success: success,
+      warning: warning,
+      error: error,
+      info: info,
+      focusRing: accent,
+      selectionTint: accent.withValues(alpha: 0.16),
+      skeletonBase: skeletonBase,
+      skeletonHighlight: skeletonHighlight,
+    );
+  }
+
   static const dark = AppColorScheme(
     background: PrimitiveColors.neutral950,
     surface: PrimitiveColors.neutral850,

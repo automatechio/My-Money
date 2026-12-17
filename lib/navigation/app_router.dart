@@ -8,6 +8,7 @@ import 'package:rasid/application/providers/container_repository_provider.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/features/containers/presentation/container_form_screen.dart';
 import 'package:rasid/features/entries/entry_form.dart';
@@ -34,7 +35,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     navigatorKey: root,
     initialLocation: '/home',
     errorBuilder: (context, state) =>
-        const PlaceholderDestination(title: AppStrings.notFound),
+        PlaceholderDestination(title: AppStrings.notFound.tr),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) =>
@@ -210,9 +211,9 @@ class _ContainerEditLoader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(_containerEditorDataProvider(id));
     return result.when(
-      loading: () => const AppScaffold(
-        title: AppStrings.home,
-        children: [Center(child: CircularProgressIndicator())],
+      loading: () => AppScaffold(
+        title: AppStrings.home.tr,
+        children: const [Center(child: CircularProgressIndicator())],
       ),
       error: (error, stack) => _error(ref),
       data: (data) {
@@ -226,11 +227,11 @@ class _ContainerEditLoader extends ConsumerWidget {
   }
 
   Widget _error(WidgetRef ref) => AppScaffold(
-    title: AppStrings.home,
+    title: AppStrings.home.tr,
     children: [
       ErrorState(
-        message: AppStrings.containerLoadError,
-        retryLabel: AppStrings.retry,
+        message: AppStrings.containerLoadError.tr,
+        retryLabel: AppStrings.retry.tr,
         onRetry: () => ref.invalidate(_containerEditorDataProvider(id)),
       ),
     ],

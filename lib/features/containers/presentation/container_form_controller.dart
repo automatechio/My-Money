@@ -3,6 +3,7 @@ import 'package:rasid/application/providers/container_repository_provider.dart';
 import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 
 /// Formats exact piastres for editing without floating-point conversions.
@@ -74,7 +75,7 @@ final class ContainerFormController extends AsyncNotifier<bool> {
       );
     }
     final parsed = Money.parse(
-      openingText,
+      Language.input(openingText),
       allowNegative: details.allowNegative,
     );
     if (parsed is! Success<Money>) {

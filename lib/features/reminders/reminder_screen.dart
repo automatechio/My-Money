@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rasid/application/providers/reminder_provider.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/strings/reminder_strings.dart';
 import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
@@ -17,13 +18,13 @@ class _Reminders extends ConsumerState<ReminderScreen> {
   Widget build(BuildContext context) {
     final service = ref.watch(reminderProvider);
     return AppScaffold(
-      title: SafetyStrings.notifications,
+      title: SafetyStrings.notifications.tr,
       children: [
         for (final item in reminderLabels.entries)
           FutureBuilder<bool>(
             future: service.enabled(item.key),
             builder: (context, s) => SwitchListTile(
-              title: Text(item.value),
+              title: Text(item.value.tr),
               value: s.data ?? false,
               onChanged: !s.hasData
                   ? null
@@ -37,7 +38,7 @@ class _Reminders extends ConsumerState<ReminderScreen> {
                       } on Object {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text(SafetyStrings.error)),
+                            SnackBar(content: Text(SafetyStrings.error.tr)),
                           );
                         }
                       }

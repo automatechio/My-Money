@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:rasid/core/strings/locale.dart';
 
 abstract final class UpdateLabels {
   static const title = 'App updates',
@@ -65,7 +66,7 @@ class _UpdateSettingsState extends State<UpdateSettings>
     } on MissingPluginException {
       // This update channel is Android-only.
     } on PlatformException {
-      if (mounted) setState(() => error = UpdateLabels.actionFailed);
+      if (mounted) setState(() => error = UpdateLabels.actionFailed.tr);
     }
   }
 
@@ -83,14 +84,14 @@ class _UpdateSettingsState extends State<UpdateSettings>
         checked = true;
       } else if (method == 'setAutomatic') {
         if (result != true) {
-          error = UpdateLabels.actionFailed;
+          error = UpdateLabels.actionFailed.tr;
         }
         await _status();
       }
     } on PlatformException {
       error = method == 'check'
-          ? UpdateLabels.failed
-          : UpdateLabels.actionFailed;
+          ? UpdateLabels.failed.tr
+          : UpdateLabels.actionFailed.tr;
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -104,37 +105,37 @@ class _UpdateSettingsState extends State<UpdateSettings>
       children: [
         ListTile(
           leading: const Icon(Icons.system_update_outlined),
-          title: const Text(UpdateLabels.title),
+          title: Text(UpdateLabels.title.tr),
           subtitle: installed == null
               ? null
-              : Text('${UpdateLabels.installed} · $installed'),
+              : Text('${UpdateLabels.installed.tr} · $installed'),
         ),
         SwitchListTile(
-          title: const Text(UpdateLabels.automatic),
-          subtitle: const Text(UpdateLabels.privacy),
+          title: Text(UpdateLabels.automatic.tr),
+          subtitle: Text(UpdateLabels.privacy.tr),
           value: enabled,
           onChanged: busy ? null : (value) => _action('setAutomatic', value),
         ),
         if (enabled && !allowed)
           ListTile(
             leading: const Icon(Icons.notifications_off_outlined),
-            title: const Text(UpdateLabels.permission),
+            title: Text(UpdateLabels.permission.tr),
             onTap: () => _action('notifications'),
           ),
         OutlinedButton.icon(
           onPressed: busy ? null : () => _action('check'),
           icon: const Icon(Icons.refresh),
-          label: Text(busy ? UpdateLabels.checking : UpdateLabels.check),
+          label: Text(busy ? UpdateLabels.checking.tr : UpdateLabels.check.tr),
         ),
         if (error != null)
           Text(error!)
         else if (!busy && checked)
           if (latest == null)
-            const Text(UpdateLabels.latest)
+            Text(UpdateLabels.latest.tr)
           else
             ListTile(
-              title: Text('${UpdateLabels.available} · $latest'),
-              subtitle: const Text(UpdateLabels.download),
+              title: Text('${UpdateLabels.available.tr} · $latest'),
+              subtitle: Text(UpdateLabels.download.tr),
               trailing: const Icon(Icons.download),
               onTap: () => _action('download'),
             ),

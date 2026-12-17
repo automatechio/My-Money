@@ -2,11 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/core/theme/app_color_scheme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
+import 'package:rasid/core/theme/appearance.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
 import 'package:rasid/features/updates/update_settings.dart';
 import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
@@ -51,7 +54,7 @@ class AppShell extends StatelessWidget {
       floatingActionButton: shell.currentIndex == 3
           ? null
           : FloatingActionButton(
-              tooltip: AppStrings.quickAdd,
+              tooltip: AppStrings.quickAdd.tr,
               backgroundColor: t.color.accent,
               foregroundColor: t.color.textOnAccent,
               onPressed: () => showQuickActions(context),
@@ -70,24 +73,13 @@ class AppTabBar extends StatelessWidget {
   const AppTabBar({required this.index, required this.onSelect, super.key});
   final int index;
   final ValueChanged<int> onSelect;
-  static const _labels = [
-    AppStrings.home,
-    AppStrings.plan,
-    AppStrings.activity,
-    AppStrings.settings,
+  static List<String> get _labels => [
+    AppStrings.home.tr,
+    AppStrings.plan.tr,
+    AppStrings.activity.tr,
+    AppStrings.settings.tr,
   ];
-  static const _icons = [
-    Icons.account_balance_wallet_outlined,
-    Icons.pie_chart_outline,
-    Icons.list_alt_outlined,
-    Icons.settings_outlined,
-  ];
-  static const _selectedIcons = [
-    Icons.account_balance_wallet,
-    Icons.pie_chart,
-    Icons.list_alt,
-    Icons.settings,
-  ];
+  static const _icons = ['wallet', 'chart-pie', 'list-bullets', 'gear'];
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
@@ -126,10 +118,8 @@ class AppTabBar extends StatelessWidget {
                                   AnimatedSwitcher(
                                     duration: MotionConfig.of(context)
                                         .duration(t.motion.fast),
-                                    child: Icon(
-                                      i == index
-                                          ? _selectedIcons[i]
-                                          : _icons[i],
+                                    child: DuoIcon(
+                                      _icons[i],
                                       key: ValueKey(i == index),
                                       color: i == index
                                           ? t.color.accent
@@ -173,24 +163,24 @@ Future<void> showQuickActions(BuildContext context) async {
       reverseDuration: motion.duration(t.motion.medium),
     ),
     builder: (sheetContext) => AppSheet(
-      title: AppStrings.quickAdd,
-      closeLabel: AppStrings.close,
+      title: AppStrings.quickAdd.tr,
+      closeLabel: AppStrings.close.tr,
       body: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
             leading: const Icon(Icons.shopping_bag_outlined),
-            title: const Text(AppStrings.purchase),
+            title: Text(AppStrings.purchase.tr),
             onTap: () => Navigator.pop(sheetContext, '/entry/purchase'),
           ),
           ListTile(
             leading: const Icon(Icons.south_west),
-            title: const Text(AppStrings.income),
+            title: Text(AppStrings.income.tr),
             onTap: () => Navigator.pop(sheetContext, '/entry/income'),
           ),
           ListTile(
             leading: const Icon(Icons.swap_horiz),
-            title: const Text(AppStrings.transfer),
+            title: Text(AppStrings.transfer.tr),
             onTap: () => Navigator.pop(sheetContext, '/transfer'),
           ),
         ],
@@ -221,10 +211,10 @@ class PlaceholderTab extends StatelessWidget {
         EmptyState(
           title: title,
           message: message,
-          actionLabel: title == AppStrings.home
-              ? AppStrings.createContainer
-              : AppStrings.add,
-          onAction: title == AppStrings.home
+          actionLabel: title == AppStrings.home.tr
+              ? AppStrings.createContainer.tr
+              : AppStrings.add.tr,
+          onAction: title == AppStrings.home.tr
               ? () => context.push('/home/containers/new')
               : () => showQuickActions(context),
         ),
@@ -239,7 +229,7 @@ class PlaceholderDestination extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) =>
-      AppScaffold(title: title, children: const [Text(AppStrings.placeholder)]);
+      AppScaffold(title: title, children: [Text(AppStrings.placeholder.tr)]);
 }
 
 /// Temporary live theme selector; persistence is implemented in A7.
@@ -249,34 +239,96 @@ class SettingsPlaceholder extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeState = ref.watch(themeControllerProvider);
-    final selected = themeState.value ?? AppThemeMode.dark;
+    final mode = themeState.value ?? AppThemeMode.dark;
+    final selected = mode == AppThemeMode.midnightGold
+        ? AppThemeMode.dark
+        : mode;
+    final appearance = ref.watch(appearanceProvider);
+    final brand =
+        appearance.brand ??
+        (mode == AppThemeMode.midnightGold ? Brand.gold : Brand.navy);
+    Future<void> apply({Brand? palette, bool? arabic, bool? digits}) async {
+      try {
+        await ref
+            .read(appearanceProvider.notifier)
+            .update(brand: palette ?? brand, arabic: arabic, eastern: digits);
+      } on Exception {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppStrings.settingsSaveError.tr)),
+          );
+        }
+      }
+    }
+
     return AppScaffold(
-      title: AppStrings.settings,
+      title: AppStrings.settings.tr,
       scrollController: controller,
       children: [
         if (themeState.hasError)
           ListTile(
-            title: const Text(AppStrings.settingsError),
+            title: Text(AppStrings.settingsError.tr),
             trailing: TextButton(
               onPressed: () => ref.invalidate(themeControllerProvider),
-              child: const Text(AppStrings.retry),
+              child: Text(AppStrings.retry.tr),
             ),
           ),
         Text(
-          AppStrings.appearance,
+          AppStrings.appearance.tr,
           style: Theme.of(context).extension<AppTokens>()!.text.headingM,
         ),
+        DropdownButtonFormField<bool>(
+          initialValue: appearance.arabic,
+          decoration: InputDecoration(labelText: 'Language'.tr),
+          items: const [
+            DropdownMenuItem(value: true, child: Text('العربية')),
+            DropdownMenuItem(value: false, child: Text('English')),
+          ],
+          onChanged: (v) => apply(arabic: v),
+        ),
+        if (appearance.arabic)
+          SwitchListTile(
+            title: Text('Arabic digits'.tr),
+            subtitle: Text(appearance.eastern ? '١٢٣' : '123'),
+            value: appearance.eastern,
+            onChanged: (v) => apply(digits: v),
+          ),
+        Text(
+          'Theme'.tr,
+          style: Theme.of(context).extension<AppTokens>()!.text.headingS,
+        ),
+        Wrap(
+          spacing: Theme.of(context).extension<AppTokens>()!.space.sm,
+          children: [
+            for (final item in Brand.values)
+              ChoiceChip(
+                selected: brand == item,
+                avatar: CircleAvatar(
+                  backgroundColor: Color(
+                    Theme.of(context).brightness == Brightness.dark
+                        ? item.night
+                        : item.day,
+                  ),
+                ),
+                label: Text(item.label.tr),
+                onSelected: (_) => apply(palette: item),
+              ),
+          ],
+        ),
+        Text(
+          'Display mode'.tr,
+          style: Theme.of(context).extension<AppTokens>()!.text.headingS,
+        ),
         for (final (mode, label, color) in [
-          (AppThemeMode.dark, AppStrings.dark, AppColorScheme.dark.accent),
-          (AppThemeMode.light, AppStrings.light, AppColorScheme.light.accent),
+          (AppThemeMode.dark, AppStrings.dark.tr, AppColorScheme.dark.accent),
           (
-            AppThemeMode.midnightGold,
-            AppStrings.midnightGold,
-            AppColorScheme.midnightGold.accent,
+            AppThemeMode.light,
+            AppStrings.light.tr,
+            AppColorScheme.light.accent,
           ),
           (
             AppThemeMode.system,
-            AppStrings.system,
+            AppStrings.system.tr,
             AppColorScheme.dark.textSecondary,
           ),
         ])
@@ -291,21 +343,21 @@ class SettingsPlaceholder extends ConsumerWidget {
                   .select(mode);
               if (result is FailureResult<void> && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text(AppStrings.settingsSaveError)),
+                  SnackBar(content: Text(AppStrings.settingsSaveError.tr)),
                 );
               }
             },
           ),
         for (final (label, path, icon) in [
-          (SafetyStrings.plans, 'plan', Icons.calendar_month_outlined),
-          (SafetyStrings.categories, 'categories', Icons.category_outlined),
+          (SafetyStrings.plans.tr, 'plan', Icons.calendar_month_outlined),
+          (SafetyStrings.categories.tr, 'categories', Icons.category_outlined),
           (
-            SafetyStrings.notifications,
+            SafetyStrings.notifications.tr,
             'notifications',
             Icons.notifications_outlined,
           ),
-          (SafetyStrings.lock, 'security', Icons.lock_outline),
-          (SafetyStrings.backup, 'backup', Icons.save_alt),
+          (SafetyStrings.lock.tr, 'security', Icons.lock_outline),
+          (SafetyStrings.backup.tr, 'backup', Icons.save_alt),
         ])
           ListTile(
             leading: Icon(icon),

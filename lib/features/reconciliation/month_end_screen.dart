@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/data/repositories/month_end_repository.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/features/home/presentation/home_controller.dart';
@@ -34,16 +35,16 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(PlanStrings.close),
-        content: const Text(AppStrings.closeWarning),
+        title: Text(PlanStrings.close.tr),
+        content: Text(AppStrings.closeWarning.tr),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(PlanStrings.cancel),
+            child: Text(PlanStrings.cancel.tr),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(PlanStrings.confirm),
+            child: Text(PlanStrings.confirm.tr),
           ),
         ],
       ),
@@ -62,7 +63,7 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
     });
     ref.invalidate(_review(widget.planId));
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text(AppStrings.closeFailed)));
+        .showSnackBar(SnackBar(content: Text(AppStrings.closeFailed.tr)));
   }
 
   @override
@@ -70,57 +71,59 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
     final wallets = ref.watch(homeContainersProvider);
     final provider = _review(widget.planId);
     return AppScaffold(
-      title: PlanStrings.monthEnd,
+      title: PlanStrings.monthEnd.tr,
       children: ref
           .watch(provider)
           .when(
             loading: () => [const LoadingSkeleton(shape: SkeletonShape.card)],
             error: (_, _) => [
               ErrorState(
-                message: PlanStrings.loadingError,
-                retryLabel: PlanStrings.retry,
+                message: PlanStrings.loadingError.tr,
+                retryLabel: PlanStrings.retry.tr,
                 onRetry: () => ref.invalidate(provider),
               ),
             ],
             data: (r) => [
               ListTile(
-                title: Text(r.end),
+                title: Text(r.end.dateLabel),
                 subtitle: Text(
-                  '${AppStrings.onBudget} ${r.onBudget} / ${r.actions.length}',
+                  '${AppStrings.onBudget.tr} ${r.onBudget} / ${r.actions.length}',
                 ),
               ),
               ListTile(
-                title: const Text(PlanStrings.saved),
+                title: Text(PlanStrings.saved.tr),
                 subtitle: MoneyText(money: r.saved),
               ),
               if (r.previousSaved != null)
                 ListTile(
-                  title: const Text(AppStrings.previousSaved),
+                  title: Text(AppStrings.previousSaved.tr),
                   subtitle: MoneyText(money: r.previousSaved!),
                 ),
               if (r.biggest != null)
                 ListTile(
-                  title: Text('${AppStrings.biggestOver} ? ${r.biggest}'),
+                  title: Text(
+                    '${AppStrings.biggestOver.tr} · ${r.biggest?.branchLabel}',
+                  ),
                   subtitle: MoneyText(money: r.overspend),
                 ),
               for (final a in r.actions) ...[
                 ListTile(
-                  title: Text(a.name),
+                  title: Text(a.name.branchLabel),
                   subtitle: MoneyText(money: a.remaining),
                   trailing: Text(
                     a.rule == 'rollover'
-                        ? PlanStrings.rollover
+                        ? PlanStrings.rollover.tr
                         : a.rule == 'move_to_savings' && a.remaining.value > 0
-                        ? PlanStrings.move
-                        : PlanStrings.reset,
+                        ? PlanStrings.move.tr
+                        : PlanStrings.reset.tr,
                   ),
                 ),
                 if (a.rule == 'move_to_savings' && a.remaining.value > 0)
                   DropdownButtonFormField<String>(
                     key: ValueKey(a.id),
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: AppStrings.sourceWallet,
+                    decoration: InputDecoration(
+                      labelText: AppStrings.sourceWallet.tr,
                     ),
                     items: [
                       for (final w in wallets.value ?? const <MoneyContainer>[])
@@ -149,7 +152,7 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
                         )
                     ? null
                     : () => close(r),
-                child: const Text(PlanStrings.close),
+                child: Text(PlanStrings.close.tr),
               ),
             ],
           ),

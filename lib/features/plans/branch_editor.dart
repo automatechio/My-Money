@@ -90,13 +90,13 @@ class _BranchEditor extends ConsumerState<BranchEditorScreen> {
       DistributionRule(branchId: 'preview', mode: mode, value: raw),
     ];
     final preview = distributeIncome(income: income, rules: rules);
-    return _page(S.branch, [
-      AppTextField(label: S.name, controller: name),
-      _select(S.kind, kind, const {
-        BranchKind.spend: S.spend,
-        BranchKind.save: S.savings,
-        BranchKind.bills: S.bills,
-        BranchKind.debt: S.debtKind,
+    return _page(S.branch.tr, [
+      AppTextField(label: S.name.tr, controller: name),
+      _select(S.kind.tr, kind, {
+        BranchKind.spend: S.spend.tr,
+        BranchKind.save: S.savings.tr,
+        BranchKind.bills: S.bills.tr,
+        BranchKind.debt: S.debtKind.tr,
       }, (v) => setState(() => kind = v)),
       SegmentedToggle(
         options: _modes,
@@ -114,28 +114,28 @@ class _BranchEditor extends ConsumerState<BranchEditorScreen> {
         }),
       ),
       if (mode != LimitMode.remainder)
-        _number(S.value, limit, () => setState(() {})),
+        _number(S.value.tr, limit, () => setState(() {})),
       if (preview is Success<DistributionResult>)
-        _line(S.preview, preview.value.limits['preview']!)
+        _line(S.preview.tr, preview.value.limits['preview']!)
       else
         Text(_failure((preview as FailureResult<DistributionResult>).failure)),
-      _select(S.linked, options.containsKey(linked) ? linked! : '', {
-        '': S.none,
+      _select(S.linked.tr, options.containsKey(linked) ? linked! : '', {
+        '': S.none.tr,
         ...options,
       }, (v) => setState(() => linked = v.isEmpty ? null : v)),
-      _select(S.rule, rule, const {
-        MonthEndRule.reset: S.reset,
-        MonthEndRule.rollover: S.rollover,
-        MonthEndRule.moveToSavings: S.move,
+      _select(S.rule.tr, rule, {
+        MonthEndRule.reset: S.reset.tr,
+        MonthEndRule.rollover: S.rollover.tr,
+        MonthEndRule.moveToSavings: S.move.tr,
       }, (v) => setState(() => rule = v)),
-      _number(S.alert, alert),
+      _number(S.alert.tr, alert),
       IconColorPicker(
         iconKey: icon,
         colorHex: color,
         onIconChanged: (v) => setState(() => icon = v),
         onColorChanged: (v) => setState(() => color = v),
       ),
-      AppButton(label: S.save, isLoading: busy, onPressed: save),
+      AppButton(label: S.save.tr, isLoading: busy, onPressed: save),
     ]);
   }
 }

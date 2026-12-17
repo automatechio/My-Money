@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/strings/rebalance_strings.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
@@ -38,7 +39,7 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
   Future<void> record(Money actual, Money difference) async {
     final choice = difference.isZero ? ReconciliationReason.checkedOk : reason;
     if (choice == null) {
-      setState(() => error = RebalanceStrings.missing);
+      setState(() => error = RebalanceStrings.missing.tr);
       return;
     }
     final controller = ref.read(rebalanceProvider.notifier);
@@ -68,7 +69,7 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
       );
       if (!mounted) return;
       if (result is FailureResult<void>) {
-        setState(() => error = RebalanceStrings.failed);
+        setState(() => error = RebalanceStrings.failed.tr);
         return;
       }
     }
@@ -85,10 +86,10 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
     final busy = ref.watch(rebalanceProvider).isLoading;
     return Scaffold(
       appBar: AppBar(
-        title: const Text(RebalanceStrings.title),
+        title: Text(RebalanceStrings.title.tr),
         actions: [
           AppIconButton(
-            label: RebalanceStrings.history,
+            label: RebalanceStrings.history.tr,
             icon: Icons.history,
             onPressed: () => context.push(
               '/home/container/${widget.containerId}/reconciliations',
@@ -100,9 +101,9 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
         child: wallet.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, _) =>
-              const Center(child: Text(AppStrings.containerLoadError)),
+              Center(child: Text(AppStrings.containerLoadError.tr)),
           data: (row) => row == null
-              ? const Text(AppStrings.containerNotFound)
+              ? Text(AppStrings.containerNotFound.tr)
               : _form(row, busy),
         ),
       ),
@@ -124,14 +125,14 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(wallet.details.name, style: t.text.headingM),
-            const Text(RebalanceStrings.expected),
+            Text(RebalanceStrings.expected.tr),
             MoneyText(
               money: wallet.balance,
               currencyCode: code,
               style: t.text.displayL,
             ),
             SizedBox(height: t.space.md),
-            const Text(RebalanceStrings.actual),
+            Text(RebalanceStrings.actual.tr),
             AmountKeypad(
               currencyCode: code,
               onChanged: (value) => setState(() {
@@ -141,7 +142,7 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
             ),
             if (wallet.details.allowNegative)
               SwitchListTile(
-                title: const Text(RebalanceStrings.negative),
+                title: Text(RebalanceStrings.negative.tr),
                 value: negative,
                 onChanged: (value) => setState(() {
                   negative = value;
@@ -149,7 +150,7 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
                 }),
               ),
             if (magnitude != null && delta != null) ...[
-              const Text(RebalanceStrings.difference),
+              Text(RebalanceStrings.difference.tr),
               AnimatedMoneyText(
                 money: delta,
                 currencyCode: code,
@@ -164,7 +165,7 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
                           (delta.isNegative &&
                               delta.value != -9223372036854775808)))
                     ListTile(
-                      title: Text(RebalanceStrings.reasons[option]!),
+                      title: Text(RebalanceStrings.reasons[option]!.tr),
                       selected: reason == option,
                       trailing: reason == option
                           ? const Icon(Icons.check)
@@ -175,15 +176,15 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
                       }),
                     ),
             ],
-            AppTextField(label: RebalanceStrings.note, controller: note),
+            AppTextField(label: RebalanceStrings.note.tr, controller: note),
             if (error != null || delta == null)
               Text(
-                error ?? RebalanceStrings.failed,
+                error ?? RebalanceStrings.failed.tr,
                 style: t.text.bodyM.copyWith(color: t.color.error),
               ),
             SizedBox(height: t.space.md),
             AppButton(
-              label: RebalanceStrings.confirm,
+              label: RebalanceStrings.confirm.tr,
               isLoading: busy,
               onPressed: magnitude == null || delta == null
                   ? null
@@ -206,37 +207,36 @@ class ReconciliationHistoryScreen extends ConsumerWidget {
     final checks = ref.watch(checkHistoryProvider(containerId));
     final code = wallet.value?.details.currency;
     return Scaffold(
-      appBar: AppBar(title: const Text(RebalanceStrings.history)),
+      appBar: AppBar(title: Text(RebalanceStrings.history.tr)),
       body: checks.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) =>
-            const Center(child: Text(AppStrings.containerLoadError)),
+        error: (_, _) => Center(child: Text(AppStrings.containerLoadError.tr)),
         data: (rows) {
           if (rows.isEmpty) {
-            return const Center(child: Text(RebalanceStrings.empty));
+            return Center(child: Text(RebalanceStrings.empty.tr));
           }
           if (code == null) {
             return wallet.isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : const Center(child: Text(AppStrings.containerLoadError));
+                : Center(child: Text(AppStrings.containerLoadError.tr));
           }
           return ListView.builder(
             itemCount: rows.length,
             itemBuilder: (context, index) {
               final row = rows[index];
               return ListTile(
-                title: Text(RebalanceStrings.reasons[row.reason]!),
+                title: Text(RebalanceStrings.reasons[row.reason]!.tr),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       DateFormat.yMMMd().add_jm().format(row.date.toLocal()),
                     ),
-                    const Text(RebalanceStrings.expected),
+                    Text(RebalanceStrings.expected.tr),
                     MoneyText(money: row.expected, currencyCode: code),
-                    const Text(RebalanceStrings.actual),
+                    Text(RebalanceStrings.actual.tr),
                     MoneyText(money: row.actual, currencyCode: code),
-                    const Text(RebalanceStrings.difference),
+                    Text(RebalanceStrings.difference.tr),
                     MoneyText(
                       money: row.difference,
                       showSign: true,

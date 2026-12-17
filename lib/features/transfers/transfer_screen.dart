@@ -7,6 +7,7 @@ import 'package:rasid/core/date/app_clock.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/strings/transfer_strings.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
@@ -33,14 +34,14 @@ class TransferScreen extends ConsumerWidget {
         ? null
         : ref.watch(transferDraftProvider(groupId!));
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.transfer)),
+      appBar: AppBar(title: Text(AppStrings.transfer.tr)),
       body: SafeArea(
         child: Builder(
           builder: (context) {
             if (wallets.hasError ||
                 initial?.hasError == true ||
                 initial?.value is FailureResult<TransferDraft>) {
-              return const Center(child: Text(AppStrings.containerLoadError));
+              return Center(child: Text(AppStrings.containerLoadError.tr));
             }
             if (wallets.isLoading || initial?.isLoading == true) {
               return const Center(child: CircularProgressIndicator());
@@ -51,9 +52,9 @@ class TransferScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(TransferStrings.missing),
+                    Text(TransferStrings.missing.tr),
                     AppButton(
-                      label: AppStrings.createContainer,
+                      label: AppStrings.createContainer.tr,
                       onPressed: () => context.push('/home/containers/new'),
                     ),
                   ],
@@ -64,7 +65,7 @@ class TransferScreen extends ConsumerWidget {
             final from = draft?.from ?? sourceId ?? active.first.id;
             if (!active.any((w) => w.id == from) ||
                 (draft != null && !active.any((w) => w.id == draft.to))) {
-              return const Center(child: Text(TransferStrings.missing));
+              return Center(child: Text(TransferStrings.missing.tr));
             }
             return _Form(
               wallets: active,
@@ -150,24 +151,26 @@ class _FormState extends ConsumerState<_Form> {
       final yes = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          content: const Text(TransferStrings.confirm),
+          content: Text(TransferStrings.confirm.tr),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text(TransferStrings.cancel),
+              child: Text(TransferStrings.cancel.tr),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text(TransferStrings.remove),
+              child: Text(TransferStrings.remove.tr),
             ),
           ],
         ),
       );
       if (!mounted || yes != true) return;
     }
-    final parsed = Money.parse(fee.text.isEmpty ? '0' : fee.text);
+    final parsed = Money.parse(
+      fee.text.isEmpty ? '0' : Language.input(fee.text),
+    );
     if (parsed is! Success<Money> && !delete) {
-      setState(() => error = TransferStrings.invalidFee);
+      setState(() => error = TransferStrings.invalidFee.tr);
       return;
     }
     final currency = source.details.currency;
@@ -205,7 +208,7 @@ class _FormState extends ConsumerState<_Form> {
     initialValue: isFrom ? from : to,
     isExpanded: true,
     decoration: InputDecoration(
-      labelText: isFrom ? TransferStrings.from : TransferStrings.to,
+      labelText: isFrom ? TransferStrings.from.tr : TransferStrings.to.tr,
     ),
     items: [
       for (final wallet in widget.wallets)
@@ -229,7 +232,7 @@ class _FormState extends ConsumerState<_Form> {
     final tags = ref.watch(savingsProvider(to)).value ?? {};
     if (!widget.wallets.any((w) => w.id == from) ||
         !widget.wallets.any((w) => w.id == to)) {
-      return const Center(child: Text(TransferStrings.missing));
+      return Center(child: Text(TransferStrings.missing.tr));
     }
     return AbsorbPointer(
       absorbing: busy,
@@ -246,7 +249,7 @@ class _FormState extends ConsumerState<_Form> {
                   duration: MotionConfig.of(context).duration(t.motion.medium),
                   child: AppIconButton(
                     icon: Icons.swap_vert,
-                    label: TransferStrings.swap,
+                    label: TransferStrings.swap.tr,
                     onPressed: () => setState(() {
                       final old = from;
                       from = to;
@@ -272,21 +275,17 @@ class _FormState extends ConsumerState<_Form> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                decoration: const InputDecoration(
-                  labelText: TransferStrings.fee,
-                ),
+                decoration: InputDecoration(labelText: TransferStrings.fee.tr),
               ),
             if (tags.isNotEmpty)
               DropdownButtonFormField<String>(
                 key: ValueKey(to),
                 initialValue: tags.containsKey(tag) ? tag : null,
-                decoration: const InputDecoration(
-                  labelText: TransferStrings.tag,
-                ),
+                decoration: InputDecoration(labelText: TransferStrings.tag.tr),
                 items: [
-                  const DropdownMenuItem(
+                  DropdownMenuItem(
                     value: '',
-                    child: Text(TransferStrings.none),
+                    child: Text(TransferStrings.none.tr),
                   ),
                   for (final e in tags.entries)
                     DropdownMenuItem(value: e.key, child: Text(e.value)),
@@ -298,19 +297,21 @@ class _FormState extends ConsumerState<_Form> {
               title: Text(DateFormat.yMMMd().add_jm().format(date)),
               onTap: pickDate,
             ),
-            AppTextField(label: TransferStrings.note, controller: note),
+            AppTextField(label: TransferStrings.note.tr, controller: note),
             SizedBox(height: t.space.md),
             if (error != null)
               Text(error!, style: t.text.bodyM.copyWith(color: t.color.error)),
             AppButton(
-              label: widget.archive ? TransferStrings.archive : AppStrings.save,
+              label: widget.archive
+                  ? TransferStrings.archive.tr
+                  : AppStrings.save.tr,
               onPressed: submit,
               isLoading: busy,
             ),
             if (widget.groupId != null)
               TextButton(
                 onPressed: () => submit(delete: true),
-                child: const Text(TransferStrings.remove),
+                child: Text(TransferStrings.remove.tr),
               ),
             SizedBox(height: t.space.xxl),
           ],

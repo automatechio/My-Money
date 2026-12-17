@@ -7,6 +7,7 @@ import 'package:rasid/core/icons/icon_palette.dart';
 import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/strings/ledger_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/data/repositories/activity_repository.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
@@ -101,8 +102,8 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
             pinned: true,
             title: Text(
               id == null
-                  ? AppStrings.activity
-                  : account?.value?.details.name ?? AppStrings.home,
+                  ? AppStrings.activity.tr
+                  : account?.value?.details.name ?? AppStrings.home.tr,
             ),
           ),
           if (account?.value != null)
@@ -116,9 +117,9 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
                 children: [
                   TextField(
                     controller: input,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search),
-                      labelText: LedgerStrings.search,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      labelText: LedgerStrings.search.tr,
                     ),
                     onChanged: (value) =>
                         search.debounce(value, (v) => change(() => term = v)),
@@ -128,7 +129,7 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
                       alignment: AlignmentDirectional.centerEnd,
                       child: TextButton.icon(
                         icon: const Icon(Icons.filter_alt_off_outlined),
-                        label: const Text(LedgerStrings.clear),
+                        label: Text(LedgerStrings.clear.tr),
                         onPressed: clearFilters,
                       ),
                     ),
@@ -140,8 +141,8 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
           if (broken)
             SliverToBoxAdapter(
               child: ErrorState(
-                message: LedgerStrings.loadError,
-                retryLabel: AppStrings.retry,
+                message: LedgerStrings.loadError.tr,
+                retryLabel: AppStrings.retry.tr,
                 onRetry: () {
                   ref.invalidate(ledgerProvider(query));
                   if (id != null) ref.invalidate(walletProvider(id));
@@ -149,7 +150,7 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
               ),
             )
           else if (account != null && account.hasValue && account.value == null)
-            const SliverToBoxAdapter(child: Text(AppStrings.containerNotFound))
+            SliverToBoxAdapter(child: Text(AppStrings.containerNotFound.tr))
           else ...[
             if (stream.isLoading)
               const SliverToBoxAdapter(child: LinearProgressIndicator()),
@@ -159,7 +160,9 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
                   padding: EdgeInsetsDirectional.all(t.space.lg),
                   child: Center(
                     child: Text(
-                      filtered ? LedgerStrings.empty : LedgerStrings.noActivity,
+                      filtered
+                          ? LedgerStrings.empty.tr
+                          : LedgerStrings.noActivity.tr,
                     ),
                   ),
                 ),
@@ -170,7 +173,7 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
                 child: TextButton(
                   onPressed: () =>
                       setState(() => limit += AppConstants.defaultPageSize),
-                  child: const Text(LedgerStrings.more),
+                  child: Text(LedgerStrings.more.tr),
                 ),
               ),
           ],
@@ -205,14 +208,14 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
       child: Row(
         children: [
           pick(
-            LedgerStrings.kind,
+            LedgerStrings.kind.tr,
             {for (final k in EntryKind.values) k: entryLabel(k)},
             kind,
             (v) => kind = v,
           ),
           if (widget.containerId == null) ...[
             pick(
-              LedgerStrings.container,
+              LedgerStrings.container.tr,
               {
                 for (final c in wallets) c.id: c.details.name,
                 ...?ref.watch(archivedProvider).value,
@@ -221,25 +224,25 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
               (v) => wallet = v,
             ),
             pick(
-              LedgerStrings.direction,
-              const {
-                true: LedgerStrings.incoming,
-                false: LedgerStrings.outgoing,
+              LedgerStrings.direction.tr,
+              {
+                true: LedgerStrings.incoming.tr,
+                false: LedgerStrings.outgoing.tr,
               },
               incoming,
               (v) => incoming = v,
             ),
           ],
           pick(
-            LedgerStrings.category,
-            {for (final e in categories.entries) e.key: e.value.name},
+            LedgerStrings.category.tr,
+            {for (final e in categories.entries) e.key: e.value.name.tr},
             category,
             (v) => category = v,
           ),
           FilterChip(
             label: Text(
               range == null
-                  ? LedgerStrings.range
+                  ? LedgerStrings.range.tr
                   : '${MaterialLocalizations.of(context).formatShortDate(range!.start)} – ${MaterialLocalizations.of(context).formatShortDate(range!.end)}',
             ),
             selected: range != null,
@@ -322,7 +325,7 @@ Iterable<Widget> groups(List<ActivityItem> rows, BuildContext context) sync* {
               child: Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 children: [
-                  Text(group.key, style: t.text.label),
+                  Text(group.key.dateLabel, style: t.text.label),
                   for (final pair in {
                     for (final r in items) r.currency: r.daily,
                   }.entries)
@@ -362,7 +365,10 @@ Iterable<Widget> groups(List<ActivityItem> rows, BuildContext context) sync* {
                         : Icons.south_west,
                 }),
               ),
-              title: Text(entry.title, style: t.text.headingS),
+              title: Text(
+                ledgerTitle(entry.kind, entry.title),
+                style: t.text.headingS,
+              ),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -372,8 +378,8 @@ Iterable<Widget> groups(List<ActivityItem> rows, BuildContext context) sync* {
                       entryLabel(entry.kind),
                       TimeOfDay.fromDateTime(entry.occurredAt.toLocal())
                           .format(context),
-                      ?row.category,
-                      ?row.branch,
+                      ?row.category?.tr,
+                      ?row.branch?.branchLabel,
                     ].join(' · '),
                   ),
                   MoneyText(
@@ -384,7 +390,7 @@ Iterable<Widget> groups(List<ActivityItem> rows, BuildContext context) sync* {
                   ),
                   Wrap(
                     children: [
-                      const Text(LedgerStrings.balance),
+                      Text(LedgerStrings.balance.tr),
                       SizedBox(width: t.space.sm),
                       MoneyText(
                         money: row.balance,
@@ -424,18 +430,21 @@ class _Header extends ConsumerWidget {
                   children: [
                     CircleAvatar(
                       backgroundColor: color,
-                      child: Icon(
-                        IconRegistry.resolve(wallet.details.icon),
+                      child: DuoIcon(
+                        wallet.details.icon,
                         color: IconPalette.foreground(color),
                       ),
                     ),
                     SizedBox(width: t.space.sm),
                     Expanded(
-                      child: Text(LedgerStrings.balance, style: t.text.label),
+                      child: Text(
+                        LedgerStrings.balance.tr,
+                        style: t.text.label,
+                      ),
                     ),
                     if (!wallet.archived)
                       IconButton(
-                        tooltip: AppStrings.editContainer,
+                        tooltip: AppStrings.editContainer.tr,
                         icon: const Icon(Icons.edit_outlined),
                         onPressed: () =>
                             context.push('/home/containers/$id/edit'),
@@ -471,22 +480,22 @@ class _Header extends ConsumerWidget {
                   children: [
                     for (final (label, path, icon) in [
                       (
-                        AppStrings.purchase,
+                        AppStrings.purchase.tr,
                         '/entry/purchase?containerId=$id',
                         Icons.shopping_bag_outlined,
                       ),
                       (
-                        AppStrings.income,
+                        AppStrings.income.tr,
                         '/entry/income?containerId=$id',
                         Icons.south_west,
                       ),
                       (
-                        AppStrings.transfer,
+                        AppStrings.transfer.tr,
                         '/transfer?sourceId=$id',
                         Icons.swap_horiz,
                       ),
                       (
-                        LedgerStrings.rebalance,
+                        LedgerStrings.rebalance.tr,
                         '/home/container/$id/rebalance',
                         Icons.tune,
                       ),
@@ -510,24 +519,24 @@ class _Header extends ConsumerWidget {
               },
             ),
             SizedBox(height: t.space.sm),
-            Text(LedgerStrings.rebalanceHint, style: t.text.caption),
+            Text(LedgerStrings.rebalanceHint.tr, style: t.text.caption),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               children: [
                 TextButton.icon(
                   icon: const Icon(Icons.history),
-                  label: const Text(LedgerStrings.history),
+                  label: Text(LedgerStrings.history.tr),
                   onPressed: () =>
                       context.push('/home/container/$id/reconciliations'),
                 ),
                 TextButton(
                   onPressed: () => archiveContainer(context, ref, wallet),
-                  child: const Text(LedgerStrings.archive),
+                  child: Text(LedgerStrings.archive.tr),
                 ),
               ],
             ),
           ],
-          Text(LedgerStrings.transactions, style: t.text.headingM),
+          Text(LedgerStrings.transactions.tr, style: t.text.headingM),
         ],
       ),
     );

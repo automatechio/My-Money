@@ -1,12 +1,13 @@
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/domain/engine/distribution_engine.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 
 /// Return an exact decimal field value, without display separators.
 String fieldAmount(int value) =>
     '${value ~/ 100}.${(value % 100).toString().padLeft(2, '0')}';
-int? parseField(String text) => switch (Money.parse(text)) {
+int? parseField(String text) => switch (Money.parse(Language.input(text))) {
   Success<Money>(:final value) => value.value,
   _ => null,
 };

@@ -1,6 +1,7 @@
 // Flutter's Material API remains the UI framework for this application.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_color_scheme.dart';
 
 @immutable
@@ -145,7 +146,7 @@ class AppTextStyles {
     bool numeric = false,
     double? letterSpacing,
   }) => TextStyle(
-    fontFamily: family,
+    fontFamily: Language.arabic ? 'IBM Plex Sans Arabic' : family,
     fontSize: size,
     fontWeight: weight,
     height: height,

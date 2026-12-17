@@ -8,6 +8,7 @@ import 'package:rasid/core/icons/icon_palette.dart';
 import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
@@ -109,27 +110,27 @@ class _ContainerFormScreenState extends ConsumerState<ContainerFormScreen> {
     setState(() {
       switch (result.error) {
         case ContainerFormError.nameRequired:
-          _nameError = AppStrings.containerNameRequired;
+          _nameError = AppStrings.containerNameRequired.tr;
         case ContainerFormError.nameTooLong:
-          _nameError = AppStrings.containerNameTooLong;
+          _nameError = AppStrings.containerNameTooLong.tr;
         case ContainerFormError.descriptionTooLong:
-          _descriptionError = AppStrings.containerDescriptionTooLong;
+          _descriptionError = AppStrings.containerDescriptionTooLong.tr;
         case ContainerFormError.invalidOpening:
-          _openingError = AppStrings.containerOpeningInvalid;
+          _openingError = AppStrings.containerOpeningInvalid.tr;
         case ContainerFormError.alreadySubmitting:
           break;
         case null:
           switch (result.failure) {
             case DuplicateContainerNameFailure():
-              _nameError = AppStrings.containerNameDuplicate;
+              _nameError = AppStrings.containerNameDuplicate.tr;
             case ValidationFailure():
-              _saveError = AppStrings.containerBalanceInvalid;
+              _saveError = AppStrings.containerBalanceInvalid.tr;
             case ArchivedContainerFailure():
-              _saveError = AppStrings.containerArchivedError;
+              _saveError = AppStrings.containerArchivedError.tr;
             case NotFoundFailure():
-              _saveError = AppStrings.containerNotFound;
+              _saveError = AppStrings.containerNotFound.tr;
             default:
-              _saveError = AppStrings.containerSaveError;
+              _saveError = AppStrings.containerSaveError.tr;
           }
       }
     });
@@ -145,8 +146,8 @@ class _ContainerFormScreenState extends ConsumerState<ContainerFormScreen> {
       appBar: AppBar(
         title: Text(
           widget.initialContainer == null
-              ? AppStrings.createContainer
-              : AppStrings.editContainer,
+              ? AppStrings.createContainer.tr
+              : AppStrings.editContainer.tr,
         ),
       ),
       body: SafeArea(
@@ -157,7 +158,7 @@ class _ContainerFormScreenState extends ConsumerState<ContainerFormScreen> {
             children: [
               AppTextField(
                 key: const ValueKey('container-name'),
-                label: AppStrings.containerName,
+                label: AppStrings.containerName.tr,
                 controller: _name,
                 error: _nameError,
                 enabled: enabled,
@@ -165,33 +166,33 @@ class _ContainerFormScreenState extends ConsumerState<ContainerFormScreen> {
               SizedBox(height: tokens.space.md),
               DropdownButtonFormField<ContainerType>(
                 initialValue: _type,
-                decoration: const InputDecoration(
-                  labelText: AppStrings.containerType,
+                decoration: InputDecoration(
+                  labelText: AppStrings.containerType.tr,
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: ContainerType.cash,
-                    child: Text(AppStrings.containerTypeCash),
+                    child: Text(AppStrings.containerTypeCash.tr),
                   ),
                   DropdownMenuItem(
                     value: ContainerType.bank,
-                    child: Text(AppStrings.containerTypeBank),
+                    child: Text(AppStrings.containerTypeBank.tr),
                   ),
                   DropdownMenuItem(
                     value: ContainerType.card,
-                    child: Text(AppStrings.containerTypeCard),
+                    child: Text(AppStrings.containerTypeCard.tr),
                   ),
                   DropdownMenuItem(
                     value: ContainerType.mobileWallet,
-                    child: Text(AppStrings.containerTypeMobileWallet),
+                    child: Text(AppStrings.containerTypeMobileWallet.tr),
                   ),
                   DropdownMenuItem(
                     value: ContainerType.savings,
-                    child: Text(AppStrings.containerTypeSavings),
+                    child: Text(AppStrings.containerTypeSavings.tr),
                   ),
                   DropdownMenuItem(
                     value: ContainerType.other,
-                    child: Text(AppStrings.containerTypeOther),
+                    child: Text(AppStrings.containerTypeOther.tr),
                   ),
                 ],
                 onChanged: enabled
@@ -210,7 +211,7 @@ class _ContainerFormScreenState extends ConsumerState<ContainerFormScreen> {
                   signed: true,
                 ),
                 decoration: InputDecoration(
-                  labelText: AppStrings.openingBalance,
+                  labelText: AppStrings.openingBalance.tr,
                   errorText: _openingError,
                 ),
               ),
@@ -219,7 +220,7 @@ class _ContainerFormScreenState extends ConsumerState<ContainerFormScreen> {
                 Padding(
                   padding: EdgeInsetsDirectional.only(top: tokens.space.sm),
                   child: Text(
-                    AppStrings.openingBalanceWarning,
+                    AppStrings.openingBalanceWarning.tr,
                     style: tokens.text.bodyM.copyWith(
                       color: tokens.color.warning,
                     ),
@@ -227,14 +228,14 @@ class _ContainerFormScreenState extends ConsumerState<ContainerFormScreen> {
                 ),
               SizedBox(height: tokens.space.md),
               AppTextField(
-                label: AppStrings.containerDescription,
+                label: AppStrings.containerDescription.tr,
                 controller: _description,
                 error: _descriptionError,
                 enabled: enabled,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(AppStrings.allowNegative),
+                title: Text(AppStrings.allowNegative.tr),
                 value: _allowNegative,
                 onChanged: enabled
                     ? (value) => setState(() => _allowNegative = value)
@@ -242,7 +243,7 @@ class _ContainerFormScreenState extends ConsumerState<ContainerFormScreen> {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(AppStrings.includeInTotal),
+                title: Text(AppStrings.includeInTotal.tr),
                 value: _includeInTotal,
                 onChanged: enabled
                     ? (value) => setState(() => _includeInTotal = value)
@@ -269,7 +270,7 @@ class _ContainerFormScreenState extends ConsumerState<ContainerFormScreen> {
               SizedBox(height: tokens.space.lg),
               AppButton(
                 key: const ValueKey('container-save'),
-                label: AppStrings.save,
+                label: AppStrings.save.tr,
                 onPressed: enabled ? _save : null,
                 isLoading: submitting,
                 isFullWidth: true,

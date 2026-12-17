@@ -3,6 +3,7 @@ import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/core/errors/app_failure.dart';
 import 'package:rasid/core/formatting/money_formatter.dart';
 import 'package:rasid/core/result/result.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/strings/transfer_strings.dart';
 import 'package:rasid/data/repositories/drift_transfer_repository.dart';
 import 'package:rasid/domain/repositories/transfer_repository.dart';
@@ -52,11 +53,11 @@ class TransferController extends AsyncNotifier<void> {
 
 String transferError(AppFailure failure, String currency) => switch (failure) {
   InvalidTransferFailure(:final reason) => switch (reason) {
-    InvalidTransferReason.sameContainer => TransferStrings.same,
-    InvalidTransferReason.nonPositiveAmount => TransferStrings.positive,
-    InvalidTransferReason.negativeFee => TransferStrings.invalidFee,
+    InvalidTransferReason.sameContainer => TransferStrings.same.tr,
+    InvalidTransferReason.nonPositiveAmount => TransferStrings.positive.tr,
+    InvalidTransferReason.negativeFee => TransferStrings.invalidFee.tr,
   },
   InsufficientFundsFailure(:final containerName, :final available) =>
-    '$containerName ${TransferStrings.onlyHas} ${MoneyFormatter().format(available, currencyCode: currency)}',
-  _ => TransferStrings.failed,
+    '$containerName ${TransferStrings.onlyHas.tr} ${MoneyFormatter().format(available, currencyCode: currency)}',
+  _ => TransferStrings.failed.tr,
 };

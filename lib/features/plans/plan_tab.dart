@@ -16,7 +16,7 @@ class _CreatePlan extends ConsumerWidget {
   final bool first;
   @override
   Widget build(BuildContext context, WidgetRef ref) => AppButton(
-    label: first ? S.create : S.newPlan,
+    label: first ? S.create.tr : S.newPlan.tr,
     onPressed: () => _startPlan(context, date),
   );
 }
@@ -38,46 +38,47 @@ class _PlanTabState extends ConsumerState<PlanTab> {
     final today = ref.watch(_today);
     final tokens = Theme.of(context).extension<AppTokens>()!;
     return AppScaffold(
-      title: S.plan,
+      title: S.plan.tr,
       scrollController: widget.controller,
       children: [
         if (data.hasError)
           ErrorState(
-            message: S.loadingError,
-            retryLabel: S.retry,
+            message: S.loadingError.tr,
+            retryLabel: S.retry.tr,
             onRetry: () => ref.invalidate(_plans),
           )
         else if (!data.hasValue)
           const LoadingSkeleton(shape: SkeletonShape.card)
         else if (current == null) ...[
-          const AppCard(child: Text(S.intro)),
+          AppCard(child: Text(S.intro.tr)),
           SizedBox(height: tokens.space.md),
           _CreatePlan(date: today),
         ] else ...[
-          _select(S.period, current.id, {
+          _select(S.period.tr, current.id, {
             for (final p in plans)
-              p.id: '${p.periodStart} – ${p.periodEnd} · ${p.status}',
+              p.id:
+                  '${p.periodStart.dateLabel} – ${p.periodEnd.dateLabel} · ${p.status.tr}',
           }, (id) => setState(() => selected = id)),
           SizedBox(height: tokens.space.md),
           if (current.status == 'draft') ...[
-            Text(current.totalIncome == 0 ? S.needsIncome : S.readyDraft),
+            Text(current.totalIncome == 0 ? S.needsIncome.tr : S.readyDraft.tr),
             SizedBox(height: tokens.space.md),
           ],
           if (current.status != 'closed') ...[
             AppButton(
-              label: S.paid,
+              label: S.paid.tr,
               onPressed: () =>
                   context.push('/plan/income/new?planId=${current.id}'),
             ),
             AppButton(
-              label: S.setup,
+              label: S.setup.tr,
               variant: AppButtonVariant.tonal,
               onPressed: () => context.push('/plan/setup?planId=${current.id}'),
             ),
             if (current.status == 'active')
               TextButton(
                 onPressed: () => context.push('/plan/${current.id}/close'),
-                child: const Text(S.close),
+                child: Text(S.close.tr),
               ),
           ],
           if (plans.first.periodEnd.compareTo(planDate(today)) < 0)
@@ -111,7 +112,7 @@ class HomePlanSummary extends ConsumerWidget {
           SizedBox(width: Theme.of(context).extension<AppTokens>()!.space.sm),
           Expanded(
             child: active == null
-                ? const Text(S.empty)
+                ? Text(S.empty.tr)
                 : _Overview(plan: active, compact: true),
           ),
           const Icon(Icons.chevron_right),
@@ -130,8 +131,8 @@ class _Overview extends ConsumerWidget {
     final data = ref.watch(_usage(plan.id));
     if (data.hasError) {
       return ErrorState(
-        message: S.loadingError,
-        retryLabel: S.retry,
+        message: S.loadingError.tr,
+        retryLabel: S.retry.tr,
         onRetry: () => ref.invalidate(_usage(plan.id)),
       );
     }
@@ -151,11 +152,11 @@ class _Overview extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!compact) _line(S.income, Money.piastres(plan.totalIncome)),
-        _line(compact ? S.monthlyBudgetLeft : S.left, totals.left),
+        if (!compact) _line(S.income.tr, Money.piastres(plan.totalIncome)),
+        _line(compact ? S.monthlyBudgetLeft.tr : S.left.tr, totals.left),
         if (!compact && rows.isNotEmpty)
           _line(
-            S.allocatedLeft,
+            S.allocatedLeft.tr,
             rows.fold(Money.zero, (sum, row) => sum + row.limit - row.used),
           ),
         if (!compact) ...[
@@ -165,19 +166,19 @@ class _Overview extends ConsumerWidget {
               for (final row in rows)
                 IconPalette.resolve(row.color, tokens.color.accent),
             ],
-            label: S.planned,
+            label: S.planned.tr,
             onTap: (i) => detail(rows[i]),
           ),
           if (rows.isNotEmpty)
             Text(
-              '${S.period} · ${fieldAmount(rows.first.progress.elapsedBp)}%',
+              '${S.period.tr} · ${fieldAmount(rows.first.progress.elapsedBp)}%',
             ),
           if (!totals.available.isZero)
             _line(
-              totals.available.isNegative ? S.over : S.unassigned,
+              totals.available.isNegative ? S.over.tr : S.unassigned.tr,
               totals.available.abs(),
             ),
-          _line(S.unplanned, unplanned),
+          _line(S.unplanned.tr, unplanned),
           for (final row in rows)
             Padding(
               padding: EdgeInsetsDirectional.symmetric(
@@ -209,9 +210,9 @@ class _BranchBody extends StatelessWidget {
         Wrap(
           spacing: t.space.sm,
           children: [
-            Text(row.name, style: t.text.headingS),
+            Text(row.name.branchLabel, style: t.text.headingS),
             StatePill(
-              label: saved ? S.funded : state,
+              label: saved ? S.funded.tr : state.tr,
               icon: Icons.circle_outlined,
               color: saved
                   ? t.color.success
@@ -227,21 +228,25 @@ class _BranchBody extends StatelessWidget {
         ProgressBarWithPace(
           progressBp: progress.progressBp,
           elapsedBp: progress.elapsedBp,
-          label: '${row.name} ${fieldAmount(progress.progressBp)}%',
+          label:
+              '${row.name.branchLabel} ${Language.digits(fieldAmount(progress.progressBp))}%',
         ),
         SizedBox(height: t.space.sm),
         _line(
           saved
-              ? S.funded
+              ? S.funded.tr
               : row.kind == 'bills'
-              ? S.paidBills
-              : S.used,
+              ? S.paidBills.tr
+              : S.used.tr,
           row.used,
         ),
-        _line(row.kind == 'debt' ? S.debt : S.remaining, progress.remaining),
-        if (row.kind == 'spend') _line(S.daily, progress.safePerDay),
+        _line(
+          row.kind == 'debt' ? S.debt.tr : S.remaining.tr,
+          progress.remaining,
+        ),
+        if (row.kind == 'spend') _line(S.daily.tr, progress.safePerDay),
         if (!saved && progress.aheadOfPace.value > 0)
-          _line(S.ahead, progress.aheadOfPace),
+          _line(S.ahead.tr, progress.aheadOfPace),
       ],
     );
   }
@@ -260,7 +265,7 @@ class BranchDetailScreen extends ConsumerWidget {
     final row = data.value?.where((r) => r.id == branchId).firstOrNull;
     if (row == null) return _waiting(data.hasValue || data.hasError);
     final entries = ref.watch(_tagged((plan.id, branchId)));
-    return _page(row.name, [
+    return _page(row.name.branchLabel, [
       _BranchBody(row: row),
       if (row.kind == 'save')
         SavingsProgress(progressBp: row.progress.progressBp),
@@ -268,26 +273,26 @@ class BranchDetailScreen extends ConsumerWidget {
         ProgressBarWithPace(
           progressBp: 10000 - row.progress.progressBp,
           elapsedBp: 0,
-          label: S.debt,
+          label: S.debt.tr,
         ),
-      const Text(S.history),
+      Text(S.history.tr),
       for (final p
           in plans
               .where((p) => p.periodStart.compareTo(plan.periodStart) <= 0)
               .take(6))
         _History(plan: p, branchId: branchId),
-      const Text(S.activity),
+      Text(S.activity.tr),
       if (entries.hasError)
-        const Text(S.loadingError)
+        Text(S.loadingError.tr)
       else if (!entries.hasValue)
         const LoadingSkeleton(shape: SkeletonShape.row)
       else if (entries.requireValue.isEmpty)
-        const Text(S.noEntries)
+        Text(S.noEntries.tr)
       else
         for (final entry in entries.requireValue)
           ListTile(
             title: Text(entry.title),
-            subtitle: Text(planDate(entry.occurredAt.toLocal())),
+            subtitle: Text(planDate(entry.occurredAt.toLocal()).dateLabel),
             trailing: MoneyText(money: Money.piastres(entry.amount)),
             onTap: () => context.push('/activity/entry/${entry.id}'),
           ),

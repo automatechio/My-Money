@@ -1,6 +1,7 @@
 // Flutter's Material API remains the UI framework for this application.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_color_scheme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 
@@ -37,6 +38,7 @@ abstract final class AppTheme {
       labelSmall: text.caption,
     );
     return ThemeData(
+      fontFamily: Language.arabic ? 'IBM Plex Sans Arabic' : null,
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
@@ -61,6 +63,28 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(tokens.radius.sm),
         ),
       ),
+    );
+  }
+
+  static final navyDark = build(
+    AppColorScheme.dark.branded(Brand.navy, true),
+    Brightness.dark,
+  );
+  static final navyLight = build(
+    AppColorScheme.light.branded(Brand.navy, false),
+    Brightness.light,
+  );
+  static ThemeData resolve(Brand brand, bool night) {
+    if (!Language.arabic && brand == Brand.navy) {
+      return night ? navyDark : navyLight;
+    }
+    if (!Language.arabic && brand == Brand.gold && night) return midnightGold;
+    return build(
+      (night ? AppColorScheme.dark : AppColorScheme.light).branded(
+        brand,
+        night,
+      ),
+      night ? Brightness.dark : Brightness.light,
     );
   }
 

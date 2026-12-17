@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/strings/ledger_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/data/repositories/activity_repository.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
@@ -13,18 +14,35 @@ import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
+String ledgerTitle(EntryKind kind, String title) {
+  if (kind == EntryKind.opening ||
+      kind == EntryKind.fee ||
+      kind == EntryKind.adjustment) {
+    return title.tr;
+  }
+  if (kind == EntryKind.transferIn || kind == EntryKind.transferOut) {
+    final prefix = kind == EntryKind.transferIn
+        ? 'Transfer from'
+        : 'Transfer to';
+    if (title.startsWith('$prefix ')) {
+      return prefix.tr + title.substring(prefix.length);
+    }
+  }
+  return title;
+}
+
 String entryLabel(EntryKind kind) => switch (kind) {
-  EntryKind.opening => AppStrings.openingBalance,
-  EntryKind.income => AppStrings.income,
-  EntryKind.purchase => AppStrings.purchase,
-  EntryKind.fee => LedgerStrings.fee,
-  EntryKind.adjustment => LedgerStrings.adjustment,
-  EntryKind.transferIn => LedgerStrings.movementIn,
-  EntryKind.transferOut => LedgerStrings.movementOut,
+  EntryKind.opening => AppStrings.openingBalance.tr,
+  EntryKind.income => AppStrings.income.tr,
+  EntryKind.purchase => AppStrings.purchase.tr,
+  EntryKind.fee => LedgerStrings.fee.tr,
+  EntryKind.adjustment => LedgerStrings.adjustment.tr,
+  EntryKind.transferIn => LedgerStrings.movementIn.tr,
+  EntryKind.transferOut => LedgerStrings.movementOut.tr,
 };
 void _failure(ScaffoldMessengerState messenger) {
   if (messenger.mounted) {
-    messenger.showSnackBar(const SnackBar(content: Text(LedgerStrings.failed)));
+    messenger.showSnackBar(SnackBar(content: Text(LedgerStrings.failed.tr)));
   }
 }
 
@@ -35,17 +53,17 @@ class EntryDetail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(detailProvider(id));
     return AppScaffold(
-      title: LedgerStrings.details,
+      title: LedgerStrings.details.tr,
       children: [
         data.when(
           loading: () => const LoadingSkeleton(shape: SkeletonShape.row),
           error: (_, _) => ErrorState(
-            message: LedgerStrings.loadError,
-            retryLabel: AppStrings.retry,
+            message: LedgerStrings.loadError.tr,
+            retryLabel: AppStrings.retry.tr,
             onRetry: () => ref.invalidate(detailProvider(id)),
           ),
           data: (item) => item == null
-              ? const Text(AppStrings.notFound)
+              ? Text(AppStrings.notFound.tr)
               : details(context, ref, item),
         ),
       ],
@@ -64,13 +82,13 @@ class EntryDetail extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListTile(
-          title: Text(e.title),
+          title: Text(ledgerTitle(e.kind, e.title)),
           subtitle: Text(
             [
               entryLabel(e.kind),
               row.wallet,
-              ?row.category,
-              ?row.branch,
+              ?row.category?.tr,
+              ?row.branch?.branchLabel,
             ].join(' · '),
           ),
         ),
@@ -83,18 +101,18 @@ class EntryDetail extends ConsumerWidget {
           TextButton(
             onPressed: () =>
                 context.push('/transfer?groupId=${e.transferGroupId}'),
-            child: const Text(AppStrings.transfer),
+            child: Text(AppStrings.transfer.tr),
           ),
         if (!row.archived && canEdit) ...[
           TextButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<bool>(builder: (_) => EntryForm(entry: e)),
             ),
-            child: const Text(LedgerStrings.edit),
+            child: Text(LedgerStrings.edit.tr),
           ),
           TextButton(
             onPressed: () => remove(context, ref),
-            child: const Text(LedgerStrings.remove),
+            child: Text(LedgerStrings.remove.tr),
           ),
         ],
       ],
@@ -113,11 +131,11 @@ class EntryDetail extends ConsumerWidget {
     messenger.clearSnackBars();
     messenger.showSnackBar(
       SnackBar(
-        content: const Text(LedgerStrings.deleted),
+        content: Text(LedgerStrings.deleted.tr),
         duration: const Duration(seconds: 5),
         persist: false,
         action: SnackBarAction(
-          label: LedgerStrings.undo,
+          label: LedgerStrings.undo.tr,
           onPressed: () async {
             if (!await actions.undo(id)) _failure(messenger);
           },
@@ -136,24 +154,26 @@ Future<void> archiveContainer(
   final choice = await showDialog<bool>(
     context: context,
     builder: (ctx) => AppDialog(
-      title: LedgerStrings.archive,
+      title: LedgerStrings.archive.tr,
       body: Text(
-        retain ? LedgerStrings.archiveWarning : LedgerStrings.archiveConfirm,
+        retain
+            ? LedgerStrings.archiveWarning.tr
+            : LedgerStrings.archiveConfirm.tr,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text(LedgerStrings.cancel),
+          child: Text(LedgerStrings.cancel.tr),
         ),
         if (retain)
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(LedgerStrings.transferBalance),
+            child: Text(LedgerStrings.transferBalance.tr),
           ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(
-            retain ? LedgerStrings.archiveAnyway : LedgerStrings.archive,
+            retain ? LedgerStrings.archiveAnyway.tr : LedgerStrings.archive.tr,
           ),
         ),
       ],
@@ -179,18 +199,18 @@ class ArchivedContainers extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(archivedProvider);
     return AppScaffold(
-      title: AppStrings.archivedContainers,
+      title: AppStrings.archivedContainers.tr,
       children: data.when(
         loading: () => [const LoadingSkeleton(shape: SkeletonShape.row)],
         error: (_, _) => [
           ErrorState(
-            message: LedgerStrings.loadError,
-            retryLabel: AppStrings.retry,
+            message: LedgerStrings.loadError.tr,
+            retryLabel: AppStrings.retry.tr,
             onRetry: () => ref.invalidate(archivedProvider),
           ),
         ],
         data: (rows) => [
-          if (rows.isEmpty) const Text(LedgerStrings.archived),
+          if (rows.isEmpty) Text(LedgerStrings.archived.tr),
           for (final e in rows.entries)
             ListTile(
               title: Text(e.value),
@@ -202,7 +222,7 @@ class ArchivedContainers extends ConsumerWidget {
                     _failure(messenger);
                   }
                 },
-                child: const Text(LedgerStrings.restore),
+                child: Text(LedgerStrings.restore.tr),
               ),
             ),
         ],

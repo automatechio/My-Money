@@ -19,6 +19,11 @@ internal class UpdateChannel(private val activity: Activity) {
             .setMethodCallHandler { call, result ->
                 try {
                     when (call.method) {
+                        "language" -> {
+                            activity.getSharedPreferences("app_updates", 0).edit()
+                                .putBoolean("arabic", call.arguments == true).apply()
+                            result.success(null)
+                        }
                         "status" -> result.success(mapOf(
                             "version" to checks.current, "enabled" to checks.enabled,
                             "allowed" to checks.allowed

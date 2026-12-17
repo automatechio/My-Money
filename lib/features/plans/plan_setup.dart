@@ -10,7 +10,7 @@ class PlanSetupScreen extends ConsumerWidget {
     final plan = _chosen(plans.value ?? [], planId);
     if (plan == null) {
       return plans.hasValue
-          ? _page(S.setup, [_CreatePlan(date: ref.watch(_today))])
+          ? _page(S.setup.tr, [_CreatePlan(date: ref.watch(_today))])
           : _waiting(plans.hasError);
     }
     final id = plan.id;
@@ -25,7 +25,7 @@ class PlanSetupScreen extends ConsumerWidget {
         ...branches.requireValue,
         ...?ref.watch(_archived).value,
       ])
-        b.id: b.name,
+        b.id: b.name.branchLabel,
     };
     final rows = limits.requireValue;
     final result = previewPlan(rows, incomes.requireValue);
@@ -34,32 +34,33 @@ class PlanSetupScreen extends ConsumerWidget {
     final available = branches.requireValue.where(
       (b) => !rows.any((r) => r.branchId == b.id),
     );
-    return _page(S.setup, [
-      Text('${plan.periodStart} – ${plan.periodEnd}'),
+    return _page(S.setup.tr, [
+      Text('${plan.periodStart.dateLabel} – ${plan.periodEnd.dateLabel}'),
       if (plan.status == 'draft')
         AppButton(
-          label: S.restart,
+          label: S.restart.tr,
           variant: AppButtonVariant.tonal,
           onPressed: () =>
               _startPlan(context, DateTime.parse(plan.periodStart), draft: id),
         ),
       if (rows.isNotEmpty) _SaveTemplate(id),
-      _line(S.income, Money.piastres(plan.totalIncome)),
+      _line(S.income.tr, Money.piastres(plan.totalIncome)),
       if (editable)
         AppButton(
-          label: S.paid,
+          label: S.paid.tr,
           onPressed: () => context.push('/plan/income/new?planId=$id'),
         ),
       for (final entry in incomes.requireValue)
         ListTile(
           title: MoneyText(money: Money.piastres(entry.amount)),
-          subtitle: Text(names[entry.targetBranchId] ?? S.byPlan),
+          subtitle: Text(names[entry.targetBranchId] ?? S.byPlan.tr),
           trailing: editable
               ? IconButton(
-                  tooltip: S.detachAction,
+                  tooltip: S.detachAction.tr,
                   icon: const Icon(Icons.remove_circle_outline),
                   onPressed: () async {
-                    if (await _confirm(context, S.detach) && context.mounted) {
+                    if (await _confirm(context, S.detach.tr) &&
+                        context.mounted) {
                       final response = await ref
                           .read(planCommandsProvider)
                           .detachIncome(entry.id);
@@ -71,21 +72,21 @@ class PlanSetupScreen extends ConsumerWidget {
         ),
       if (result is FailureResult<DistributionResult>)
         Text(_failure(result.failure)),
-      if (preview != null) _line(S.unassigned, preview.unassigned),
+      if (preview != null) _line(S.unassigned.tr, preview.unassigned),
       for (final row in rows)
         _LimitTile(
           row: row,
-          name: names[row.branchId] ?? S.branch,
+          name: names[row.branchId] ?? S.branch.tr,
           editable: editable,
           result: result,
           total: Money.piastres(plan.totalIncome),
         ),
-      if (editable && rows.isEmpty) const Text(S.noBranches),
+      if (editable && rows.isEmpty) Text(S.noBranches.tr),
       if (editable && available.isNotEmpty)
         _select(
-          S.addExisting,
+          S.addExisting.tr,
           '',
-          {'': S.pick, for (final b in available) b.id: b.name},
+          {'': S.pick.tr, for (final b in available) b.id: b.name.branchLabel},
           (key) async {
             if (key.isEmpty) return;
             final response = await ref
@@ -96,7 +97,7 @@ class PlanSetupScreen extends ConsumerWidget {
         ),
       if (editable)
         AppButton(
-          label: S.plannedBranch,
+          label: S.plannedBranch.tr,
           variant: AppButtonVariant.tonal,
           onPressed: () async {
             final rule = await showDialog<TemplateRule>(
@@ -112,7 +113,7 @@ class PlanSetupScreen extends ConsumerWidget {
         ),
       if (plan.status == 'draft')
         AppButton(
-          label: S.activate,
+          label: S.activate.tr,
           onPressed: preview == null || rows.isEmpty
               ? null
               : () async {
@@ -149,9 +150,9 @@ class _LimitTile extends ConsumerWidget {
     );
     final value = row.limitValue;
     final description = mode == LimitMode.remainder
-        ? S.remainder
+        ? S.remainder.tr
         : mode == LimitMode.fixed && value == 0
-        ? S.setAmount
+        ? S.setAmount.tr
         : '${fieldAmount(value!)} ${_modes[mode]}';
     final summary = result;
     final unassigned = summary is Success<DistributionResult>
@@ -179,7 +180,7 @@ class _LimitTile extends ConsumerWidget {
             subtitle: Text(description),
             trailing: editable
                 ? IconButton(
-                    tooltip: S.editPeriod,
+                    tooltip: S.editPeriod.tr,
                     icon: const Icon(Icons.edit_outlined),
                     onPressed: () async {
                       final updated = await showDialog<(LimitMode, int?)>(
@@ -200,9 +201,9 @@ class _LimitTile extends ConsumerWidget {
           if (editable)
             TextButton.icon(
               icon: const Icon(Icons.remove_circle_outline),
-              label: const Text(S.removeLimit),
+              label: Text(S.removeLimit.tr),
               onPressed: () async {
-                if (!await _confirm(context, S.removeQuestion) ||
+                if (!await _confirm(context, S.removeQuestion.tr) ||
                     !context.mounted) {
                   return;
                 }
@@ -212,20 +213,19 @@ class _LimitTile extends ConsumerWidget {
                 if (!context.mounted) return;
                 if (response is FailureResult<void> &&
                     response.failure is ConflictFailure) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(const SnackBar(content: Text(S.cannotRemove)));
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(S.cannotRemove.tr)));
                 } else {
                   _ok(context, response);
                 }
               },
             ),
           if (summary is Success<DistributionResult>)
-            _line(S.planned, summary.value.limits[row.branchId]!),
+            _line(S.planned.tr, summary.value.limits[row.branchId]!),
           if (editable && !unassigned.isZero)
             TextButton(
               onPressed: () => change(LimitMode.remainder, null),
-              child: const Text(S.adjustRemainder),
+              child: Text(S.adjustRemainder.tr),
             ),
           if (editable &&
               mode == LimitMode.fixed &&
@@ -233,7 +233,7 @@ class _LimitTile extends ConsumerWidget {
               value! >= over.value)
             TextButton(
               onPressed: () => change(mode, value - over.value),
-              child: const Text(S.even),
+              child: Text(S.even.tr),
             ),
         ],
       ),
@@ -265,13 +265,13 @@ class _LimitDialogState extends State<_LimitDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text(S.adjust),
+    title: Text(S.adjust.tr),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           _select(
-            S.value,
+            S.value.tr,
             mode,
             _modes,
             (m) => setState(() {
@@ -288,21 +288,21 @@ class _LimitDialogState extends State<_LimitDialog> {
               mode = m;
             }),
           ),
-          if (mode != LimitMode.remainder) _number(S.value, value),
+          if (mode != LimitMode.remainder) _number(S.value.tr, value),
         ],
       ),
     ),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text(S.cancel),
+        child: Text(S.cancel.tr),
       ),
       TextButton(
         onPressed: () => Navigator.pop(context, (
           mode,
           mode == LimitMode.remainder ? null : parseField(value.text),
         )),
-        child: const Text(S.save),
+        child: Text(S.save.tr),
       ),
     ],
   );

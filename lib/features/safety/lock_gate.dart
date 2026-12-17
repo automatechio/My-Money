@@ -1,11 +1,16 @@
-// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rasid/application/providers/reminder_provider.dart';
 import 'package:rasid/application/providers/safety_provider.dart';
 import 'package:rasid/core/date/app_clock.dart';
+// ignore_for_file: deprecated_member_use
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/strings/safety_strings.dart';
+import 'package:rasid/core/theme/app_color_scheme.dart';
 import 'package:rasid/core/theme/app_theme.dart';
+import 'package:rasid/core/theme/appearance.dart';
+import 'package:rasid/core/theme/theme_controller.dart';
 import 'package:rasid/features/safety/security_screen.dart';
 
 class LockGate extends ConsumerStatefulWidget {
@@ -64,14 +69,26 @@ class _Gate extends ConsumerState<LockGate> with WidgetsBindingObserver {
       ref.watch(reminderWatcher);
       return widget.child;
     }
+    final prefs = ref.watch(appearanceProvider);
+    final mode = ref.watch(themeControllerProvider).value ?? AppThemeMode.dark;
+    final night = mode == AppThemeMode.system
+        ? MediaQuery.platformBrightnessOf(context) == Brightness.dark
+        : mode != AppThemeMode.light;
     return MaterialApp(
-      theme: AppTheme.dark,
+      locale: Locale(Language.arabic ? 'ar' : 'en'),
+      supportedLocales: const [Locale('en'), Locale('ar')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: AppTheme.resolve(
+        prefs.brand ??
+            (mode == AppThemeMode.midnightGold ? Brand.gold : Brand.navy),
+        night,
+      ),
       home: settings.hasError
           ? Scaffold(
               body: Center(
                 child: TextButton(
                   onPressed: () => ref.invalidate(safetySettingsProvider),
-                  child: const Text(SafetyStrings.retry),
+                  child: Text(SafetyStrings.retry.tr),
                 ),
               ),
             )

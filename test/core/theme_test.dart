@@ -74,7 +74,7 @@ void main() {
     );
     expect(
       tester.widget<MaterialApp>(find.byType(MaterialApp)).theme,
-      AppTheme.dark,
+      AppTheme.navyDark,
     );
     final write = container
         .read(themeControllerProvider.notifier)
@@ -88,7 +88,7 @@ void main() {
         .extension<AppTokens>()!
         .color
         .background;
-    expect(intermediate, isNot(AppColorScheme.dark.background));
+    expect(intermediate, isNot(AppTheme.navyDark.scaffoldBackgroundColor));
     expect(intermediate, isNot(AppColorScheme.midnightGold.background));
     await tester.pumpAndSettle();
     expect(

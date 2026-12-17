@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:rasid/core/icons/icon_palette.dart';
 import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 
 /// Controlled icon and colour picker. The caller owns the selected values.
@@ -50,10 +51,10 @@ class IconColorPicker extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(IconRegistry.resolve(iconKey), color: foreground),
+                DuoIcon(iconKey, color: foreground),
                 SizedBox(width: tokens.space.sm),
                 Text(
-                  AppStrings.iconPreview,
+                  AppStrings.iconPreview.tr,
                   style: tokens.text.label.copyWith(color: foreground),
                 ),
               ],
@@ -61,24 +62,11 @@ class IconColorPicker extends StatelessWidget {
           ),
         ),
         SizedBox(height: tokens.space.md),
-        Text(AppStrings.iconPickerTitle, style: tokens.text.headingS),
+        Text(AppStrings.iconPickerTitle.tr, style: tokens.text.headingS),
         SizedBox(height: tokens.space.sm),
-        Wrap(
-          spacing: tokens.space.xs,
-          runSpacing: tokens.space.xs,
-          children: [
-            for (final entry in IconRegistry.icons.entries)
-              _IconOption(
-                optionKey: entry.key,
-                icon: entry.value,
-                selected: iconKey == entry.key,
-                enabled: enabled,
-                onTap: () => onIconChanged(entry.key),
-              ),
-          ],
-        ),
+        _Catalog(iconKey: iconKey, enabled: enabled, select: onIconChanged),
         SizedBox(height: tokens.space.md),
-        Text(AppStrings.colorPickerTitle, style: tokens.text.headingS),
+        Text(AppStrings.colorPickerTitle.tr, style: tokens.text.headingS),
         SizedBox(height: tokens.space.sm),
         Wrap(
           spacing: tokens.space.xs,
@@ -101,13 +89,13 @@ class IconColorPicker extends StatelessWidget {
 class _IconOption extends StatelessWidget {
   const _IconOption({
     required this.optionKey,
-    required this.icon,
+
     required this.selected,
     required this.enabled,
     required this.onTap,
   });
   final String optionKey;
-  final IconData icon;
+
   final bool selected, enabled;
   final VoidCallback onTap;
 
@@ -115,7 +103,7 @@ class _IconOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
     final label =
-        '${AppStrings.iconOptionPrefix}: ${IconRegistry.label(optionKey)}';
+        '${AppStrings.iconOptionPrefix.tr}: ${IconRegistry.label(optionKey).tr}';
     final action = enabled ? onTap : null;
     return Tooltip(
       message: label,
@@ -136,8 +124,8 @@ class _IconOption extends StatelessWidget {
               focusColor: t.color.selectionTint,
               child: SizedBox.square(
                 dimension: t.space.touchTarget,
-                child: Icon(
-                  icon,
+                child: DuoIcon(
+                  optionKey,
                   color: selected
                       ? t.color.accentOnSubtle
                       : t.color.textPrimary,
@@ -165,7 +153,7 @@ class _ColorOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
-    final label = '${AppStrings.colorOptionPrefix}: ${option.label}';
+    final label = '${AppStrings.colorOptionPrefix.tr}: ${option.label.tr}';
     final action = enabled ? onTap : null;
     return Tooltip(
       message: label,
@@ -202,6 +190,89 @@ class _ColorOption extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Catalog extends StatefulWidget {
+  const _Catalog({
+    required this.iconKey,
+    required this.enabled,
+    required this.select,
+  });
+  final String iconKey;
+  final bool enabled;
+  final ValueChanged<String> select;
+  @override
+  State<_Catalog> createState() => _CatalogState();
+}
+
+class _CatalogState extends State<_Catalog> {
+  late String group =
+      IconRegistry.groups.entries
+          .where((e) => e.value.contains(widget.iconKey))
+          .firstOrNull
+          ?.key ??
+      IconRegistry.groups.keys.first;
+  String query = '';
+  @override
+  Widget build(BuildContext context) {
+    final space = Theme.of(context).extension<AppTokens>()!.space;
+    final keys = query.isEmpty
+        ? IconRegistry.groups[group]!
+        : IconRegistry.icons.keys.where(
+            (id) => [
+              id,
+              IconRegistry.label(id),
+              IconRegistry.label(id).tr,
+            ].join(' ').toLowerCase().contains(query),
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          enabled: widget.enabled,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            labelText: 'Search icons'.tr,
+          ),
+          onChanged: (value) =>
+              setState(() => query = value.trim().toLowerCase()),
+        ),
+        if (query.isEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final key in IconRegistry.groups.keys)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(end: space.xs),
+                    child: ChoiceChip(
+                      label: Text(key.tr),
+                      selected: group == key,
+                      onSelected: widget.enabled
+                          ? (_) => setState(() => group = key)
+                          : null,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (keys.isEmpty) Text('No icons found'.tr),
+        Wrap(
+          spacing: space.xs,
+          runSpacing: space.xs,
+          children: [
+            for (final key in keys)
+              _IconOption(
+                optionKey: key,
+                selected: widget.iconKey == key,
+                enabled: widget.enabled,
+                onTap: () => widget.select(key),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

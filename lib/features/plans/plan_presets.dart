@@ -4,27 +4,27 @@ final _library = Provider((ref) => const TemplateLibrary());
 final _personal = FutureProvider.autoDispose(
   (ref) => ref.watch(_library).load(),
 );
-const _presets = {
-  S.essentials: [
-    TemplateRule(S.needs, BranchKind.spend, LimitMode.percent, 5000),
-    TemplateRule(S.fun, BranchKind.spend, LimitMode.percent, 3000),
-    TemplateRule(S.savings, BranchKind.save, LimitMode.percent, 2000),
+Map<String, List<TemplateRule>> get _presets => {
+  S.essentials.tr: [
+    const TemplateRule(S.needs, BranchKind.spend, LimitMode.percent, 5000),
+    const TemplateRule(S.fun, BranchKind.spend, LimitMode.percent, 3000),
+    const TemplateRule(S.savings, BranchKind.save, LimitMode.percent, 2000),
   ],
-  S.everyday: [
-    TemplateRule(S.food, BranchKind.spend, LimitMode.percent, 4000),
-    TemplateRule(S.transport, BranchKind.spend, LimitMode.percent, 2000),
-    TemplateRule(S.savings, BranchKind.save, LimitMode.remainder, null),
+  S.everyday.tr: [
+    const TemplateRule(S.food, BranchKind.spend, LimitMode.percent, 4000),
+    const TemplateRule(S.transport, BranchKind.spend, LimitMode.percent, 2000),
+    const TemplateRule(S.savings, BranchKind.save, LimitMode.remainder, null),
   ],
 };
-const _kinds = {
-  BranchKind.spend: S.spend,
-  BranchKind.save: S.savings,
-  BranchKind.bills: S.bills,
-  BranchKind.debt: S.debtKind,
+Map<BranchKind, String> get _kinds => {
+  BranchKind.spend: S.spend.tr,
+  BranchKind.save: S.savings.tr,
+  BranchKind.bills: S.bills.tr,
+  BranchKind.debt: S.debtKind.tr,
 };
 
 String _ruleLabel(TemplateRule rule) => rule.mode == LimitMode.remainder
-    ? S.remainder
+    ? S.remainder.tr
     : '${fieldAmount(rule.value!)} ${_modes[rule.mode]}';
 
 class _StartOptions extends ConsumerWidget {
@@ -38,7 +38,9 @@ class _StartOptions extends ConsumerWidget {
       leading: const Icon(Icons.dashboard_customize_outlined),
       title: Text(item.key),
       subtitle: Text(
-        item.value.map((r) => '${r.name} ${_ruleLabel(r)}').join(' · '),
+        item.value
+            .map((r) => '${r.name.branchLabel} ${_ruleLabel(r)}')
+            .join(' · '),
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => choose(item.value),
@@ -50,8 +52,8 @@ class _StartOptions extends ConsumerWidget {
           child: ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.add_circle_outline),
-            title: const Text(S.blank),
-            subtitle: const Text(S.blankHint),
+            title: Text(S.blank.tr),
+            subtitle: Text(S.blankHint.tr),
             onTap: () => choose([]),
           ),
         ),
@@ -59,14 +61,14 @@ class _StartOptions extends ConsumerWidget {
         if (saved.hasError)
           TextButton(
             onPressed: () => ref.invalidate(_personal),
-            child: const Text(S.unavailable),
+            child: Text(S.unavailable.tr),
           ),
         if (saved.isLoading) const LinearProgressIndicator(),
         if (saved.value?.isNotEmpty ?? false) ...[
-          Text(S.personal, style: tokens.text.headingS),
+          Text(S.personal.tr, style: tokens.text.headingS),
           for (final entry in saved.requireValue.entries) tile(entry),
         ],
-        Text(S.starter, style: tokens.text.headingS),
+        Text(S.starter.tr, style: tokens.text.headingS),
         for (final entry in _presets.entries) tile(entry),
       ],
     );
@@ -94,18 +96,18 @@ class _SaveTemplateState extends ConsumerState<_SaveTemplate> {
       final library = ref.read(_library);
       final rules = await ref.read(_repo).rulesFor(widget.id);
       final replace = (await library.load()).containsKey(name);
-      if (!mounted || (replace && !await _confirm(context, S.overwrite))) {
+      if (!mounted || (replace && !await _confirm(context, S.overwrite.tr))) {
         return;
       }
       await library.save(name, rules, replace: replace);
       if (!mounted) return;
       ref.invalidate(_personal);
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(S.savedTemplate)));
+          .showSnackBar(SnackBar(content: Text(S.savedTemplate.tr)));
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text(S.failed)));
+            .showSnackBar(SnackBar(content: Text(S.failed.tr)));
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -114,7 +116,7 @@ class _SaveTemplateState extends ConsumerState<_SaveTemplate> {
 
   @override
   Widget build(BuildContext context) => AppButton(
-    label: S.saveTemplate,
+    label: S.saveTemplate.tr,
     leadingIcon: Icons.bookmark_add_outlined,
     variant: AppButtonVariant.tonal,
     onPressed: busy ? null : save,
@@ -131,16 +133,16 @@ class _NameTemplateState extends State<_NameTemplate> {
   String value = '';
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text(S.saveTemplate),
+    title: Text(S.saveTemplate.tr),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(S.deviceOnly),
+          Text(S.deviceOnly.tr),
           TextField(
             autofocus: true,
             maxLength: 50,
-            decoration: const InputDecoration(labelText: S.templateName),
+            decoration: InputDecoration(labelText: S.templateName.tr),
             onChanged: (v) => setState(() => value = v.trim()),
           ),
         ],
@@ -149,11 +151,11 @@ class _NameTemplateState extends State<_NameTemplate> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text(S.cancel),
+        child: Text(S.cancel.tr),
       ),
       TextButton(
         onPressed: value.isEmpty ? null : () => Navigator.pop(context, value),
-        child: const Text(S.save),
+        child: Text(S.save.tr),
       ),
     ],
   );

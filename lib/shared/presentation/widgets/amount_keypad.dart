@@ -6,6 +6,7 @@ import 'package:rasid/core/constants/app_constants.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/ledger_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/shared/presentation/widgets/press_feedback.dart';
 
@@ -85,7 +86,9 @@ class _AmountKeypadState extends State<AmountKeypad> {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              '${digits.isEmpty ? '0' : digits} ${widget.currencyCode}',
+              Language.digits(
+                '${digits.isEmpty ? '0' : digits} ${widget.currencyCode.tr}',
+              ),
               style: t.text.displayL,
             ),
           ),
@@ -126,11 +129,14 @@ class _AmountKeypadState extends State<AmountKeypad> {
                                   ? () => input('clear')
                                   : null,
                               child: key == 'back'
-                                  ? const Icon(
+                                  ? Icon(
                                       Icons.backspace_outlined,
-                                      semanticLabel: LedgerStrings.backspace,
+                                      semanticLabel: LedgerStrings.backspace.tr,
                                     )
-                                  : Text(key, style: t.text.headingM),
+                                  : Text(
+                                      Language.digits(key),
+                                      style: t.text.headingM,
+                                    ),
                             ),
                           ),
                         ),

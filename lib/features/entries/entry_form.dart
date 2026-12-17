@@ -9,6 +9,7 @@ import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/strings/ledger_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
@@ -75,12 +76,12 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     FocusScope.of(context).unfocus();
     setState(() {
       error = selected == null
-          ? LedgerStrings.choose
+          ? LedgerStrings.choose.tr
           : amount.isZero
-          ? LedgerStrings.invalid
+          ? LedgerStrings.invalid.tr
           : null;
       titleError = title.text.trim().isEmpty
-          ? LedgerStrings.requiredTitle
+          ? LedgerStrings.requiredTitle.tr
           : null;
     });
     if (selected == null || error != null || titleError != null) {
@@ -135,7 +136,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
                   currencyCode: selected.details.currency,
                 ),
               )
-            : LedgerStrings.saveError,
+            : LedgerStrings.saveError.tr,
       );
       await Scrollable.ensureVisible(amountKey.currentContext!);
       return;
@@ -173,8 +174,8 @@ class _EntryFormState extends ConsumerState<EntryForm> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(
           child: ErrorState(
-            message: AppStrings.homeLoadError,
-            retryLabel: AppStrings.retry,
+            message: AppStrings.homeLoadError.tr,
+            retryLabel: AppStrings.retry.tr,
             onRetry: () => ref.invalidate(homeContainersProvider),
           ),
         ),
@@ -183,16 +184,16 @@ class _EntryFormState extends ConsumerState<EntryForm> {
           final selected = items.where((w) => w.id == wallet).firstOrNull;
           return AppSheet(
             title: widget.entry != null
-                ? LedgerStrings.edit
+                ? LedgerStrings.edit.tr
                 : income
-                ? AppStrings.income
-                : AppStrings.purchase,
-            closeLabel: AppStrings.close,
+                ? AppStrings.income.tr
+                : AppStrings.purchase.tr,
+            closeLabel: AppStrings.close.tr,
             body: items.isEmpty
                 ? EmptyState(
-                    title: AppStrings.yourContainers,
-                    message: LedgerStrings.noWallet,
-                    actionLabel: AppStrings.createFirstContainer,
+                    title: AppStrings.yourContainers.tr,
+                    message: LedgerStrings.noWallet.tr,
+                    actionLabel: AppStrings.createFirstContainer.tr,
                     onAction: () => context.push('/home/containers/new'),
                   )
                 : AbsorbPointer(
@@ -207,7 +208,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
                       children: [
                         Expanded(
                           child: AppButton(
-                            label: AppStrings.save,
+                            label: AppStrings.save.tr,
                             isLoading: busy && !saved,
                             isSuccess: saved,
                             onPressed: busy
@@ -218,7 +219,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
                         if (widget.entry == null && widget.onSave == null)
                           Expanded(
                             child: AppButton(
-                              label: LedgerStrings.another,
+                              label: LedgerStrings.another.tr,
                               variant: AppButtonVariant.tonal,
                               onPressed: busy
                                   ? null
@@ -255,9 +256,9 @@ class _EntryFormState extends ConsumerState<EntryForm> {
         ),
         if (widget.entry == null && widget.onSave == null)
           SegmentedToggle<bool>(
-            options: const {
-              false: AppStrings.purchase,
-              true: AppStrings.income,
+            options: {
+              false: AppStrings.purchase.tr,
+              true: AppStrings.income.tr,
             },
             value: income,
             onChanged: (v) => setState(() {
@@ -269,7 +270,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
             }),
           ),
         choice(
-          LedgerStrings.container,
+          LedgerStrings.container.tr,
           {for (final w in items) w.id: w.details.name},
           selected?.id,
           (id) => setState(() {
@@ -283,7 +284,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
           controller: title,
           maxLength: 100,
           decoration: InputDecoration(
-            labelText: LedgerStrings.title,
+            labelText: LedgerStrings.title.tr,
             errorText: titleError,
           ),
         ),
@@ -308,7 +309,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
           controller: note,
           maxLength: 500,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: LedgerStrings.note),
+          decoration: InputDecoration(labelText: LedgerStrings.note.tr),
         ),
       ],
     );
@@ -326,7 +327,9 @@ class _EntryFormState extends ConsumerState<EntryForm> {
             )
             .value ??
         {};
-    final branches = {for (final e in budgets.entries) e.key: e.value.name};
+    final branches = {
+      for (final e in budgets.entries) e.key: e.value.name.branchLabel,
+    };
     final suggested = categories[category]?.branch;
     final selected = resolveBranch(
       branch: branch,
@@ -338,12 +341,12 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     final hint = budgets[selected];
     return [
       choice(
-        LedgerStrings.category,
+        LedgerStrings.category.tr,
         {
           for (final e in categories.entries)
             if (e.value.direction == 'both' ||
                 e.value.direction == (income ? 'in' : 'out'))
-              e.key: e.value.name,
+              e.key: e.value.name.tr,
         },
         category,
         (id) => setState(() {
@@ -356,7 +359,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
       ),
       if (!income)
         choice(
-          LedgerStrings.branch,
+          LedgerStrings.branch.tr,
           branches,
           selected,
           (id) => setState(() {
@@ -365,7 +368,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
           }),
         ),
       if (!income && manualBranch && (category != null || branch != null)) ...[
-        const Text(LedgerStrings.onlyThisPurchase),
+        Text(LedgerStrings.onlyThisPurchase.tr),
         if (branches.containsKey(suggested) && branch != suggested)
           TextButton(
             onPressed: () => setState(() {
@@ -373,14 +376,14 @@ class _EntryFormState extends ConsumerState<EntryForm> {
               branch = null;
             }),
             child: Text(
-              '${LedgerStrings.useSuggestion} · ${branches[suggested]}',
+              '${LedgerStrings.useSuggestion.tr} · ${branches[suggested]}',
             ),
           ),
       ] else if (!income && suggested != null)
         Text(
           selected == null
-              ? LedgerStrings.unavailable
-              : '${LedgerStrings.suggested} · ${categories[category]?.name}',
+              ? LedgerStrings.unavailable.tr
+              : '${LedgerStrings.suggested.tr} · ${categories[category]?.name.tr}',
         ),
       if (!income && hint != null) BudgetHint(budget: hint, amount: amount),
     ];
@@ -399,7 +402,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     decoration: InputDecoration(labelText: label),
     items: [
       if (optional)
-        const DropdownMenuItem(value: '', child: Text(LedgerStrings.none)),
+        DropdownMenuItem(value: '', child: Text(LedgerStrings.none.tr)),
       for (final e in options.entries)
         DropdownMenuItem(value: e.key, child: Text(e.value)),
     ],

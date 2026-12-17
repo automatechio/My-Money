@@ -2,11 +2,17 @@ import 'package:intl/intl.dart';
 import 'package:rasid/core/constants/app_constants.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 
 final class MoneyFormatter {
-  MoneyFormatter({String locale = 'en'})
-    : _whole = NumberFormat.decimalPattern(locale),
-      _fraction = NumberFormat('00', locale);
+  MoneyFormatter({String? locale})
+    : _whole = NumberFormat.decimalPattern(
+        locale ?? (Language.arabic && Language.eastern ? 'ar_EG' : 'en'),
+      ),
+      _fraction = NumberFormat(
+        '00',
+        locale ?? (Language.arabic && Language.eastern ? 'ar_EG' : 'en'),
+      );
 
   final NumberFormat _whole;
   final NumberFormat _fraction;
@@ -16,6 +22,7 @@ final class MoneyFormatter {
     String currencyCode = AppConstants.defaultCurrency,
     bool obscured = false,
   }) {
+    currencyCode = currencyCode.tr;
     if (obscured) return '${AppStrings.obscuredAmount} $currencyCode';
     final magnitude = BigInt.from(money.value).abs();
     final scale = BigInt.from(100);

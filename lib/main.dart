@@ -1,19 +1,23 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/application/providers/safety_provider.dart';
 import 'package:rasid/application/services/local_notification_service.dart';
 import 'package:rasid/core/privacy_scope.dart';
+import 'package:rasid/core/theme/app_color_scheme.dart';
 import 'package:rasid/core/theme/app_theme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
+import 'package:rasid/core/theme/appearance.dart';
 import 'package:rasid/core/theme/theme_controller.dart';
 import 'package:rasid/features/safety/lock_gate.dart';
 import 'package:rasid/navigation/app_router.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadAppearance();
   runApp(const ProviderScope(child: LockGate(child: RasidApp())));
 }
 
@@ -23,6 +27,7 @@ Future<void> checkReminders() async {
   final container = ProviderContainer();
   var success = false;
   try {
+    await loadAppearance();
     await LocalNotificationService(container.read(appDatabaseProvider)).check();
     success = true;
   } on Object {
@@ -44,16 +49,21 @@ class RasidApp extends StatelessWidget {
       final selection =
           ref.watch(themeControllerProvider).value ?? AppThemeMode.dark;
       final brightness = MediaQuery.platformBrightnessOf(context);
-      final theme = switch (selection) {
-        AppThemeMode.dark => AppTheme.dark,
-        AppThemeMode.light => AppTheme.light,
-        AppThemeMode.midnightGold => AppTheme.midnightGold,
-        AppThemeMode.system =>
-          brightness == Brightness.dark ? AppTheme.dark : AppTheme.light,
-      };
+      final appearance = ref.watch(appearanceProvider);
+      final night = selection == AppThemeMode.system
+          ? brightness == Brightness.dark
+          : selection != AppThemeMode.light;
+      final brand =
+          appearance.brand ??
+          (selection == AppThemeMode.midnightGold ? Brand.gold : Brand.navy);
+      final theme = AppTheme.resolve(brand, night);
       final hidden = ref.watch(safetySettingsProvider).value?.hideBalances != 0;
       return MaterialApp.router(
         theme: theme,
+        locale: Locale(appearance.arabic ? 'ar' : 'en'),
+        supportedLocales: const [Locale('en'), Locale('ar')],
+        // ignore: deprecated_member_use
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
         builder: (context, child) =>
             PrivacyScope(obscured: hidden, child: child!),

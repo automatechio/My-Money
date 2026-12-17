@@ -11,6 +11,7 @@ import 'package:rasid/core/icons/icon_palette.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/result/result.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/data/database/app_database.dart'
     show EntryRecord, BranchRecord, MonthlyPlanRecord, PlanBranchLimitRecord;
@@ -32,18 +33,18 @@ import 'package:rasid/shared/presentation/widgets/icon_color_picker.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
 part 'branch_editor.dart';
-part 'plan_setup.dart';
+part 'payday.dart';
 part 'plan_builder.dart';
 part 'plan_presets.dart';
-part 'payday.dart';
 part 'plan_settings.dart';
+part 'plan_setup.dart';
 part 'plan_tab.dart';
 
 typedef S = PlanStrings;
-const _modes = {
-  LimitMode.percent: S.percent,
-  LimitMode.fixed: S.fixed,
-  LimitMode.remainder: S.remainder,
+Map<LimitMode, String> get _modes => {
+  LimitMode.percent: S.percent.tr,
+  LimitMode.fixed: S.fixed.tr,
+  LimitMode.remainder: S.remainder.tr,
 };
 final _repo = Provider((ref) => PlanRepository(ref.watch(appDatabaseProvider)));
 final _branchesRepo = Provider(
@@ -70,14 +71,14 @@ final _today = Provider.autoDispose(
 );
 
 String _failure(AppFailure failure) => switch (failure) {
-  ConflictFailure() => S.duplicate,
-  ValidationFailure() => S.invalid,
+  ConflictFailure() => S.duplicate.tr,
+  ValidationFailure() => S.invalid.tr,
   PlanOverAllocatedFailure(:final overage) =>
-    '${S.over} ${MoneyFormatter().format(overage)}',
-  MultipleRemainderBranchesFailure() => S.tooMany,
-  ArchivedContainerFailure() => S.different,
-  InsufficientFundsFailure() => S.insufficient,
-  _ => S.failed,
+    '${S.over.tr} ${MoneyFormatter().format(overage)}',
+  MultipleRemainderBranchesFailure() => S.tooMany.tr,
+  ArchivedContainerFailure() => S.different.tr,
+  InsufficientFundsFailure() => S.insufficient.tr,
+  _ => S.failed.tr,
 };
 bool _ok<T>(BuildContext context, Result<T> result) {
   if (!context.mounted) return false;
@@ -90,11 +91,9 @@ bool _ok<T>(BuildContext context, Result<T> result) {
 }
 
 Widget _waiting(bool error) => Scaffold(
-  appBar: AppBar(title: const Text(S.plan)),
+  appBar: AppBar(title: Text(S.plan.tr)),
   body: Center(
-    child: error
-        ? const Text(S.loadingError)
-        : const CircularProgressIndicator(),
+    child: error ? Text(S.loadingError.tr) : const CircularProgressIndicator(),
   ),
 );
 Widget _page(String title, List<Widget> children) => Scaffold(
@@ -163,11 +162,11 @@ Future<bool> _confirm(BuildContext context, String message) async =>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: const Text(S.cancel),
+            child: Text(S.cancel.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text(S.confirm),
+            child: Text(S.confirm.tr),
           ),
         ],
       ),

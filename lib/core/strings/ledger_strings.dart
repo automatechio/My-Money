@@ -1,3 +1,5 @@
+import 'package:rasid/core/strings/locale.dart';
+
 abstract final class LedgerStrings {
   static const more = 'Load more',
       archiveConfirm = 'Archive this container?',
@@ -65,6 +67,7 @@ abstract final class LedgerStrings {
       other = 'Other',
       choose = 'Choose a container',
       noWallet = 'Create a container before adding an entry.';
-  static String available(String name, String amount) =>
-      '$name only has $amount';
+  static String available(String name, String amount) => Language.arabic
+      ? 'المتاح في $name هو $amount فقط'
+      : '$name only has $amount';
 }

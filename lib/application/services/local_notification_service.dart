@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/strings/reminder_strings.dart';
 import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
@@ -12,7 +13,7 @@ class LocalNotificationService {
   final plugin = FlutterLocalNotificationsPlugin();
   Future<bool?> init() => plugin.initialize(
     settings: const InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      android: AndroidInitializationSettings('rasid_notification'),
     ),
   );
   Future<void> syncSchedule() async {
@@ -96,8 +97,8 @@ class LocalNotificationService {
         await init();
         await plugin.show(
           id: id.hashCode & 0x7fffffff,
-          title: 'Rasīd',
-          body: reminderLabels[key],
+          title: 'Rasīd'.tr,
+          body: reminderLabels[key]?.tr,
           notificationDetails: const NotificationDetails(
             android: AndroidNotificationDetails('rasid_reminders', 'Rasīd'),
           ),

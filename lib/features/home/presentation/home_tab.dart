@@ -12,6 +12,7 @@ import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
@@ -36,9 +37,8 @@ class HomeTab extends ConsumerWidget {
     final reorder = ref.watch(homeReorderProvider);
     ref.listen(homeReorderProvider, (previous, next) {
       if (next.hasError || next.value is FailureResult<void>) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text(AppStrings.reorderError)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(AppStrings.reorderError.tr)));
       }
     });
     final failed = containers.hasError || totals.hasError;
@@ -53,12 +53,12 @@ class HomeTab extends ConsumerWidget {
         slivers: [
           SliverAppBar(
             pinned: true,
-            title: const Text(AppStrings.home),
+            title: Text(AppStrings.home.tr),
             actions: [
               IconButton(
                 tooltip: PrivacyScope.hidden(context)
-                    ? SafetyStrings.show
-                    : SafetyStrings.privacy,
+                    ? SafetyStrings.show.tr
+                    : SafetyStrings.privacy.tr,
                 icon: Icon(
                   PrivacyScope.hidden(context)
                       ? Icons.visibility_outlined
@@ -72,7 +72,7 @@ class HomeTab extends ConsumerWidget {
                   } on Exception {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text(SafetyStrings.error)),
+                        SnackBar(content: Text(SafetyStrings.error.tr)),
                       );
                     }
                   }
@@ -88,8 +88,8 @@ class HomeTab extends ConsumerWidget {
               children: [
                 if (failed)
                   ErrorState(
-                    message: AppStrings.homeLoadError,
-                    retryLabel: AppStrings.retry,
+                    message: AppStrings.homeLoadError.tr,
+                    retryLabel: AppStrings.retry.tr,
                     onRetry: () {
                       ref.invalidate(homeContainersProvider);
                       ref.invalidate(homeTotalsProvider);
@@ -124,7 +124,7 @@ class HomeTab extends ConsumerWidget {
                               SizedBox(width: tokens.space.sm),
                               Expanded(
                                 child: Text(
-                                  AppStrings.netWorth,
+                                  AppStrings.netWorth.tr,
                                   style: tokens.text.label,
                                 ),
                               ),
@@ -151,19 +151,19 @@ class HomeTab extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          AppStrings.yourContainers,
+                          AppStrings.yourContainers.tr,
                           style: tokens.text.headingM,
                         ),
                       ),
                       IconButton(
-                        tooltip: AppStrings.archivedContainers,
+                        tooltip: AppStrings.archivedContainers.tr,
                         icon: const Icon(Icons.inventory_2_outlined),
                         onPressed: () =>
                             context.push('/home/containers/archived'),
                       ),
                       if (rows.isNotEmpty)
                         IconButton.filledTonal(
-                          tooltip: AppStrings.createContainer,
+                          tooltip: AppStrings.createContainer.tr,
                           icon: const Icon(Icons.add),
                           onPressed: () => context.push('/home/containers/new'),
                         ),
@@ -173,9 +173,9 @@ class HomeTab extends ConsumerWidget {
                   if (rows.isEmpty)
                     EmptyState(
                       key: const ValueKey('home-empty'),
-                      title: AppStrings.yourContainers,
-                      message: AppStrings.emptyHome,
-                      actionLabel: AppStrings.createFirstContainer,
+                      title: AppStrings.yourContainers.tr,
+                      message: AppStrings.emptyHome.tr,
+                      actionLabel: AppStrings.createFirstContainer.tr,
                       onAction: () => context.push('/home/containers/new'),
                     ),
                   SizedBox(height: tokens.space.sm),
@@ -246,8 +246,8 @@ class _ContainerCard extends StatelessWidget {
         children: [
           CircleAvatar(
             backgroundColor: color,
-            child: Icon(
-              IconRegistry.resolve(container.details.icon),
+            child: DuoIcon(
+              container.details.icon,
               color: IconPalette.foreground(color),
             ),
           ),
@@ -274,7 +274,7 @@ class _ContainerCard extends StatelessWidget {
           ),
           AppIconButton(
             icon: Icons.edit_outlined,
-            label: AppStrings.editContainer,
+            label: AppStrings.editContainer.tr,
             onPressed: () =>
                 context.push('/home/containers/${container.id}/edit'),
           ),
@@ -283,7 +283,7 @@ class _ContainerCard extends StatelessWidget {
             index: index,
             enabled: enabled,
             child: Semantics(
-              label: AppStrings.reorderContainer,
+              label: AppStrings.reorderContainer.tr,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minWidth: tokens.space.touchTarget,
@@ -300,10 +300,10 @@ class _ContainerCard extends StatelessWidget {
 }
 
 String _typeLabel(ContainerType type) => switch (type) {
-  ContainerType.cash => AppStrings.containerTypeCash,
-  ContainerType.bank => AppStrings.containerTypeBank,
-  ContainerType.card => AppStrings.containerTypeCard,
-  ContainerType.mobileWallet => AppStrings.containerTypeMobileWallet,
-  ContainerType.savings => AppStrings.containerTypeSavings,
-  ContainerType.other => AppStrings.containerTypeOther,
+  ContainerType.cash => AppStrings.containerTypeCash.tr,
+  ContainerType.bank => AppStrings.containerTypeBank.tr,
+  ContainerType.card => AppStrings.containerTypeCard.tr,
+  ContainerType.mobileWallet => AppStrings.containerTypeMobileWallet.tr,
+  ContainerType.savings => AppStrings.containerTypeSavings.tr,
+  ContainerType.other => AppStrings.containerTypeOther.tr,
 };

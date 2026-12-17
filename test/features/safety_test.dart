@@ -9,9 +9,15 @@ import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/core/theme/app_theme.dart';
+import 'package:rasid/core/theme/theme_controller.dart';
 import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/features/safety/lock_gate.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
+
+class _LockedTheme extends ThemeController {
+  @override
+  Stream<AppThemeMode> build() => Stream.value(AppThemeMode.dark);
+}
 
 void main() {
   testWidgets('locked launch never builds the ledger', (tester) async {
@@ -24,6 +30,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          themeControllerProvider.overrideWith(_LockedTheme.new),
           safetySettingsProvider.overrideWith(
             (ref) => Stream.value(settings!.copyWith(lockEnabled: 1)),
           ),
