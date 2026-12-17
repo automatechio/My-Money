@@ -148,7 +148,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 routes: [
                   page('appearance', (s) => const AppearanceScreen()),
                   page('privacy', (s) => const PrivacyScreen()),
-                  page('updates', (s) => const UpdatesScreen()),
+                  page(
+                    'updates',
+                    (s) => UpdatesScreen(
+                      check: s.uri.queryParameters['check'] == '1',
+                    ),
+                  ),
                   page('notifications', (s) => const ReminderScreen()),
                   page('plan', (s) => const PlanSettingsScreen()),
                   page('security', (s) => const SecurityScreen()),

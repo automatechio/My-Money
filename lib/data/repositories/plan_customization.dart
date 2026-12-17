@@ -203,8 +203,8 @@ extension CustomPlans on PlanRepository {
     );
     return PlanBranchLimitsCompanion(
       name: Value(custom ? rule.name : identity.name),
-      icon: Value(custom ? rule.icon : identity.icon),
-      color: Value(custom ? rule.color : identity.color),
+      icon: Value(rule.icon),
+      color: Value(rule.color),
       kind: Value(rule.kind.sqlValue),
       monthEndRule: Value(rule.monthEndRule ?? identity.monthEndRule),
       alertAtBp: Value(rule.alertAtBp ?? identity.alertAtBp),

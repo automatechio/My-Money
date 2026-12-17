@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:rasid/application/providers/app_database_provider.dart';
 import 'package:rasid/application/providers/safety_provider.dart';
 import 'package:rasid/application/services/local_notification_service.dart';
 import 'package:rasid/core/privacy_scope.dart';
-import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_color_scheme.dart';
 import 'package:rasid/core/theme/app_theme.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
@@ -20,7 +20,11 @@ import 'package:rasid/navigation/app_router.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadAppearance();
-  runApp(const ProviderScope(child: LockGate(child: RasidApp())));
+  runApp(
+    const ProviderScope(
+      child: LockGate(child: UnlockedEvents(child: RasidApp())),
+    ),
+  );
 }
 
 @pragma('vm:entry-point')
@@ -77,25 +81,7 @@ class RasidApp extends StatelessWidget {
         builder: (context, child) => PrivacyScope(
           obscured: hidden,
           easternDigits: appearance.eastern,
-          child: capture == null
-              ? child!
-              : Column(
-                  children: [
-                    Material(
-                      child: SafeArea(
-                        bottom: false,
-                        child: TextButton.icon(
-                          icon: const Icon(Icons.screenshot),
-                          label: Text('Stop screenshots'.tr),
-                          onPressed: () async {
-                            await ref.read(captureProvider.notifier).stop();
-                          },
-                        ),
-                      ),
-                    ),
-                    Expanded(child: child!),
-                  ],
-                ),
+          child: child!,
         ),
         routerConfig: ref.watch(appRouterProvider),
         themeAnimationDuration: MotionConfig.of(context)
@@ -104,4 +90,73 @@ class RasidApp extends StatelessWidget {
       );
     },
   );
+}
+
+class UnlockedEvents extends ConsumerStatefulWidget {
+  const UnlockedEvents({required this.child, super.key});
+  final Widget child;
+  @override
+  ConsumerState<UnlockedEvents> createState() => _UnlockedEvents();
+}
+
+class _UnlockedEvents extends ConsumerState<UnlockedEvents>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    schedule();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) schedule();
+  }
+
+  void schedule() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final router = ref.read(appRouterProvider);
+      try {
+        if (await const MethodChannel('rasid/updates')
+                    .invokeMethod<bool>('opened') ==
+                true &&
+            mounted) {
+          router.go('/settings/updates?check=1');
+        }
+      } on Exception {
+        /* Android only */
+      }
+      try {
+        final mask = await const FlutterSecureStorage().read(
+          key: 'capture.preference',
+        );
+        if (!mounted ||
+            mask == null ||
+            WidgetsBinding.instance.lifecycleState !=
+                AppLifecycleState.resumed) {
+          return;
+        }
+        final path = router.routerDelegate.currentConfiguration.uri.path;
+        if (path == '/settings/security' ||
+            path == '/settings/backup' ||
+            ref.read(captureProvider) != null) {
+          return;
+        }
+        await ref.read(captureProvider.notifier).start(mask == 'hide');
+      } on Exception {
+        /* Default to protected. */
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

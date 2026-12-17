@@ -18,7 +18,9 @@ void main() {
             return {'version': '1.0.3', 'enabled': enabled, 'allowed': false};
           case 'check':
             if (offline) throw PlatformException(code: 'unavailable');
-            return version;
+            return version == null
+                ? null
+                : {'version': version, 'notes': 'Improved plans'};
           case 'download':
             download = true;
             return null;
@@ -55,6 +57,11 @@ void main() {
       version = '1.0.10';
       await check();
       expect(find.textContaining('1.0.10'), findsOneWidget);
+      expect(find.text('Improved plans'), findsOneWidget);
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(download, isFalse);
+      await check();
       await tester.tap(find.text(UpdateLabels.download));
       await tester.pumpAndSettle();
       expect(download, isTrue);

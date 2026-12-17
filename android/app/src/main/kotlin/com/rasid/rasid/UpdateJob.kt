@@ -10,7 +10,6 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -52,7 +51,9 @@ internal class ReleaseChecks(private val context: Context) {
     }
 
     // Only the public release endpoint is contacted. No ledger, ID or auth token.
+    var offer: ApkUpdate? = null
     fun check(): String? {
+        offer = null
         val connection = URL("https://api.github.com/repos/$REPOSITORY/releases/latest")
             .openConnection() as HttpsURLConnection
         return try {
@@ -79,13 +80,15 @@ internal class ReleaseChecks(private val context: Context) {
             require(tag.startsWith("v"))
             val version = tag.substring(1)
             if (!ReleaseVersion.newer(version, current)) return null
-            val url = download(version)
+            val urls = listOf(download(version, true), download(version, false))
             val assets = data.getJSONArray("assets")
-            check((0 until assets.length()).any { i ->
-                val asset = assets.getJSONObject(i)
-                asset.optString("state") == "uploaded" &&
-                    asset.optString("browser_download_url") == url && asset.optLong("size") > 0
-            })
+            val available = (0 until assets.length()).map { assets.getJSONObject(it) }
+                .filter { it.optString("state") == "uploaded" }
+                .associateBy { it.getString("browser_download_url") }
+            val url = urls.first { it in available }
+            val asset = available.getValue(url)
+            offer = ApkUpdate(version, url, data.optString("body").substringBefore("Android · Rasīd").trim().take(4000),
+                asset.getLong("size"), asset.getString("digest"))
             version
         } finally {
             connection.disconnect()
@@ -93,7 +96,7 @@ internal class ReleaseChecks(private val context: Context) {
     }
 
     @Suppress("DEPRECATION")
-    private fun download(version: String): String {
+    private fun download(version: String, modern: Boolean): String {
         require(ReleaseVersion.newer(version, current))
         val abi = when (info.versionCode / 1000) {
             1 -> "armeabi-v7a"
@@ -101,10 +104,11 @@ internal class ReleaseChecks(private val context: Context) {
             4 -> "x86_64"
             else -> Build.SUPPORTED_ABIS.first()
         }
-        return "https://github.com/$REPOSITORY/releases/download/v$version/app-$abi-release.apk"
+        val name = if (modern) "Rasid-$version-Android-$abi.apk" else "app-$abi-release.apk"
+        return "https://github.com/$REPOSITORY/releases/download/v$version/$name"
     }
 
-    fun intent(version: String) = Intent(Intent.ACTION_VIEW, Uri.parse(download(version)))
+    private fun intent() = Intent(context, MainActivity::class.java).setAction("com.rasid.rasid.UPDATES").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
     fun announce(version: String) {
         if (!enabled || !allowed || prefs.getString("notified", null) == version) return
@@ -116,7 +120,7 @@ internal class ReleaseChecks(private val context: Context) {
                 NotificationChannel(CHANNEL, localized.getString(R.string.update_channel), NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
-        val action = PendingIntent.getActivity(context, JOB_ID, intent(version),
+        val action = PendingIntent.getActivity(context, JOB_ID, intent(),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val message = NotificationCompat.Builder(context, CHANNEL)
             .setContentTitle(localized.getString(R.string.update_available, version))

@@ -10,7 +10,7 @@ import io.flutter.plugin.common.MethodChannel
 
 internal class UpdateChannel(private val activity: Activity) {
     private val checks = ReleaseChecks(activity.applicationContext)
-    private var offered: String? = null
+    private var offered: ApkUpdate? = null
     private var pending = false
 
     fun attach(engine: FlutterEngine) {
@@ -19,6 +19,11 @@ internal class UpdateChannel(private val activity: Activity) {
             .setMethodCallHandler { call, result ->
                 try {
                     when (call.method) {
+                        "opened" -> {
+                            val open = activity.intent.action == "com.rasid.rasid.UPDATES"
+                            if (open) activity.intent.action = null
+                            result.success(open)
+                        }
                         "language" -> {
                             activity.getSharedPreferences("app_updates", 0).edit()
                                 .putBoolean("arabic", call.arguments == true).apply()
@@ -38,9 +43,24 @@ internal class UpdateChannel(private val activity: Activity) {
                             result.success(null)
                         }
                         "download" -> {
-                            val version = requireNotNull(offered)
-                            activity.startActivity(checks.intent(version))
-                            result.success(null)
+                            val candidate = requireNotNull(offered)
+                            check(!pending)
+                            if (Build.VERSION.SDK_INT >= 26 && !activity.packageManager.canRequestPackageInstalls()) {
+                                if(call.arguments!=true) activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    android.net.Uri.parse("package:" + activity.packageName)))
+                                result.success("permission")
+                                return@setMethodCallHandler
+                            }
+                            pending = true
+                            Thread {
+                                val file = runCatching { candidate.fetch(activity) }
+                                activity.runOnUiThread {
+                                    pending = false
+                                    runCatching { candidate.install(activity, file.getOrThrow()) }
+                                        .onSuccess { result.success(null) }
+                                        .onFailure { result.error("install", null, null) }
+                                }
+                            }.start()
                         }
                         "check" -> {
                             if (pending) {
@@ -52,9 +72,9 @@ internal class UpdateChannel(private val activity: Activity) {
                                 val update = runCatching { checks.check() }
                                 activity.runOnUiThread {
                                     pending = false
-                                    offered = update.getOrNull()
+                                    offered = checks.offer
                                     if (update.isFailure) result.error("unavailable", null, null)
-                                    else result.success(offered)
+                                    else result.success(offered?.let { mapOf("version" to it.version, "notes" to it.notes) })
                                 }
                             }.start()
                         }

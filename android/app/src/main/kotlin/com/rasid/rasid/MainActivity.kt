@@ -14,6 +14,10 @@ class MainActivity : FlutterFragmentActivity() {
     private var pending: MethodChannel.Result? = null
     private var backup: String? = null
     private var foreground = false
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
     override fun onResume() {
         super.onResume()
         foreground = true

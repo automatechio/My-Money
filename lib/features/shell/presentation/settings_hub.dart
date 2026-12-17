@@ -319,12 +319,13 @@ class PrivacyScreen extends ConsumerWidget {
 }
 
 class UpdatesScreen extends StatelessWidget {
-  const UpdatesScreen({super.key});
+  const UpdatesScreen({this.check = false, super.key});
+  final bool check;
   @override
   Widget build(BuildContext context) => AppScaffold(
     title: 'App and updates'.tr,
     children: [
-      const UpdateSettings(),
+      UpdateSettings(check: check),
       ListTile(
         leading: const Icon(Icons.description_outlined),
         title: Text('Licenses'.tr),

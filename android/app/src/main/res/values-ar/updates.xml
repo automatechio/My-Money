@@ -1,5 +1,5 @@
 <resources>
     <string name="update_channel">تحديثات التطبيق</string>
     <string name="update_available">يتوفر إصدار جديد من رصيد %1$s</string>
-    <string name="update_action">اضغط لتنزيل التحديث من GitHub.</string>
+    <string name="update_action">اضغط لمراجعة التحديث.</string>
 </resources>

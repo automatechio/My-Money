@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -45,18 +46,28 @@ def publish(folder, tag, revision, notes, files, *, prerelease=False):
         run("git", "push", "origin", revision + ":" + ref)
     elif found.splitlines()[-1].split()[0] != revision:
         raise ValueError("Remote tag points to another commit")
+    names = [n for n in files if n.endswith(".apk")]
     if not existing:
         with tempfile.TemporaryDirectory() as tmp:
             body = Path(tmp) / "notes.md"
-            body.write_text(notes + "\n\nAndroid · Rasīd\n\n"
-                            "- ARM64 phones — app-arm64-v8a-release.apk\n"
-                            "- Older ARM phones — app-armeabi-v7a-release.apk\n"
-                            "- Emulator — app-x86_64-release.apk\n", encoding="utf8")
+            body.write_text(notes + "\n\nAndroid · Rasīd\n\n" +
+                            "".join(f"- {n}\n" for n in names), encoding="utf8")
             run("gh", "release", "create", tag, "-R", REPO, "--verify-tag", "--draft",
                 "--title", f"Rasīd {tag}", "--notes-file", str(body))
     # Resume an interrupted draft, never clobber assets on a published release.
     assets = [folder / name for name in files] + [folder / "SHA256SUMS.txt"]
-    hashes = {**files, "SHA256SUMS.txt": hashlib.sha256(assets[-1].read_bytes()).hexdigest()}
+    # Older installed versions request these exact URLs.
+    files = dict(files)
+    for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
+        modern = f"Rasid-{tag[1:]}-Android-{abi}.apk"
+        if modern in files:
+            alias = f"app-{abi}-release.apk"
+            compat = folder / "compat"
+            compat.mkdir(exist_ok=True)
+            shutil.copyfile(folder / modern, compat / alias)
+            assets.append(compat / alias)
+            files[alias] = files[modern]
+    hashes = {**files, "SHA256SUMS.txt": hashlib.sha256((folder / "SHA256SUMS.txt").read_bytes()).hexdigest()}
     def uploaded():
         data = json.loads(run("gh", "release", "view", tag, "-R", REPO, "--json", "assets,isDraft"))
         if not data["isDraft"]:

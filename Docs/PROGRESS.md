@@ -1,9 +1,10 @@
 # PROGRESS
 
 ## Current
+Next is the [Plan journey interview](feedback/13-plan-dialogue.md), starting with payday. Confirm navigation before redesign. See PROJECT_MAP.md for desktop managers. Verify remembered screenshots and signed Android upgrade on device (notification, permission, cancel, install, data retained). No release or push requested.
 E and F implemented. G local checks complete. Next is device acceptance and dark preview approval. Read [G evidence and remaining gates](feedback/12-phase-g.md) and [installation review](feedback/01-installation.md). Need the exact installation warning, phone model, OS and source. No release, signing, upload or push without owner instruction.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
-Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.4+6. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
+Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android project version 1.0.5+7. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.

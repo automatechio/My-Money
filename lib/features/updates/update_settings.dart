@@ -16,14 +16,15 @@ abstract final class UpdateLabels {
       failed =
           'Could not check for updates. Check your connection and try again.',
       actionFailed = 'Could not complete this action. Try again.',
-      download = 'Download from GitHub',
+      download = 'Update',
       latest = 'You’re up to date.',
       available = 'Update available',
       installed = 'Installed version';
 }
 
 class UpdateSettings extends StatefulWidget {
-  const UpdateSettings({super.key});
+  const UpdateSettings({this.check = false, super.key});
+  final bool check;
   @override
   State<UpdateSettings> createState() => _UpdateSettingsState();
 }
@@ -32,13 +33,19 @@ class _UpdateSettingsState extends State<UpdateSettings>
     with WidgetsBindingObserver {
   static const channel = MethodChannel('rasid/updates');
   String? installed, latest, error;
+  String notes = '';
+  bool downloading = false, permissionPending = false;
   bool enabled = false, allowed = false, busy = false, checked = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    unawaited(_status());
+    unawaited(
+      _status().then((_) {
+        if (mounted && widget.check) return _action('check');
+      }),
+    );
   }
 
   @override
@@ -51,6 +58,10 @@ class _UpdateSettingsState extends State<UpdateSettings>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(_status());
+      if (permissionPending && !busy) {
+        permissionPending = false;
+        unawaited(_action('download', true));
+      }
     }
   }
 
@@ -73,6 +84,11 @@ class _UpdateSettingsState extends State<UpdateSettings>
   Future<void> _action(String method, [bool? value]) async {
     if (busy) return;
     setState(() {
+      downloading = method == 'download';
+      if (method == 'check') {
+        latest = null;
+        checked = false;
+      }
       busy = true;
       error = null;
     });
@@ -80,8 +96,43 @@ class _UpdateSettingsState extends State<UpdateSettings>
       final result = await channel.invokeMethod<Object?>(method, value);
       if (!mounted) return;
       if (method == 'check') {
-        latest = result as String?;
+        latest = result is Map
+            ? result['version'] as String?
+            : result as String?;
+        notes = result is Map ? result['notes'] as String? ?? '' : '';
         checked = true;
+        if (latest != null) {
+          final update = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              scrollable: true,
+              title: Text('${UpdateLabels.available.tr} · $latest'),
+              content: Text(
+                notes.isEmpty
+                    ? '${UpdateLabels.installed.tr} · $installed'
+                    : notes,
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text('Not now'.tr),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(UpdateLabels.download.tr),
+                ),
+              ],
+            ),
+          );
+          if (!mounted) return;
+          if (update == true) {
+            busy = false;
+            await _action('download');
+          }
+        }
+      } else if (method == 'download' && result == 'permission') {
+        permissionPending = value != true;
+        error = 'Allow installation for Rasīd and return here.'.tr;
       } else if (method == 'setAutomatic') {
         if (result != true) {
           error = UpdateLabels.actionFailed.tr;
@@ -125,17 +176,27 @@ class _UpdateSettingsState extends State<UpdateSettings>
         OutlinedButton.icon(
           onPressed: busy ? null : () => _action('check'),
           icon: const Icon(Icons.refresh),
-          label: Text(busy ? UpdateLabels.checking.tr : UpdateLabels.check.tr),
+          label: Text(
+            busy
+                ? downloading
+                      ? 'Downloading and verifying…'.tr
+                      : UpdateLabels.checking.tr
+                : UpdateLabels.check.tr,
+          ),
         ),
-        if (error != null)
-          Text(error!)
-        else if (!busy && checked)
+        if (error != null) Text(error!),
+        if (!busy && checked && (error == null || latest != null))
           if (latest == null)
             Text(UpdateLabels.latest.tr)
           else
             ListTile(
               title: Text('${UpdateLabels.available.tr} · $latest'),
-              subtitle: Text(UpdateLabels.download.tr),
+              subtitle: Text(
+                [
+                  notes,
+                  UpdateLabels.download.tr,
+                ].where((s) => s.isNotEmpty).join('\n'),
+              ),
               trailing: const Icon(Icons.download),
               onTap: () => _action('download'),
             ),

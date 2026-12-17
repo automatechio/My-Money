@@ -1,3 +1,5 @@
+import 'package:rasid/core/strings/label_overrides.dart';
+
 // The isolate uses one locale. Financial rows keep their original text.
 abstract final class Language {
   static String input(String value) => value
@@ -33,10 +35,20 @@ extension Translation on String {
       : this;
   String get dateLabel => Language.digits(this);
 
-  String get tr => Language.arabic ? _ar[this] ?? this : this;
+  String get tr => Language.arabic
+      ? arabicLabels[this] ?? _ar[this] ?? this
+      : englishLabels[this] ?? this;
 }
 
 const _ar = <String, String>{
+  'Not now': 'ليس الآن',
+  'Allow installation for Rasīd and return here.':
+      'اسمح بالتثبيت من تطبيق رصيد ثم ارجع هنا.',
+  'Downloading and verifying…': 'جارٍ التنزيل والتحقق…',
+  'Allow screenshots': 'السماح بلقطات الشاشة',
+  'Remember after reopening': 'تذكّر الاختيار بعد إعادة فتح التطبيق',
+  'Recordings can expose private data. Only enable this on a trusted device.':
+      'تسجيل الشاشة قد يكشف بياناتك الخاصة. فعّل الخيار فقط على جهاز موثوق.',
   'Next period after carry': 'توزيع الفترة القادمة بعد الترحيل',
   'Periods, branches and templates': 'الفترات والفروع والقوالب',
   'Privacy and security': 'الخصوصية والأمان',
@@ -615,7 +627,7 @@ const _ar = <String, String>{
       'أضف دخلك أو اربطه ثم راجع التوزيع.',
   'Review your branches and activate the plan.': 'راجع فروعك وفعّل الخطة.',
   'Left in branches': 'المتبقي في الفروع',
-  'Shared branch settings': 'إعدادات الفروع المشتركة',
+  'Shared branch settings': 'إدارة الفروع المحفوظة',
   'Changes here apply to future plans. In Set up plan, tap a branch to edit only that period.': 'التعديلات هنا للخطط الجديدة. من إعداد الخطة اضغط على الفرع لتعديل الفترة دي فقط.',
   'Choose a new name to change the type of a shared branch.':
       'اختر اسمًا جديدًا لتغيير نوع فرع مشترك.',

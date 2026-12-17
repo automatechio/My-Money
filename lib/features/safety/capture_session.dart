@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:rasid/application/providers/safety_provider.dart';
 import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/features/safety/security_screen.dart';
@@ -66,31 +67,55 @@ class CaptureTile extends ConsumerWidget {
   const CaptureTile({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (kIsWeb ||
-        defaultTargetPlatform != TargetPlatform.android ||
-        ref.watch(captureProvider) != null) {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
       return const SizedBox.shrink();
+    }
+    const storage = FlutterSecureStorage();
+    if (ref.watch(captureProvider) != null) {
+      return ListTile(
+        leading: const Icon(Icons.no_photography_outlined),
+        title: Text('Stop screenshots'.tr),
+        onTap: () async {
+          try {
+            await storage.delete(key: 'capture.preference');
+          } on Exception {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Could not change screenshot protection'.tr),
+                ),
+              );
+            }
+          }
+          if (context.mounted) await ref.read(captureProvider.notifier).stop();
+        },
+      );
     }
     final prefs = ref.watch(safetySettingsProvider).value;
     return ListTile(
       leading: const Icon(Icons.screenshot),
-      title: Text('Allow screenshots this session'.tr),
+      title: Text('Allow screenshots'.tr),
       onTap: prefs == null
           ? null
           : () async {
-              var hide = true;
+              var hide = true, remember = false;
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (ctx) => StatefulBuilder(
                   builder: (ctx, update) => AlertDialog(
                     scrollable: true,
-                    title: Text('Allow screenshots this session'.tr),
+                    title: Text('Allow screenshots'.tr),
                     content: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'Recording and sharing can expose names and notes. Protection resumes when leaving the app.'
+                          'Recordings can expose private data. Only enable this on a trusted device.'
                               .tr,
+                        ),
+                        CheckboxListTile(
+                          value: remember,
+                          title: Text('Remember after reopening'.tr),
+                          onChanged: (v) => update(() => remember = v ?? false),
                         ),
                         CheckboxListTile(
                           value: hide,
@@ -128,6 +153,24 @@ class CaptureTile extends ConsumerWidget {
               final started = await ref
                   .read(captureProvider.notifier)
                   .start(hide);
+              if (started && remember) {
+                try {
+                  await storage.write(
+                    key: 'capture.preference',
+                    value: hide ? 'hide' : 'show',
+                  );
+                } on Exception {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Could not change screenshot protection'.tr,
+                        ),
+                      ),
+                    );
+                  }
+                }
+              }
               if (!started && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(

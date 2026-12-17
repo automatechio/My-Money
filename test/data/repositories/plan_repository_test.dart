@@ -272,9 +272,23 @@ void main() {
     expect(await repo.limits(next).first, isEmpty);
     final changed = [
       const TemplateRule('Family', BranchKind.spend, LimitMode.percent, 4000),
-      const TemplateRule('Food', BranchKind.spend, LimitMode.remainder, null),
+      const TemplateRule(
+        'Food',
+        BranchKind.spend,
+        LimitMode.remainder,
+        null,
+        icon: 'bank',
+        color: '#123456',
+      ),
     ];
     expect(await repo.replaceDraft(next, changed), isA<Success<void>>());
+    final edited = (await repo.rulesFor(next)).last;
+    expect(edited.icon, 'bank');
+    expect(edited.color, '#123456');
+    expect(
+      (await repo.rulesFor(id)).firstWhere((r) => r.name == 'Food').icon,
+      rules.firstWhere((r) => r.name == 'Food').icon,
+    );
     expect((await repo.rulesFor(next)).map((r) => r.name), ['Family', 'Food']);
     expect(
       (await repo.rulesFor(id)).firstWhere((r) => r.name == 'Food').value,

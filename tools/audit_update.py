@@ -19,7 +19,9 @@ def audit(version, tools):
         raise ValueError("Unexpected release identity")
     lines = (folder / "SHA256SUMS.txt").read_text().splitlines()
     for abi, offset in release.ABIS.items():
-        apk = folder / f"app-{abi}-release.apk"
+        apk = folder / release.apk_name(version[1:], abi)
+        if apk.name not in metadata["sha256"]:
+            apk = folder / f"app-{abi}-release.apk"
         code = offset + metadata["build"]
         digest = release.verify(apk, tools, version[1:], code)
         if digest != metadata["sha256"][apk.name] or f"{digest}  {apk.name}" not in lines:

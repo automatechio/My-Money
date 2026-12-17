@@ -321,31 +321,11 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       setState(() => error = S.existingType.tr);
       return;
     }
-    final existing = branches
-        .where((b) => b.name.trim().toLowerCase() == rule.name.toLowerCase())
-        .firstOrNull;
-    Navigator.pop(
-      context,
-      existing == null
-          ? rule
-          : TemplateRule(
-              rule.name,
-              rule.kind,
-              rule.mode,
-              rule.value,
-              icon: existing.icon,
-              color: existing.color,
-            ),
-    );
+    Navigator.pop(context, rule);
   }
 
   @override
   Widget build(BuildContext context) {
-    final existing = (ref.watch(_branches).value ?? <BranchRecord>[])
-        .where(
-          (b) => b.name.trim().toLowerCase() == name.text.trim().toLowerCase(),
-        )
-        .firstOrNull;
     return AlertDialog(
       title: Text(S.branch.tr),
       content: SingleChildScrollView(
@@ -363,22 +343,15 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             _select(S.value.tr, mode, _modes, (v) => setState(() => mode = v)),
             if (mode != LimitMode.remainder) _number(_modes[mode]!, amount),
             if (error != null) Text(error!),
-            if (existing != null && widget.rule?.sourceId == null)
-              ListTile(
-                leading: _symbol(context, existing.icon, existing.color),
-                title: Text(S.branchLibrary.tr),
-                onTap: () => context.push('/plan/branch/${existing.id}/edit'),
-              )
-            else
-              SizedBox(
-                width: MediaQuery.sizeOf(context).width,
-                child: IconColorPicker(
-                  iconKey: icon,
-                  colorHex: color,
-                  onIconChanged: (v) => setState(() => icon = v),
-                  onColorChanged: (v) => setState(() => color = v),
-                ),
+            SizedBox(
+              width: MediaQuery.sizeOf(context).width,
+              child: IconColorPicker(
+                iconKey: icon,
+                colorHex: color,
+                onIconChanged: (v) => setState(() => icon = v),
+                onColorChanged: (v) => setState(() => color = v),
               ),
+            ),
           ],
         ),
       ),

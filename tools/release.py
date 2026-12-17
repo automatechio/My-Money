@@ -46,13 +46,19 @@ def android_tools():
     return tools
 
 
+def apk_name(version, abi):
+    return f"Rasid-{version}-Android-{abi}.apk"
+
+
 def publish_verified(folder, tools):
     data = json.loads((folder/"release.json").read_text(encoding="utf8"))
     if folder.name != "v"+data["version"] or data["workingTreeChanged"]:
         raise ValueError("Release must be from a clean commit")
     files = {}
     for abi, offset in ABIS.items():
-        name = f"app-{abi}-release.apk"
+        name = apk_name(data['version'],abi)
+        if name not in data['sha256']:
+            name = f"app-{abi}-release.apk"
         files[name] = verify(folder/name, tools, data["version"], offset+data["build"])
     checksums = "".join(f"{v}  {k}\n" for k,v in files.items())
     if files != data["sha256"] or (folder/"SHA256SUMS.txt").read_text() != checksums:
@@ -69,10 +75,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--notes", help="Short description of the changes")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--prepare", action="store_true", help="Build from a clean commit and commit version for later publication")
     modes.add_argument("--local-only", action="store_true", help="Build offline without publishing")
     modes.add_argument("--resume", metavar="vX.Y.Z", help="Retry publishing an already built signed version")
     args = parser.parse_args()
-    if not args.local_only:
+    if not args.local_only and not args.prepare:
         github.check_access()
     if args.resume:
         if not re.fullmatch(r"v\d+\.\d+\.\d+", args.resume):
@@ -106,7 +113,7 @@ def main():
         if not (keys/name).is_file():
             raise FileNotFoundError(keys/name)
     tools = android_tools()
-    if not args.local_only and github.release_for(target.name):
+    if not args.local_only and not args.prepare and github.release_for(target.name):
         raise ValueError("Release exists. Use --resume to finish a draft.")
     flutter = shutil.which("flutter")
     revision = output("git","rev-parse","HEAD").strip()
@@ -127,15 +134,15 @@ def main():
             dest.mkdir()
             files={}
             for abi,offset in ABIS.items():
-                name=f"app-{abi}-release.apk"
+                name=apk_name(version,abi)
                 apk=dest/name
-                shutil.copy2(stage/"build/app/outputs/flutter-apk"/name,apk)
+                shutil.copy2(stage/"build/app/outputs/flutter-apk"/f"app-{abi}-release.apk",apk)
                 files[name]=verify(apk,tools,version,offset+build)
             date=datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             metadata=dict(version=version,build=build,date=date,notes=notes,package=APP,certificate= CERT,commit=revision,workingTreeChanged=dirty,sha256=files)
             (dest/"release.json").write_text(json.dumps(metadata,indent=2,ensure_ascii=False),encoding="utf8")
             (dest/"SHA256SUMS.txt").write_text("".join(f"{h}  {n}\n" for n,h in files.items()),encoding="ascii")
-            (dest/"RELEASE.md").write_text(f"# Rasīd {version}  ·  {build}\n\n{date}\n\n{notes}\n\nAndroid · {APP}\n\n- ARM64: app-arm64-v8a-release.apk\n- ARMv7: app-armeabi-v7a-release.apk\n- Emulator: app-x86_64-release.apk\n\nSource: {revision} (local changes: {dirty})\n\nAnalysis, tests and signature checks passed.\n",encoding="utf8")
+            (dest/"RELEASE.md").write_text(f"# Rasīd {version}  ·  {build}\n\n{date}\n\n{notes}\n\nAndroid · {APP}\n\n- ARM64: Rasid-{version}-Android-arm64-v8a.apk\n- ARMv7: Rasid-{version}-Android-armeabi-v7a.apk\n- Emulator: Rasid-{version}-Android-x86_64.apk\n\nSource: {revision} (local changes: {dirty})\n\nAnalysis, tests and signature checks passed.\n",encoding="utf8")
             if pub.read_text(encoding="utf8")!=original:
                 raise RuntimeError("Version changed during build")
             dest.rename(target)
@@ -148,7 +155,8 @@ def main():
         metadata["releaseCommit"] = output("git","rev-parse","HEAD").strip()
         (target/"release.json").write_text(json.dumps(metadata,indent=2,ensure_ascii=False),encoding="utf8")
         print(f"To retry publication: release.cmd --resume {target.name}",flush=True)
-        publish_verified(target,tools)
+        if not args.prepare:
+            publish_verified(target,tools)
 
 
 if __name__=="__main__":
