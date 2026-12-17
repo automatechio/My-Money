@@ -96,10 +96,10 @@ void main() {
             theme.brightness,
             mode == AppThemeMode.dark ? Brightness.dark : Brightness.light,
           );
-          expect(
-            theme.textTheme.bodyMedium!.fontFamily,
-            'IBM Plex Sans Arabic',
-          );
+          expect(theme.textTheme.bodyMedium!.fontFamily, 'Inter');
+          expect(theme.textTheme.displayLarge!.fontFamily, 'Space Grotesk');
+          expect(theme.textTheme.bodyMedium!.fontFamilyFallback, ['Tajawal']);
+          expect(theme.textTheme.titleMedium!.fontFamilyFallback, ['Tajawal']);
         }
       }
       await loadAppearance();

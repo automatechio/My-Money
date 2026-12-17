@@ -1,7 +1,6 @@
 // Flutter's Material API remains the UI framework for this application.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
-import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_color_scheme.dart';
 
 @immutable
@@ -136,6 +135,7 @@ class MotionConfig {
 
 @immutable
 class AppTextStyles {
+  static const arabicFallback = ['Tajawal'];
   const AppTextStyles(this.color);
   final Color color;
   TextStyle _style(
@@ -146,7 +146,9 @@ class AppTextStyles {
     bool numeric = false,
     double? letterSpacing,
   }) => TextStyle(
-    fontFamily: Language.arabic ? 'IBM Plex Sans Arabic' : family,
+    // Keep Latin glyphs (including 0–9) in the original style even in RTL.
+    fontFamily: family,
+    fontFamilyFallback: arabicFallback,
     fontSize: size,
     fontWeight: weight,
     height: height,

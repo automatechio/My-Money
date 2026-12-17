@@ -72,16 +72,18 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/Phosphor-LICENSE.txt
-    - assets/fonts/IBM-OFL.txt
+    - assets/fonts/Tajawal-OFL.txt
   fonts:
     - family: PhosphorDuotone
       fonts:
         - asset: assets/fonts/Phosphor-Duotone.ttf
-    - family: IBM Plex Sans Arabic
+    - family: Tajawal
       fonts:
-        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
-        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
-          weight: 600
+        - asset: assets/fonts/Tajawal-Regular.ttf
+        - asset: assets/fonts/Tajawal-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Tajawal-Bold.ttf
+          weight: 700
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf

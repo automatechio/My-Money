@@ -38,7 +38,7 @@ abstract final class AppTheme {
       labelSmall: text.caption,
     );
     return ThemeData(
-      fontFamily: Language.arabic ? 'IBM Plex Sans Arabic' : null,
+      fontFamilyFallback: AppTextStyles.arabicFallback,
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
