@@ -167,6 +167,57 @@ void main() {
     },
   );
   test(
+    'legacy closed period keeps transfer-based savings and limits on restore',
+    () async {
+      const rules = [
+        TemplateRule('Essentials A', BranchKind.spend, LimitMode.fixed, 200000),
+        TemplateRule('Giving A', BranchKind.spend, LimitMode.percent, 500),
+        TemplateRule(
+          'Subscriptions A',
+          BranchKind.bills,
+          LimitMode.fixed,
+          60000,
+        ),
+        TemplateRule('Reserve A', BranchKind.save, LimitMode.remainder, null),
+      ];
+      expect(await repo.replaceDraft(id, rules), isA<Success<void>>());
+      expect(await pay(800000), isA<Success<String>>());
+      expect(await repo.activate(id), isA<Success<void>>());
+      final closing = MonthEndRepository(db);
+      final next = (await closing.close(
+        await closing.review(id),
+        {},
+      ) as Success<String>).value;
+      final exported = await BackupRepository(db).export();
+      final restored = AppDatabase(NativeDatabase.memory());
+      addTearDown(restored.close);
+      await BackupRepository(restored).restore(exported);
+      final old = PlanRepository(restored);
+      expect(
+        (await old.watchPlans().first).singleWhere((p) => p.id == id).status,
+        'closed',
+      );
+      expect((await old.incomes(id).first).single.amount, 800000);
+      expect(await old.incomes(next).first, isEmpty);
+      final rows = await old.watchUsage(id).first;
+      expect(
+        {for (final r in rows) r.name: r.limit.value},
+        {
+          'Essentials A': 200000,
+          'Giving A': 40000,
+          'Subscriptions A': 60000,
+          'Reserve A': 500000,
+        },
+      );
+      expect((await MonthEndRepository(restored).review(id)).saved.value, 0);
+      expect(
+        (await restored.select(restored.containers).getSingle()).cachedBalance,
+        800000,
+      );
+      expect(await restored.planLimitIssues(), 0);
+    },
+  );
+  test(
     'closing rolls forward 600 EGP once and freezes the original limits',
     () async {
       await db.customStatement(

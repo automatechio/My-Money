@@ -1,12 +1,16 @@
 # PROGRESS
 
 ## Current
-Phase A implemented locally (2026-12-17). Next: owner chooses Arabic typeface from the preview (IBM Plex Sans Arabic remains active). Read [interface acceptance](feedback/10-interface.md). Test chosen font with Arabic and Latin digits, negative amounts and large text. Verify temporary capture and protected screens on a device before release. Then review [Phase B](feedback/10-roadmap.md) before any schema change. Group 4 still needs the exact warning and phone/OS.
+Tajawal approved for Arabic. [Phase B](feedback/11-phase-b.md) design and reference tests complete locally. Next ticket after storage review and approval: phase C independent branch snapshots and migration/restore tests. Read [roadmap](feedback/10-roadmap.md), [branch proposal](feedback/10-branches.md) and [schema](03-data-model.md). No release until remaining phases are complete per owner. Group 4 still needs the exact warning and phone/OS.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
 Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.4+6. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
+
+## Arabic typography and Phase B · local only
+- Bundled Tajawal regular, medium and bold under OFL. Inter and Space Grotesk retain Latin letters and digits. Tested Arabic and Latin text metrics at 100% and 200%. Native phone checks still pending.
+- Clean analysis and 248 tests passed. Legacy closed period restored into a fresh schema 1 database. Proposed cross-period calculations are worked examples under test only. No schema or production budget logic changes.
 
 ## Phase A · local changes since 1.0.4
 - RTL monetary animation uses the entire string. Branch symbols and colours propagate through plan creation, saved rules, spending and review. Reused branch identities keep their existing style. Historical per-period identity snapshots remain a separate proposal.
