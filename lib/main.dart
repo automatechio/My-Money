@@ -58,7 +58,11 @@ class RasidApp extends StatelessWidget {
       final brand =
           appearance.brand ??
           (selection == AppThemeMode.midnightGold ? Brand.gold : Brand.navy);
-      final theme = AppTheme.resolve(brand, night);
+      final theme = AppTheme.resolve(
+        brand,
+        night,
+        contrast: appearance.contrast,
+      );
       final capture = ref.watch(captureProvider);
       final hidden =
           capture == true ||

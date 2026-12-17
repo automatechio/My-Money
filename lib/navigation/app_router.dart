@@ -144,8 +144,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/settings',
                 builder: (context, state) =>
-                    SettingsPlaceholder(controller: controllers[3]),
+                    SettingsHub(controller: controllers[3]),
                 routes: [
+                  page('appearance', (s) => const AppearanceScreen()),
+                  page('privacy', (s) => const PrivacyScreen()),
+                  page('updates', (s) => const UpdatesScreen()),
                   page('notifications', (s) => const ReminderScreen()),
                   page('plan', (s) => const PlanSettingsScreen()),
                   page('security', (s) => const SecurityScreen()),

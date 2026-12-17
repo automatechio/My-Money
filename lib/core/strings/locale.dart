@@ -37,6 +37,19 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'Periods, branches and templates': 'الفترات والفروع والقوالب',
+  'Privacy and security': 'الخصوصية والأمان',
+  'Screenshots and app lock': 'لقطات الشاشة وقفل التطبيق',
+  'Payment dates and budget alerts': 'مواعيد السداد وتنبيهات الميزانية',
+  'Save or restore your records': 'حفظ بياناتك أو استعادتها',
+  'App and updates': 'التطبيق والتحديثات',
+  'Updates and licenses': 'التحديثات والتراخيص',
+  'Stronger dark card contrast': 'زيادة وضوح البطاقات في الوضع الداكن',
+  'Violet, Emerald and Midnight Gold': 'البنفسجي والزمردي والكحلي والذهبي',
+  'Licenses': 'التراخيص',
+  'Notifications enabled': 'الإشعارات مفعلة',
+  'Notifications disabled': 'الإشعارات غير مفعلة',
+  'Notification permission': 'إذن الإشعارات',
   'Archive only': 'أرشفة فقط',
   'Keep existing funds': 'ترحيل تمويل موجود',
   'From next income': 'التزام من الدخل القادم',

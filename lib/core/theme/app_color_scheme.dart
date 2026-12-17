@@ -139,6 +139,65 @@ class AppColorScheme {
     );
   }
 
+  /// Optional deeper backgrounds with brighter cards. Navy stays unchanged.
+  AppColorScheme enhanced(Brand brand) {
+    if (brand == Brand.navy) return branded(brand, true);
+    final (base, panel, raised, action, secondary) = switch (brand) {
+      Brand.violet => (
+        0xff10101c,
+        0xff29283f,
+        0xff393853,
+        0xffc6b4ff,
+        0xffd1cee4,
+      ),
+      Brand.emerald => (
+        0xff0b1419,
+        0xff20333a,
+        0xff30474f,
+        0xff70e1b7,
+        0xffc4d6dc,
+      ),
+      _ => (0xff0b1422, 0xff223044, 0xff32435a, 0xffe4c381, 0xffd2d7e1),
+    };
+    final accent = Color(action);
+    return AppColorScheme(
+      background: Color(base),
+      surface: Color(panel),
+      surfaceRaised: Color(raised),
+      surfaceSunken: Color(base),
+      surfaceOverlay: surfaceOverlay,
+      border: const Color(0x44ffffff),
+      borderStrong: const Color(0xffa1a6bb),
+      divider: const Color(0x26ffffff),
+      textPrimary: textPrimary,
+      textSecondary: Color(secondary),
+      textTertiary: Color(secondary),
+      textOnAccent: Color(base),
+      textInverse: textInverse,
+      accent: accent,
+      accentHover: accent,
+      accentPressed: accent,
+      accentSubtle: accent.withValues(alpha: 0.12),
+      accentOnSubtle: accent,
+      income: income,
+      expense: expense,
+      transfer: transfer,
+      savings: savings,
+      stateNormal: stateNormal,
+      stateAttention: stateAttention,
+      stateWarning: stateWarning,
+      stateOver: const Color(0xffffa8ab),
+      success: success,
+      warning: warning,
+      error: const Color(0xffffa8ab),
+      info: info,
+      focusRing: accent,
+      selectionTint: accent.withValues(alpha: 0.16),
+      skeletonBase: Color(panel),
+      skeletonHighlight: Color(raised),
+    );
+  }
+
   static const dark = AppColorScheme(
     background: PrimitiveColors.neutral950,
     surface: PrimitiveColors.neutral850,

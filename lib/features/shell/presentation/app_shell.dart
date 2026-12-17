@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rasid/application/providers/safety_provider.dart';
 import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/result/result.dart';
 import 'package:rasid/core/strings/app_strings.dart';
@@ -15,6 +16,8 @@ import 'package:rasid/features/safety/capture_session.dart';
 import 'package:rasid/features/updates/update_settings.dart';
 import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
+
+part 'settings_hub.dart';
 
 /// The four independent navigation stacks and global quick actions.
 class AppShell extends StatelessWidget {
@@ -231,148 +234,4 @@ class PlaceholderDestination extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       AppScaffold(title: title, children: [Text(AppStrings.placeholder.tr)]);
-}
-
-/// Temporary live theme selector; persistence is implemented in A7.
-class SettingsPlaceholder extends ConsumerWidget {
-  const SettingsPlaceholder({required this.controller, super.key});
-  final ScrollController controller;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final themeState = ref.watch(themeControllerProvider);
-    final mode = themeState.value ?? AppThemeMode.dark;
-    final selected = mode == AppThemeMode.midnightGold
-        ? AppThemeMode.dark
-        : mode;
-    final appearance = ref.watch(appearanceProvider);
-    final brand =
-        appearance.brand ??
-        (mode == AppThemeMode.midnightGold ? Brand.gold : Brand.navy);
-    Future<void> apply({Brand? palette, bool? arabic, bool? digits}) async {
-      try {
-        await ref
-            .read(appearanceProvider.notifier)
-            .update(brand: palette ?? brand, arabic: arabic, eastern: digits);
-      } on Exception {
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppStrings.settingsSaveError.tr)),
-          );
-        }
-      }
-    }
-
-    return AppScaffold(
-      title: AppStrings.settings.tr,
-      scrollController: controller,
-      children: [
-        if (themeState.hasError)
-          ListTile(
-            title: Text(AppStrings.settingsError.tr),
-            trailing: TextButton(
-              onPressed: () => ref.invalidate(themeControllerProvider),
-              child: Text(AppStrings.retry.tr),
-            ),
-          ),
-        Text(
-          AppStrings.appearance.tr,
-          style: Theme.of(context).extension<AppTokens>()!.text.headingM,
-        ),
-        DropdownButtonFormField<bool>(
-          initialValue: appearance.arabic,
-          decoration: InputDecoration(labelText: 'Language'.tr),
-          items: const [
-            DropdownMenuItem(value: true, child: Text('العربية')),
-            DropdownMenuItem(value: false, child: Text('English')),
-          ],
-          onChanged: (v) => apply(arabic: v),
-        ),
-        if (appearance.arabic)
-          SwitchListTile(
-            title: Text('Arabic digits'.tr),
-            subtitle: Text(appearance.eastern ? '١٢٣' : '123'),
-            value: appearance.eastern,
-            onChanged: (v) => apply(digits: v),
-          ),
-        Text(
-          'Theme'.tr,
-          style: Theme.of(context).extension<AppTokens>()!.text.headingS,
-        ),
-        Wrap(
-          spacing: Theme.of(context).extension<AppTokens>()!.space.sm,
-          children: [
-            for (final item in Brand.values)
-              ChoiceChip(
-                selected: brand == item,
-                avatar: CircleAvatar(
-                  backgroundColor: Color(
-                    Theme.of(context).brightness == Brightness.dark
-                        ? item.night
-                        : item.day,
-                  ),
-                ),
-                label: Text(item.label.tr),
-                onSelected: (_) => apply(palette: item),
-              ),
-          ],
-        ),
-        Text(
-          'Display mode'.tr,
-          style: Theme.of(context).extension<AppTokens>()!.text.headingS,
-        ),
-        for (final (mode, label, color) in [
-          (AppThemeMode.dark, AppStrings.dark.tr, AppColorScheme.dark.accent),
-          (
-            AppThemeMode.light,
-            AppStrings.light.tr,
-            AppColorScheme.light.accent,
-          ),
-          (
-            AppThemeMode.system,
-            AppStrings.system.tr,
-            AppColorScheme.dark.textSecondary,
-          ),
-        ])
-          ListTile(
-            title: Text(label),
-            leading: ExcludeSemantics(child: Icon(Icons.circle, color: color)),
-            trailing: selected == mode ? const Icon(Icons.check) : null,
-            selected: selected == mode,
-            onTap: () async {
-              final result = await ref
-                  .read(themeControllerProvider.notifier)
-                  .select(mode);
-              if (result is FailureResult<void> && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(AppStrings.settingsSaveError.tr)),
-                );
-              }
-            },
-          ),
-        const CaptureTile(),
-        for (final (label, path, icon) in [
-          (SafetyStrings.plans.tr, 'plan', Icons.calendar_month_outlined),
-          (
-            SafetyStrings.notifications.tr,
-            'notifications',
-            Icons.notifications_outlined,
-          ),
-          (SafetyStrings.lock.tr, 'security', Icons.lock_outline),
-          (SafetyStrings.backup.tr, 'backup', Icons.save_alt),
-        ])
-          ListTile(
-            leading: Icon(icon),
-            title: Text(label),
-            onTap: () async {
-              if ((path == 'security' || path == 'backup') &&
-                  !await ref.read(captureProvider.notifier).stop()) {
-                return;
-              }
-              if (context.mounted) await context.push<void>('/settings/$path');
-            },
-          ),
-        const UpdateSettings(),
-      ],
-    );
-  }
 }

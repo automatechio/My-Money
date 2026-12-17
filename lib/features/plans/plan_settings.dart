@@ -44,6 +44,40 @@ class _Settings extends ConsumerState<PlanSettingsScreen> {
           }
         },
       ),
+      for (final p in ref.watch(_plans).value ?? <MonthlyPlanRecord>[])
+        if (p.status == 'active') ...[
+          ListTile(
+            leading: const Icon(Icons.tune),
+            title: Text(S.periodOptions.tr),
+            subtitle: Text(p.periodStart.dateLabel),
+            onTap: () => context.push('/plan/setup?planId=${p.id}'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.fact_check_outlined),
+            title: Text(S.monthEnd.tr),
+            onTap: () => context.push('/plan/${p.id}/close'),
+          ),
+        ],
+      ExpansionTile(
+        title: Text(S.personal.tr),
+        children: [
+          if (ref.watch(_personal).hasError)
+            TextButton(
+              onPressed: () => ref.invalidate(_personal),
+              child: Text(S.unavailable.tr),
+            ),
+          for (final entry
+              in (ref.watch(_personal).value ?? <String, List<TemplateRule>>{})
+                  .entries)
+            ListTile(
+              title: Text(entry.key),
+              subtitle: Text(
+                entry.value.map((r) => r.name.branchLabel).join(' · '),
+              ),
+            ),
+          _CreatePlan(date: ref.watch(_today), first: false),
+        ],
+      ),
       const _Templates(),
     ]);
   }

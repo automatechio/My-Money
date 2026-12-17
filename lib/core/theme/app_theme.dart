@@ -74,7 +74,10 @@ abstract final class AppTheme {
     AppColorScheme.light.branded(Brand.navy, false),
     Brightness.light,
   );
-  static ThemeData resolve(Brand brand, bool night) {
+  static ThemeData resolve(Brand brand, bool night, {bool contrast = false}) {
+    if (contrast && night && brand != Brand.navy) {
+      return build(AppColorScheme.dark.enhanced(brand), Brightness.dark);
+    }
     if (!Language.arabic && brand == Brand.navy) {
       return night ? navyDark : navyLight;
     }

@@ -26,6 +26,18 @@ class LocalNotificationService {
     if (scheduled != true) throw StateError('Scheduling failed');
   }
 
+  Future<bool?> permission() async {
+    try {
+      return await plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.areNotificationsEnabled();
+    } on Exception {
+      return null;
+    }
+  }
+
   Future<bool> enabled(String key) async =>
       await _storage.read(key: 'notify_$key') == 'true';
   Future<bool> toggle(String key, bool value) async {
@@ -38,8 +50,14 @@ class LocalNotificationService {
           ?.requestNotificationsPermission();
       if (granted != true) return false;
     }
+    final original = await enabled(key);
     await _storage.write(key: 'notify_$key', value: value.toString());
-    await syncSchedule();
+    try {
+      await syncSchedule();
+    } on Object {
+      await _storage.write(key: 'notify_$key', value: original.toString());
+      rethrow;
+    }
     return value;
   }
 

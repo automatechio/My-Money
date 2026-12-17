@@ -1,12 +1,16 @@
 # PROGRESS
 
 ## Current
-Phase E implemented locally. Next F, settings and dark theme review in feedback/10-interface.md. Then G, full cycle and installation review in feedback/10-roadmap.md and feedback/01-installation.md. No release or push.
+Phase F implemented locally. Next G, full cycle and installation review in feedback/10-roadmap.md and feedback/01-installation.md. No release or push.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
 Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.4+6. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
+
+## Phase F · settings and appearance
+- Six settings destinations with immediate language and display mode controls, previews, privacy, permissions, budget links, backup and update controls. Enhanced dark contrast is optional pending owner review of [color comparisons](feedback/dark-review.html). Light palettes and navy unchanged.
+- Clean analyzer, 276 tests passed including route navigation in both directions at 160% and contrast checks. Physical brightness and screen-reader review pending.
 
 ## Phase E · schema 4 · local only
 - Archive by default, with immutable report and no wallet transfer. Funded carry, new-income obligations, user-selected percent of remainder and exact income scaling are distinct. When the adjacent draft does not exist, confirm a destination in its setup before activation. One incoming source per target branch. Arrears consume the carried amount oldest first. No automatic debt for uncovered amounts.

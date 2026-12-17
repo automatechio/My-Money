@@ -20,6 +20,21 @@ class _Reminders extends ConsumerState<ReminderScreen> {
     return AppScaffold(
       title: SafetyStrings.notifications.tr,
       children: [
+        FutureBuilder<bool?>(
+          future: service.permission(),
+          builder: (context, state) => ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: Text('Notification permission'.tr),
+            subtitle: state.data == null
+                ? null
+                : Text(
+                    (state.data!
+                            ? 'Notifications enabled'
+                            : 'Notifications disabled')
+                        .tr,
+                  ),
+          ),
+        ),
         for (final item in reminderLabels.entries)
           FutureBuilder<bool>(
             future: service.enabled(item.key),
