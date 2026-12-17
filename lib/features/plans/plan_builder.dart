@@ -1,32 +1,55 @@
 part of 'plan_screens.dart';
 
+Future<void> planIncrease(BuildContext context, String wallet) async {
+  final scope = ProviderScope.containerOf(context, listen: false);
+  await _startPlan(context, scope.read(_today), wallet: wallet);
+}
+
 Future<void> _startPlan(
   BuildContext context,
   DateTime date, {
   String? draft,
+  String? wallet,
   bool next = false,
 }) async {
   final id = await Navigator.of(context).push<String>(
     MaterialPageRoute(
-      builder: (_) => _PlanBuilder(date: date, draft: draft, next: next),
+      builder: (_) =>
+          _PlanBuilder(date: date, draft: draft, next: next, wallet: wallet),
       fullscreenDialog: true,
     ),
   );
   if (id != null && draft == null && context.mounted) {
-    await context.push<void>('/plan/setup?planId=$id');
+    final scope = ProviderScope.containerOf(context, listen: false);
+    scope.read(selectedPlanProvider.notifier).choose(id);
+    final closed =
+        scope
+            .read(_plans)
+            .value
+            ?.any((p) => p.id == id && p.status == 'closed') ??
+        false;
+    await context.push<void>(
+      closed ? '/plan/$id/close' : '/plan/setup?planId=$id',
+    );
   }
 }
 
 class _PlanBuilder extends ConsumerStatefulWidget {
-  const _PlanBuilder({required this.date, this.draft, required this.next});
+  const _PlanBuilder({
+    required this.date,
+    this.draft,
+    this.wallet,
+    required this.next,
+  });
   final bool next;
   final DateTime date;
-  final String? draft;
+  final String? draft, wallet;
   @override
   ConsumerState<_PlanBuilder> createState() => _PlanBuilderState();
 }
 
 class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
+  _Deposit? deposit;
   List<TemplateRule>? rules;
   late bool nextPeriod = widget.next;
   DateTime get anchor {
@@ -64,7 +87,23 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(S.cannotRemove.tr)));
     } else {
-      final result = await commands.create(anchor, rules: selected);
+      final pay = deposit;
+      final result = pay == null
+          ? await commands.create(anchor, rules: selected)
+          : await ref
+                .read(_repo)
+                .fund(
+                  anchor: PlanPeriodCalculator.calculate(
+                    anchor,
+                    ref.read(_settings).requireValue.monthStartDay,
+                  ).start,
+                  containerId: pay.wallet,
+                  amount: Money.piastres(pay.amount),
+                  label: S.payday.tr,
+                  date: widget.date,
+                  source: pay.source,
+                  rules: selected,
+                );
       if (!mounted) return;
       if (_ok(context, result) && result is Success<String>) {
         Navigator.pop(context, result.value);
@@ -125,98 +164,179 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
         SegmentedToggle<bool>(
           options: {false: S.thisPeriod.tr, true: S.nextPeriod.tr},
           value: nextPeriod,
-          onChanged: busy ? null : (v) => setState(() => nextPeriod = v),
+          onChanged: busy
+              ? null
+              : (v) => setState(() {
+                  nextPeriod = v;
+                  deposit = null;
+                  sample.clear();
+                }),
         ),
       Text(
         '${planDate(period.start).dateLabel} – ${planDate(period.end).dateLabel}',
       ),
-      if (occupied != null)
+      if (occupied != null &&
+          widget.wallet != null &&
+          occupied.status != 'closed')
+        AppButton(
+          label: S.paidExisting.tr,
+          onPressed: () async {
+            await Navigator.of(context).push<void>(
+              MaterialPageRoute(
+                builder: (_) => PaydayScreen(
+                  planId: occupied.id,
+                  recordedWallet: widget.wallet,
+                ),
+              ),
+            );
+            if (context.mounted) Navigator.pop(context, occupied.id);
+          },
+        )
+      else if (occupied != null)
         AppButton(
           label: S.openExisting.tr,
           onPressed: () => Navigator.pop(context, occupied.id),
         )
-      else if (list == null) ...[
-        Text(S.intro.tr),
-        if ((ref.watch(_plans).value ?? []).any((p) => p.id != widget.draft))
-          ExpansionTile(
-            title: Text(S.copyMonth.tr),
-            subtitle: Text(S.copyHint.tr),
-            children: [
-              for (final p in ref.watch(_plans).value ?? <MonthlyPlanRecord>[])
-                if (p.id != widget.draft)
-                  ListTile(
-                    title: Text(
-                      '${p.periodStart.dateLabel} – ${p.periodEnd.dateLabel}',
-                    ),
-                    subtitle: Text(p.status.tr),
-                    onTap: () async {
-                      if (busy) return;
-                      setState(() => busy = true);
-                      try {
-                        final copied = await ref.read(_repo).rulesFor(p.id);
-                        if (mounted) setState(() => rules = copied);
-                      } on Exception {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(S.loadingError.tr)),
-                          );
-                        }
-                      } finally {
-                        if (mounted) setState(() => busy = false);
-                      }
-                    },
+      else ...[
+        if (widget.draft == null)
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (deposit case final pay?) ...[
+                  _line(
+                    pay.source?.title ?? S.payday.tr,
+                    Money.piastres(pay.amount),
                   ),
-            ],
-          ),
-        _StartOptions((items) => setState(() => rules = List.of(items))),
-      ] else ...[
-        Text(S.reviewHint.tr),
-        if (list.isEmpty) Text(S.noBranches.tr),
-        for (final (i, r) in list.indexed)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(r.name.branchLabel),
-            subtitle: Text('${_kinds[r.kind]} · ${_ruleLabel(r)}'),
-            leading: _symbol(context, r.icon, r.color),
-            onTap: busy ? null : () => edit(i),
-            trailing: IconButton(
-              tooltip: S.removeLimit.tr,
-              icon: const Icon(Icons.remove_circle_outline),
-              onPressed: busy
-                  ? null
-                  : () async {
-                      if (await _confirm(context, S.removeQuestion.tr) &&
-                          mounted) {
-                        setState(() => list.removeAt(i));
-                      }
-                    },
+                  Text(
+                    pay.source == null
+                        ? 'Deposited only when you save the plan'.tr
+                        : 'Wallet balance stays unchanged'.tr,
+                  ),
+                ],
+                TextButton.icon(
+                  icon: const Icon(Icons.account_balance_wallet_outlined),
+                  label: Text(
+                    widget.wallet == null ? S.paid.tr : S.paidExisting.tr,
+                  ),
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final picked = await Navigator.of(context)
+                              .push<_Deposit>(
+                                MaterialPageRoute(
+                                  builder: (_) => _ChooseDeposit(
+                                    period,
+                                    wallet: widget.wallet,
+                                  ),
+                                ),
+                              );
+                          if (mounted && picked != null) {
+                            setState(() {
+                              deposit = picked;
+                              sample.text = fieldAmount(picked.amount);
+                            });
+                          }
+                        },
+                ),
+                if (deposit != null)
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            deposit = null;
+                            sample.clear();
+                          }),
+                    child: Text('Plan before payday'.tr),
+                  ),
+              ],
             ),
           ),
-        AppButton(
-          label: S.newBranch.tr,
-          leadingIcon: Icons.add,
-          variant: AppButtonVariant.tonal,
-          onPressed: busy ? null : () => edit(),
-        ),
-        if (list.isNotEmpty) ...[
-          _number(S.previewIncome.tr, sample, () => setState(() {})),
-          if (sample.text.isNotEmpty) _preview(list),
+        if (list == null) ...[
+          Text(S.intro.tr),
+          if ((ref.watch(_plans).value ?? []).any((p) => p.id != widget.draft))
+            ExpansionTile(
+              title: Text(S.copyMonth.tr),
+              subtitle: Text(S.copyHint.tr),
+              children: [
+                for (final p
+                    in ref.watch(_plans).value ?? <MonthlyPlanRecord>[])
+                  if (p.id != widget.draft)
+                    ListTile(
+                      title: Text(
+                        '${p.periodStart.dateLabel} – ${p.periodEnd.dateLabel}',
+                      ),
+                      subtitle: Text(p.status.tr),
+                      onTap: () async {
+                        if (busy) return;
+                        setState(() => busy = true);
+                        try {
+                          final copied = await ref.read(_repo).rulesFor(p.id);
+                          if (mounted) setState(() => rules = copied);
+                        } on Exception {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(S.loadingError.tr)),
+                            );
+                          }
+                        } finally {
+                          if (mounted) setState(() => busy = false);
+                        }
+                      },
+                    ),
+              ],
+            ),
+          _StartOptions((items) => setState(() => rules = List.of(items))),
+        ] else ...[
+          Text(S.reviewHint.tr),
+          if (list.isEmpty) Text(S.noBranches.tr),
+          for (final (i, r) in list.indexed)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(r.name.branchLabel),
+              subtitle: Text('${_kinds[r.kind]} · ${_ruleLabel(r)}'),
+              leading: _symbol(context, r.icon, r.color),
+              onTap: busy ? null : () => edit(i),
+              trailing: IconButton(
+                tooltip: S.removeLimit.tr,
+                icon: const Icon(Icons.remove_circle_outline),
+                onPressed: busy
+                    ? null
+                    : () async {
+                        if (await _confirm(context, S.removeQuestion.tr) &&
+                            mounted) {
+                          setState(() => list.removeAt(i));
+                        }
+                      },
+              ),
+            ),
+          AppButton(
+            label: S.newBranch.tr,
+            leadingIcon: Icons.add,
+            variant: AppButtonVariant.tonal,
+            onPressed: busy ? null : () => edit(),
+          ),
+          if (list.isNotEmpty) ...[
+            if (deposit == null)
+              _number(S.previewIncome.tr, sample, () => setState(() {})),
+            if (sample.text.isNotEmpty) _preview(list),
+          ],
+          AppButton(
+            label: widget.draft == null ? S.newPlan.tr : S.apply.tr,
+            isLoading: busy,
+            onPressed: busy ? null : submit,
+          ),
+          TextButton(
+            onPressed: busy
+                ? null
+                : () async {
+                    if (await _confirm(context, S.chooseAgain.tr) && mounted) {
+                      setState(() => rules = null);
+                    }
+                  },
+            child: Text(S.restart.tr),
+          ),
         ],
-        AppButton(
-          label: widget.draft == null ? S.newPlan.tr : S.apply.tr,
-          isLoading: busy,
-          onPressed: busy ? null : submit,
-        ),
-        TextButton(
-          onPressed: busy
-              ? null
-              : () async {
-                  if (await _confirm(context, S.chooseAgain.tr) && mounted) {
-                    setState(() => rules = null);
-                  }
-                },
-          child: Text(S.restart.tr),
-        ),
       ],
     ]);
   }

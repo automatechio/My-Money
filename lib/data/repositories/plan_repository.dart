@@ -216,6 +216,50 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
     }
   }
 
+  /// A new period and its first deposit must either both exist or both roll back.
+  /// Existing periods only accept additional funds, never replacement rules.
+  Future<Result<String>> fund({
+    required DateTime anchor,
+    required String containerId,
+    required Money amount,
+    required String label,
+    required DateTime date,
+    String? planId,
+    List<TemplateRule>? rules,
+    EntryRecord? source,
+    String? note,
+    String? requestId,
+  }) => write(() async {
+    String unwrap(Result<String> r) {
+      if (r is FailureResult<String>) throw PlanAbort(r.failure);
+      return (r as Success<String>).value;
+    }
+
+    require(planId == null || rules == null);
+    final id = planId ?? unwrap(await create(anchor, rules: rules ?? const []));
+    final plan = await _editable(id);
+    require(plan.periodStart == planDate(anchor), const ConflictFailure());
+    if (source != null) {
+      require(
+        source.containerId == containerId && source.amount == amount.value,
+      );
+      unwrap(await linkExisting(id, source));
+    } else {
+      unwrap(
+        await addIncome(
+          id,
+          containerId: containerId,
+          amount: amount,
+          label: label,
+          date: date,
+          note: note,
+          requestId: requestId,
+        ),
+      );
+    }
+    return id;
+  });
+
   Future<Result<String>> addIncome(
     String id, {
     required String containerId,
@@ -223,6 +267,8 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
     required String label,
     required DateTime date,
     String? target,
+    String? note,
+    String? requestId,
   }) => write(() async {
     final plan = await _editable(id);
     final local = planDate(date.toLocal());
@@ -230,6 +276,7 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
       amount.value > 0 &&
           label.trim().isNotEmpty &&
           label.trim().length <= 100 &&
+          (note?.length ?? 0) <= 500 &&
           local.compareTo(planDate(previousStart(plan))) >= 0 &&
           local.compareTo(plan.periodEnd) <= 0,
     );
@@ -239,7 +286,7 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
       wallet != null && wallet.isArchived == 0 && wallet.currency == 'EGP',
       const ArchivedContainerFailure(),
     );
-    final link = db.ids.next(), entry = db.ids.next();
+    final link = db.ids.next(), entry = requestId ?? db.ids.next();
     await db.customStatement('PRAGMA defer_foreign_keys = ON');
     await db
         .into(db.entries)
@@ -250,6 +297,7 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
             kind: 'income',
             amount: amount.value,
             title: label.trim(),
+            note: Value(note),
             planIncomeId: Value(link),
             occurredAt: date.toUtc(),
             createdAt: now,
@@ -384,9 +432,10 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
 
 Result<DistributionResult> previewPlan(
   List<PlanBranchLimitRecord> limits,
-  List<PlanIncomeRecord> incomes,
-) {
-  var byPlan = Money.zero;
+  List<PlanIncomeRecord> incomes, {
+  Money additional = Money.zero,
+}) {
+  var byPlan = additional;
   final direct = <String, Money>{};
   for (final income in incomes) {
     final value = Money.piastres(income.amount);

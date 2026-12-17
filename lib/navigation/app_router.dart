@@ -166,7 +166,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       page(
         '/entry/purchase',
-        (s) => EntryForm(containerId: s.uri.queryParameters['containerId']),
+        (s) => EntryForm(
+          containerId: s.uri.queryParameters['containerId'],
+          initialBranch: s.uri.queryParameters['branchId'],
+        ),
       ),
       page(
         '/entry/income',

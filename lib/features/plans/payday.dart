@@ -5,8 +5,8 @@ final _sources = StreamProvider.autoDispose.family(
 );
 
 class PaydayScreen extends ConsumerStatefulWidget {
-  const PaydayScreen({super.key, this.planId});
-  final String? planId;
+  const PaydayScreen({super.key, this.planId, this.recordedWallet});
+  final String? planId, recordedWallet;
   @override
   ConsumerState<PaydayScreen> createState() => _Payday();
 }
@@ -14,9 +14,11 @@ class PaydayScreen extends ConsumerStatefulWidget {
 class _Payday extends ConsumerState<PaydayScreen> {
   final amount = TextEditingController(),
       label = TextEditingController(text: S.payday.tr);
-  String? wallet, target, selectedPlan;
+  late String? wallet = widget.recordedWallet;
+  String? target, selectedPlan;
   DateTime? when;
-  bool busy = false, existing = false;
+  bool busy = false;
+  late bool existing = widget.recordedWallet != null;
   @override
   void dispose() {
     amount.dispose();
@@ -98,12 +100,13 @@ class _Payday extends ConsumerState<PaydayScreen> {
           onPressed: busy ? null : () => _startPlan(context, today, next: true),
           child: Text(S.prepareNext.tr),
         ),
-      Text(S.depositDate.tr),
-      SegmentedToggle<bool>(
-        options: {false: S.paidNew.tr, true: S.paidExisting.tr},
-        value: existing,
-        onChanged: busy ? null : (v) => setState(() => existing = v),
-      ),
+      if (!existing) Text(S.depositDate.tr),
+      if (widget.recordedWallet == null)
+        SegmentedToggle<bool>(
+          options: {false: S.paidNew.tr, true: S.paidExisting.tr},
+          value: existing,
+          onChanged: busy ? null : (v) => setState(() => existing = v),
+        ),
       Text(existing ? S.existingHint.tr : S.newHint.tr),
       _select(
         S.container.tr,
@@ -111,6 +114,8 @@ class _Payday extends ConsumerState<PaydayScreen> {
         choices,
         (v) => setState(() => wallet = v),
       ),
+      if (plan.totalIncome > 0 && target == null)
+        Text('Keep branches and recalculate automatically'.tr),
       _select(
         S.distribution.tr,
         target ?? '',
@@ -159,7 +164,10 @@ class _Payday extends ConsumerState<PaydayScreen> {
                 );
             if (!context.mounted) return;
             setState(() => busy = false);
-            if (_ok(context, response)) context.pop();
+            if (_ok(context, response)) {
+              ref.read(selectedPlanProvider.notifier).choose(plan.id);
+              context.pop();
+            }
           },
         ),
       ],
@@ -202,6 +210,9 @@ class _Payday extends ConsumerState<PaydayScreen> {
         .linkExisting(plan, row, target: target);
     if (!mounted) return;
     setState(() => busy = false);
-    if (_ok(context, result)) context.pop();
+    if (_ok(context, result)) {
+      ref.read(selectedPlanProvider.notifier).choose(plan);
+      context.pop();
+    }
   }
 }

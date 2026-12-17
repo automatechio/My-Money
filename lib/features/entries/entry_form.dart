@@ -22,6 +22,7 @@ import 'package:rasid/features/entries/budget_hint.dart';
 import 'package:rasid/features/entries/coverage_dialog.dart';
 import 'package:rasid/features/entries/entry_controller.dart';
 import 'package:rasid/features/home/presentation/home_controller.dart';
+import 'package:rasid/features/plans/plan_screens.dart';
 import 'package:rasid/shared/presentation/widgets/amount_keypad.dart';
 import 'package:rasid/shared/presentation/widgets/app_controls.dart';
 import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
@@ -36,11 +37,12 @@ class EntryForm extends ConsumerStatefulWidget {
     this.containerId,
     this.entry,
     this.initialAmount,
+    this.initialBranch,
     this.onSave,
     super.key,
   });
   final bool income;
-  final String? containerId;
+  final String? containerId, initialBranch;
   final LedgerEntry? entry;
   final Money? initialAmount;
   final Future<Result<void>> Function(EntryDraft)? onSave;
@@ -56,6 +58,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
   String? wallet, category, branch, error, titleError;
   bool saved = false, manualBranch = false;
   int reset = 0;
+  final planner = GlobalKey<IncomePlannerState>();
   final amountKey = GlobalKey(), titleKey = GlobalKey();
   @override
   void initState() {
@@ -64,8 +67,8 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     income = e == null ? widget.income : e.kind == EntryKind.income;
     wallet = e?.containerId ?? widget.containerId;
     category = e?.categoryId;
-    branch = e?.branchId;
-    manualBranch = e != null;
+    branch = e?.branchId ?? widget.initialBranch;
+    manualBranch = e != null || branch != null;
     amount = e?.amount.abs() ?? widget.initialAmount ?? Money.zero;
     title.text = e?.title ?? '';
     note.text = e?.note ?? '';
@@ -126,6 +129,14 @@ class _EntryFormState extends ConsumerState<EntryForm> {
   });
   Future<void> submit(MoneyContainer? selected, bool another) async {
     if (reviewing || saved || ref.read(entrySaveProvider).isLoading) return;
+    final planning =
+        income &&
+            selected?.details.currency == 'EGP' &&
+            widget.entry == null &&
+            widget.onSave == null
+        ? planner.currentState
+        : null;
+    final linked = planning != null && !planning.walletOnly;
     FocusScope.of(context).unfocus();
     setState(() {
       error = selected == null
@@ -133,7 +144,7 @@ class _EntryFormState extends ConsumerState<EntryForm> {
           : amount.isZero
           ? LedgerStrings.invalid.tr
           : null;
-      titleError = title.text.trim().isEmpty
+      titleError = !linked && title.text.trim().isEmpty
           ? LedgerStrings.requiredTitle.tr
           : null;
     });
@@ -141,6 +152,11 @@ class _EntryFormState extends ConsumerState<EntryForm> {
       await Scrollable.ensureVisible(
         (error == null ? titleKey : amountKey).currentContext!,
       );
+      return;
+    }
+    if (linked && planning.validation != null) {
+      setState(() => planning.issue = planning.validation);
+      await Scrollable.ensureVisible(planner.currentContext!);
       return;
     }
     final resolved = income
@@ -180,7 +196,9 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     final draft = EntryDraft(
       containerId: selected.id,
       amount: amount,
-      title: title.text.trim(),
+      title: linked && title.text.trim().isEmpty
+          ? planning.defaultTitle
+          : title.text.trim(),
       note: note.text.trim().isEmpty ? null : note.text.trim(),
       occurredAt: when.toUtc(),
       categoryId: category,
@@ -197,10 +215,14 @@ class _EntryFormState extends ConsumerState<EntryForm> {
           draft,
           income: income,
           editId: widget.entry?.id,
-          custom: widget.onSave,
+          custom: linked ? planning.save : widget.onSave,
         );
     if (!mounted || amountKey.currentContext == null) return;
     if (failure != null) {
+      if (linked && planning.issue != null && planner.currentContext != null) {
+        await Scrollable.ensureVisible(planner.currentContext!);
+        return;
+      }
       setState(
         () => error = failure is InsufficientFundsFailure
             ? LedgerStrings.available(
@@ -217,6 +239,9 @@ class _EntryFormState extends ConsumerState<EntryForm> {
       await Scrollable.ensureVisible(amountKey.currentContext!);
       return;
     }
+    if (!income && widget.entry == null && widget.onSave == null) {
+      ref.read(selectedPlanProvider.notifier).choose(null);
+    }
     if (resumed) {
       await discard(request!);
       if (!mounted) return;
@@ -228,6 +253,26 @@ class _EntryFormState extends ConsumerState<EntryForm> {
     );
     if (!mounted) return;
     if (!another) {
+      final router = GoRouter.maybeOf(context);
+      if (router != null && widget.entry == null && widget.onSave == null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('Transaction saved'.tr),
+              action: SnackBarAction(
+                label: linked ? 'View plan'.tr : 'View wallet'.tr,
+                onPressed: () async {
+                  if (linked) {
+                    router.go('/plan');
+                  } else {
+                    await router.push<void>('/home/container/${selected.id}');
+                  }
+                },
+              ),
+            ),
+          );
+      }
       Navigator.of(context).pop(true);
       return;
     }
@@ -403,6 +448,11 @@ class _EntryFormState extends ConsumerState<EntryForm> {
             errorText: titleError,
           ),
         ),
+        if (income &&
+            selected?.details.currency == 'EGP' &&
+            widget.entry == null &&
+            widget.onSave == null)
+          IncomePlanner(key: planner, date: when, amount: amount),
         ...options(),
         Wrap(
           children: [

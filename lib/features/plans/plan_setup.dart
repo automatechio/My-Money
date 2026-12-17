@@ -53,6 +53,24 @@ class PlanSetupScreen extends ConsumerWidget {
     );
     return _page(S.setup.tr, [
       Text('${plan.periodStart.dateLabel} – ${plan.periodEnd.dateLabel}'),
+      if (plan.status == 'draft' &&
+          plan.periodStart.compareTo(planDate(ref.watch(_today))) > 0)
+        Text('${S.starts.tr} ${plan.periodStart.dateLabel}')
+      else if (plan.status == 'draft')
+        AppButton(
+          label: S.activate.tr,
+          onPressed: preview == null || rows.isEmpty
+              ? null
+              : () async {
+                  final response = await ref
+                      .read(planCommandsProvider)
+                      .activate(id);
+                  if (context.mounted && _ok(context, response)) {
+                    ref.read(selectedPlanProvider.notifier).choose(id);
+                    context.go('/plan');
+                  }
+                },
+        ),
       if (plan.status == 'draft')
         AppButton(
           label: S.restart.tr,
@@ -165,34 +183,7 @@ class PlanSetupScreen extends ConsumerWidget {
         AppButton(
           label: S.plannedBranch.tr,
           variant: AppButtonVariant.tonal,
-          onPressed: () async {
-            final rule = await showDialog<TemplateRule>(
-              context: context,
-              builder: (_) => const _RuleDialog(null),
-            );
-            if (!context.mounted || rule == null) return;
-            final result = await ref
-                .read(planCommandsProvider)
-                .addRule(id, rule);
-            if (context.mounted) _ok(context, result);
-          },
-        ),
-      if (plan.status == 'draft' &&
-          plan.periodStart.compareTo(planDate(ref.watch(_today))) > 0)
-        Text('${S.starts.tr} ${plan.periodStart.dateLabel}')
-      else if (plan.status == 'draft')
-        AppButton(
-          label: S.activate.tr,
-          onPressed: preview == null || rows.isEmpty
-              ? null
-              : () async {
-                  final response = await ref
-                      .read(planCommandsProvider)
-                      .activate(id);
-                  if (context.mounted && _ok(context, response)) {
-                    context.go('/plan');
-                  }
-                },
+          onPressed: () => _addPeriodBranch(context, ref, id),
         ),
       const _Templates(),
     ]);
@@ -390,4 +381,18 @@ class _LimitDialogState extends State<_LimitDialog> {
       ),
     ],
   );
+}
+
+Future<void> _addPeriodBranch(
+  BuildContext context,
+  WidgetRef ref,
+  String id,
+) async {
+  final rule = await showDialog<TemplateRule>(
+    context: context,
+    builder: (_) => const _RuleDialog(null),
+  );
+  if (!context.mounted || rule == null) return;
+  final result = await ref.read(planCommandsProvider).addRule(id, rule);
+  if (context.mounted) _ok(context, result);
 }

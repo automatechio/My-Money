@@ -6,14 +6,56 @@ final _personal = FutureProvider.autoDispose(
 );
 Map<String, List<TemplateRule>> get _presets => {
   S.essentials.tr: [
-    const TemplateRule(S.needs, BranchKind.spend, LimitMode.percent, 5000),
-    const TemplateRule(S.fun, BranchKind.spend, LimitMode.percent, 3000),
-    const TemplateRule(S.savings, BranchKind.save, LimitMode.percent, 2000),
+    const TemplateRule(
+      S.needs,
+      BranchKind.spend,
+      LimitMode.percent,
+      5000,
+      icon: 'home',
+      color: '#2967C7',
+    ),
+    const TemplateRule(
+      S.fun,
+      BranchKind.spend,
+      LimitMode.percent,
+      3000,
+      icon: 'popcorn',
+      color: '#A75FC0',
+    ),
+    const TemplateRule(
+      S.savings,
+      BranchKind.save,
+      LimitMode.percent,
+      2000,
+      icon: 'savings',
+      color: '#09856F',
+    ),
   ],
   S.everyday.tr: [
-    const TemplateRule(S.food, BranchKind.spend, LimitMode.percent, 4000),
-    const TemplateRule(S.transport, BranchKind.spend, LimitMode.percent, 2000),
-    const TemplateRule(S.savings, BranchKind.save, LimitMode.remainder, null),
+    const TemplateRule(
+      S.food,
+      BranchKind.spend,
+      LimitMode.percent,
+      4000,
+      icon: 'food',
+      color: '#C36A21',
+    ),
+    const TemplateRule(
+      S.transport,
+      BranchKind.spend,
+      LimitMode.percent,
+      2000,
+      icon: 'transport',
+      color: '#2967C7',
+    ),
+    const TemplateRule(
+      S.savings,
+      BranchKind.save,
+      LimitMode.remainder,
+      null,
+      icon: 'savings',
+      color: '#09856F',
+    ),
   ],
 };
 Map<BranchKind, String> get _kinds => {

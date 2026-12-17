@@ -41,6 +41,31 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'New allocation': 'توزيع الدخل بعد الإضافة',
+  'Wallet only': 'المحفظة فقط',
+  'This period is closed': 'الفترة مقفلة، اختار فترة تانية',
+  'Additional income': 'دخل إضافي',
+  'Keep branches and recalculate automatically':
+      'هنضيفه لدخل الشهر ونحدّث توزيع الفروع تلقائيًا',
+  'Income after saving': 'إجمالي الدخل بعد الحفظ',
+  'Save as a draft, then activate it in Plan.':
+      'هتتحفظ مسودة. راجعها وفعّلها من الخطة.',
+  'Deposited only when you save the plan':
+      'المبلغ هينزل في المحفظة عند حفظ الخطة فقط',
+  'Wallet balance stays unchanged': 'رصيد المحفظة مش هيتغيّر',
+  'Plan before payday': 'تجهيز الخطة بدون دخل',
+  'Transaction saved': 'تم تسجيل المعاملة',
+  'View plan': 'عرض الخطة',
+  'View wallet': 'عرض المحفظة',
+  'Branch settings': 'إعدادات الفرع',
+  'Monthly summary': 'ملخص الشهر',
+  'More details': 'تفاصيل أكتر',
+  'Plan this increase?': 'تحب تخطط للزيادة دي؟',
+  'Branch budget': 'ميزانية الفرع',
+  'Monthly spending': 'مصروفات الشهر',
+  'My branches': 'فروعي',
+  'Review and activate': 'مراجعة وتفعيل الخطة',
+  'Spend from this branch': 'صرف من الفرع',
   'Not now': 'ليس الآن',
   'Allow installation for Rasīd and return here.':
       'اسمح بالتثبيت من تطبيق رصيد ثم ارجع هنا.',

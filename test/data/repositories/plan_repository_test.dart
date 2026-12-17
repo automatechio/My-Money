@@ -43,6 +43,76 @@ void main() {
     expect((await db.integrityChecks())['balances'], 0);
     await db.close();
   });
+  test(
+    'salary and extra income share one period without replacing rules',
+    () async {
+      final jan = DateTime(2027);
+      final first = await repo.fund(
+        anchor: jan,
+        containerId: wallet,
+        amount: const Money.piastres(800000),
+        label: 'Salary',
+        date: date,
+        rules: const [
+          TemplateRule('Basics', BranchKind.spend, LimitMode.fixed, 200000),
+          TemplateRule('Giving', BranchKind.spend, LimitMode.percent, 500),
+          TemplateRule('Reserve', BranchKind.save, LimitMode.remainder, null),
+        ],
+      );
+      final plan = (first as Success<String>).value;
+      final extra = await repo.fund(
+        anchor: jan,
+        planId: plan,
+        containerId: wallet,
+        amount: const Money.piastres(100000),
+        label: 'Bonus',
+        date: date,
+        note: 'December',
+      );
+      expect(extra, isA<Success<String>>());
+      expect((await repo.limits(plan).first).map((l) => l.computedLimit), [
+        200000,
+        45000,
+        655000,
+      ]);
+      expect((await repo.incomes(plan).first).length, 2);
+      expect((await repo.incomes(id).first), isEmpty);
+      final entries = await db.select(db.entries).get();
+      expect(entries.singleWhere((e) => e.title == 'Bonus').note, 'December');
+      expect(entries.fold<int>(0, (s, e) => s + e.amount), 900000);
+      expect(
+        await repo.fund(
+          anchor: DateTime(2027, 2),
+          containerId: wallet,
+          amount: const Money.piastres(800000),
+          label: 'Salary',
+          date: date,
+          source: entries.first,
+        ),
+        isA<FailureResult<String>>(),
+      );
+      expect(await db.select(db.monthlyPlans).get(), hasLength(2));
+    },
+  );
+  test('invalid funded template rolls back draft and deposit', () async {
+    final result = await repo.fund(
+      anchor: DateTime(2027),
+      containerId: wallet,
+      amount: const Money.piastres(10000),
+      label: 'Pay',
+      date: date,
+      rules: const [
+        TemplateRule('Extra', BranchKind.spend, LimitMode.fixed, 20000),
+      ],
+    );
+    expect(result, isA<FailureResult<String>>());
+    expect(await db.select(db.monthlyPlans).get(), hasLength(1));
+    expect(await db.select(db.planIncomes).get(), isEmpty);
+    expect(
+      (await db.select(db.entries).get()).where((e) => e.kind == 'income'),
+      isEmpty,
+    );
+  });
   Future<Result<String>> pay(int amount, {String? target}) => repo.addIncome(
     id,
     containerId: wallet,

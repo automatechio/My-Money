@@ -12,6 +12,7 @@ import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/features/entries/entry_form.dart';
+import 'package:rasid/features/plans/plan_screens.dart';
 import 'package:rasid/features/reconciliation/rebalance_controller.dart';
 import 'package:rasid/shared/presentation/widgets/amount_keypad.dart';
 import 'package:rasid/shared/presentation/widgets/app_controls.dart';
@@ -72,6 +73,27 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
         setState(() => error = RebalanceStrings.failed.tr);
         return;
       }
+    }
+    if (difference.value > 0 &&
+        ref
+                .read(checkWalletProvider(widget.containerId))
+                .value
+                ?.details
+                .currency ==
+            'EGP') {
+      final navigator = Navigator.of(context, rootNavigator: true);
+      final id = widget.containerId;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Plan this increase?'.tr),
+          action: SnackBarAction(
+            label: 'View plan'.tr,
+            onPressed: () async {
+              if (navigator.mounted) await planIncrease(navigator.context, id);
+            },
+          ),
+        ),
+      );
     }
     if (context.canPop()) {
       context.pop();

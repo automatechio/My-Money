@@ -4,11 +4,11 @@ part of 'plan_repository.dart';
 /// the original amount guards against a stale selection after a ledger edit.
 extension ExistingIncome on PlanRepository {
   SimpleSelectStatement<$EntriesTable, EntryRecord> _eligible(
-    MonthlyPlanRecord plan,
+    DateTime first,
+    DateTime end,
     String wallet,
   ) {
-    final start = previousStart(plan);
-    final end = DateTime.parse(plan.periodEnd);
+    final start = DateTime(first.year, first.month - 1, first.day);
     final next = DateTime(end.year, end.month, end.day + 1);
     return db.select(db.entries)
       ..where(
@@ -26,9 +26,19 @@ extension ExistingIncome on PlanRepository {
       ..orderBy([(e) => OrderingTerm.desc(e.occurredAt)]);
   }
 
+  Stream<List<EntryRecord>> periodSources(
+    DateTime first,
+    DateTime end,
+    String wallet,
+  ) => _eligible(first, end, wallet).watch();
+
   Stream<List<EntryRecord>> sources(String planId, String wallet) async* {
     final plan = await _editable(planId);
-    yield* _eligible(plan, wallet).watch();
+    yield* periodSources(
+      DateTime.parse(plan.periodStart),
+      DateTime.parse(plan.periodEnd),
+      wallet,
+    );
   }
 
   Future<Result<String>> linkExisting(
@@ -43,7 +53,8 @@ extension ExistingIncome on PlanRepository {
       const ArchivedContainerFailure(),
     );
     final row = await (_eligible(
-      plan,
+      DateTime.parse(plan.periodStart),
+      DateTime.parse(plan.periodEnd),
       source.containerId,
     )..where((e) => e.id.equals(source.id))).getSingleOrNull();
     if (row == null ||

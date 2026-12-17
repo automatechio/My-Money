@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current
-Next is the [Plan journey interview](feedback/13-plan-dialogue.md), starting with payday. Confirm navigation before redesign. See PROJECT_MAP.md for desktop managers. Verify remembered screenshots and signed Android upgrade on device (notification, permission, cancel, install, data retained). No release or push requested.
+[Payday and everyday Plan journey](feedback/14-plan-journey.md) implemented. Next is on-device acceptance of Arabic Plan creation, early deposit, positive reconciliation, extra income, purchase and closed-month history. Verify remembered screenshots and Android upgrade on device. Keep GitHub publishing and branch push manual.
 E and F implemented. G local checks complete. Next is device acceptance and dark preview approval. Read [G evidence and remaining gates](feedback/12-phase-g.md) and [installation review](feedback/01-installation.md). Need the exact installation warning, phone model, OS and source. No release, signing, upload or push without owner instruction.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
 Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android project version 1.0.5+7. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.

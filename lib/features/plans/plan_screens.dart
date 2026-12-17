@@ -25,6 +25,10 @@ import 'package:rasid/domain/engine/distribution_engine.dart';
 import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
+import 'package:rasid/domain/repositories/container_repository.dart'
+    show MoneyContainer;
+import 'package:rasid/domain/repositories/entry_repository.dart'
+    show EntryDraft;
 import 'package:rasid/features/home/presentation/home_controller.dart';
 import 'package:rasid/features/plans/branch_editor_logic.dart';
 import 'package:rasid/features/plans/plan_commands.dart';
@@ -36,6 +40,7 @@ import 'package:rasid/shared/presentation/widgets/icon_color_picker.dart';
 import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
 part 'branch_editor.dart';
+part 'income_planner.dart';
 part 'installments.dart';
 part 'payday.dart';
 part 'plan_builder.dart';
