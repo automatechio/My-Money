@@ -3,12 +3,14 @@
 ## Current
 Next ticket: Feedback group 4. Read [the feedback index](USER_FEEDBACK.md) and [installation safety](feedback/01-installation.md). Identify the exact warning and phone/OS before proposing distribution changes.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
-Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.3+5. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
+Start with the Gate E and Gate F checks in Docs/05-build-plan.md. Android personal release 1.0.4+6. Run on a physical phone with sample records before the real-use trial. Confirm PIN and biometric recovery behavior, notifications, backup restore on another device, accessibility and performance budgets. iOS is unverified.
 Release keys are local to the developer account in ~/.rasid. Keep the signing files private and backed up. The older debug APK uses a different certificate.
 Verified toolchain: Flutter 3.50.1 stable, Dart 3.14.0.
 Android baseline verified from a separate checkout on 2026-12-06: debug x86_64 APK built with compile SDK 37 and core-library desugaring, installed and launched on the API 36 emulator. Minimum supported API remains 24.
 
-## Group 3 · Identity and Arabic
+## Android 1.0.4+6 · Group 3 · Identity and Arabic
+- Published [v1.0.4](https://github.com/automatechio/My-Money/releases/tag/v1.0.4). Clean analyzer, 239 tests passed, signed APKs and checksums verified. Previous CupertinoIcons build warning persists.
+- API 36 x86_64: forced periodic job 7164 on 1.0.3 produced the 1.0.4 notification. Local signed APK upgraded in place, retaining first install time and UpdateCheck wallet. Arabic labels and digits persisted on cold launch per UI Automator. FLAG_SECURE blocks screenshots. Verify visual layout and the full notification download path on a phone.
 - Approved mark 3, navy and emerald default, emerald/violet/gold alternatives with separate brightness control. Tabs retain labels. Phosphor duotone and IBM Plex Sans Arabic bundled offline with licenses.
 - Settings stores language, digit preference and palette locally. No ledger migration. Review long Arabic names, mixed text, screen readers and reminders on a physical phone. Default branch labels are matched by text and may coincide with custom names.
 
