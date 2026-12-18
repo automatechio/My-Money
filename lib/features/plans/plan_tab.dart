@@ -248,7 +248,21 @@ class _Overview extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: tokens.space.sm,
               children: [
-                Text('Monthly summary'.tr, style: tokens.text.headingS),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_month_outlined,
+                      color: tokens.color.accent,
+                    ),
+                    SizedBox(width: tokens.space.sm),
+                    Expanded(
+                      child: Text(
+                        'Monthly summary'.tr,
+                        style: tokens.text.headingS,
+                      ),
+                    ),
+                  ],
+                ),
                 _line(S.income.tr, Money.piastres(plan.totalIncome)),
                 if (rows.any((r) => r.slot?.carry.isZero == false))
                   _line(
@@ -259,6 +273,7 @@ class _Overview extends ConsumerWidget {
                   'Monthly spending'.tr,
                   unplanned + sumMoney(rows.map((r) => r.used)),
                 ),
+                const Divider(),
                 _line(
                   totals.left.isNegative
                       ? 'Above monthly income'.tr
@@ -279,6 +294,7 @@ class _Overview extends ConsumerWidget {
                 ExpansionTile(
                   tilePadding: EdgeInsets.zero,
                   title: Text('More details'.tr),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (plan.rulesVersion >= 2)
                       _line(

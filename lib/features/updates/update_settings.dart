@@ -146,7 +146,7 @@ class _UpdateSettingsState extends State<UpdateSettings>
         }
       } else if (method == 'download' && result == 'permission') {
         permissionPending = value != true;
-        error = 'Allow installation for Rasīd and return here.'.tr;
+        error = 'Allow installation for Rasidy and return here.'.tr;
       } else if (method == 'setAutomatic') {
         if (result != true) {
           error = UpdateLabels.actionFailed.tr;

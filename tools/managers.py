@@ -39,7 +39,7 @@ def generate(values):
 
 
 def translations(root):
-    root.title("Rasīd   /   Translation Manager")
+    root.title("Rasidy   /   Translation Manager")
     entries = catalog()
     original = OUTPUT.read_bytes()
     values = overrides(original.decode("utf8"))
@@ -107,7 +107,7 @@ def translations(root):
         original = OUTPUT.read_bytes()
         table.item(key, values=pair)
         select()
-        root.title("Rasīd   /   Saved ✓   /   تم الحفظ")
+        root.title("Rasidy   /   Saved ✓   /   تم الحفظ")
 
     table.bind("<<TreeviewSelect>>", select)
     search.trace_add("write", refresh)
@@ -138,7 +138,7 @@ def notes_length(text):
 
 
 def releases(root):
-    root.title("Rasīd   /   Release Manager")
+    root.title("Rasidy   /   Release Manager")
     status = tk.StringVar()
     ttk.Label(root, textvariable=status, font=("Segoe UI", 14)).pack(anchor="w")
     heading = ttk.Frame(root)
@@ -164,6 +164,7 @@ def releases(root):
     saved = ttk.Frame(root)
     saved.pack(fill="x", pady=(0, 8))
     ttk.Label(saved, text="Saved release").pack(side="left")
+    legacy = tk.BooleanVar(root, value=False)
     selected = ttk.Combobox(saved, state="readonly", width=13)
     log = tk.Text(root, bg="#102238", fg="#daefee", wrap="word", font=("Consolas", 10))
     log.pack(fill="both", expand=True)
@@ -211,8 +212,8 @@ def releases(root):
             if re.fullmatch(r"v\d+\.\d+\.\d+", folder.name):
                 versions.append(tuple(map(int, folder.name[1:].split("."))))
         current = re.search(r"(?m)^version: (.+)$", (ROOT / "pubspec.yaml").read_text()).group(1)
-        a,b,c = max(versions + [tuple(map(int, current.split("+")[0].split(".")))])
-        status.set(f"Rasīd    {current}      →      {a}.{b}.{c+1}      •      " + release.output("git","branch","--show-current").strip())
+        upcoming = release.next_version(versions + [tuple(map(int, current.split("+")[0].split(".")))])
+        status.set(f"Rasidy    {current}      →      {upcoming}      •      " + release.output("git","branch","--show-current").strip())
         selected["values"] = ["v%d.%d.%d" % v for v in sorted(versions, reverse=True)]
         if versions:
             selected.current(0)
@@ -242,9 +243,11 @@ def releases(root):
                 return
             if not info.get("releaseCommit"):
                 return messagebox.showerror("Error", "No prepared release commit")
-            if not messagebox.askyesno("GitHub", f"Publish {tag} publicly as Latest? This uploads the tag, code history and APKs.\n{info['notes']}"):
+            if not messagebox.askyesno("GitHub", f"Publish {tag} publicly as Latest? This uploads the tag, code history and APKs. Legacy compatibility: {legacy.get()}.\n{info['notes']}"):
                 return
             args += ["--resume", tag]
+            if legacy.get():
+                args.append("--legacy")
         else:
             text = read_notes().strip()
             if not text or notes_length(text) > 4000:
@@ -278,6 +281,9 @@ def releases(root):
         button = ttk.Button(saved if action == "publish" else actions, text=name, command=lambda a=action: run(a))
         button.pack(side="left")
         buttons.append(button)
+    compatibility = ttk.Checkbutton(saved, text="Legacy compatibility", variable=legacy)
+    compatibility.pack(side="left", padx=8)
+    buttons.append(compatibility)
     ttk.Button(actions, text="Open releases", command=lambda: os.startfile(release.OUT)).pack(side="right")
     if sys.platform == "win32":
         for widget in [log, *actions.winfo_children(), *saved.winfo_children()]:

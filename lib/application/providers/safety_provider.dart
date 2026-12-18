@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:rasid/application/providers/app_database_provider.dart';
+import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/strings/safety_strings.dart';
 import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/database/daos/settings_dao.dart';
@@ -58,10 +59,12 @@ class AppLockService {
     return diff == 0;
   }
 
+  Future<bool> biometricEnabled() async =>
+      await storage.read(key: 'bio') == 'true';
   Future<bool> biometric() async =>
-      await storage.read(key: 'bio') == 'true' &&
+      await biometricEnabled() &&
       await LocalAuthentication().authenticate(
-        localizedReason: SafetyStrings.biometricReason,
+        localizedReason: SafetyStrings.biometricReason.tr,
         biometricOnly: true,
       );
   Future<int> timeout() async =>

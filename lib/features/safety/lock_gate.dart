@@ -75,6 +75,8 @@ class _Gate extends ConsumerState<LockGate> with WidgetsBindingObserver {
         ? MediaQuery.platformBrightnessOf(context) == Brightness.dark
         : mode != AppThemeMode.light;
     return MaterialApp(
+      title: 'Rasidy'.tr,
+      debugShowCheckedModeBanner: false,
       locale: Locale(Language.arabic ? 'ar' : 'en'),
       supportedLocales: const [Locale('en'), Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

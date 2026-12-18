@@ -1,23 +1,30 @@
-# rasid
+# Rasidy · رصيدي
 
-[خريطة المشروع والمجلدات ونتائج المراجعة](PROJECT_MAP.md)
+تطبيق أندرويد لإدارة أموالك بالعربي والإنجليزي. سجّل رصيد كل وعاء، ووزّع دخلك على فروع الشهر، وتابع الادخار ومواعيد السداد. تظل بياناتك المالية على جهازك.
 
-رصيد تطبيق Flutter لإدارة الحسابات الشخصية وتوزيع الدخل الشهري على الجهاز. ابدأ من [دليل الفريق](Docs/07-engineering-guide.md) لمعرفة مكان كل تعديل وطريقة اختباره، ثم راجع [سجل التقدم](Docs/PROGRESS.md) و[التذكرة الحالية في خطة التنفيذ](Docs/05-build-plan.md).
+[تحميل أحدث إصدار](https://github.com/automatechio/My-Money/releases/latest) · [كل الإصدارات](https://github.com/automatechio/My-Money/releases) · [دليل المشروع](PROJECT_MAP.md)
 
-من المجلد اللي فيه `pubspec.yaml`، شغّل `flutter pub get` ثم `flutter analyze` و`flutter test`. لتجربة التطبيق على جهاز Android متصل أو محاكي، شغّل `flutter run`.
+## التثبيت والتحديث
 
-Verified development toolchain: Flutter 3.50.1 stable, Dart 3.14.0 and Android compile SDK 37. Android devices running API 24 or later are supported.
+لأغلب الهواتف الحديثة اختار ملف APK المنتهي بـ `arm64-v8a.apk`. لو التطبيق مثبت، افتح الإعدادات ثم تحديثات التطبيق ثم البحث عن تحديثات. احتفظ بنسخة احتياطية قبل الترقية. مستودع GitHub يوفّر ملفات الإصدارات ومعلومات التحديث فقط.
 
-## Getting Started
+| المعمارية | الاستخدام |
+| --- | --- |
+| arm64-v8a | هواتف ARM بنظام 64 بت |
+| armeabi-v7a | أجهزة ARM بنظام 32 بت |
+| x86_64 | محاكيات وأجهزة أندرويد المتوافقة |
 
-This project is a starting point for a Flutter application.
+## Development
 
-A few resources to get you started if this is your first Flutter project:
+Rasidy is a local-first Flutter app for recording transactions, planning income, tracking scheduled payments and reviewing monthly spending. Public GitHub release metadata powers optional update checks.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Use Flutter 3.50.1 and Dart 3.14.0. The Android minimum is API 24.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter run
+```
+
+[Engineering guide](Docs/07-engineering-guide.md) · [Project status](Docs/PROGRESS.md) · [Build plan](Docs/05-build-plan.md)

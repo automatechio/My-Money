@@ -52,7 +52,7 @@ def write_manifest(folder, tag, notes, files):
     return path
 
 
-def publish(folder, tag, revision, notes, files, *, prerelease=False):
+def publish(folder, tag, revision, notes, files, *, prerelease=False, legacy=False):
     if not re.fullmatch(r"v\d+\.\d+\.\d+(?:-rc\.\d+)?", tag):
         raise ValueError("Invalid tag")
     check_access()
@@ -70,19 +70,19 @@ def publish(folder, tag, revision, notes, files, *, prerelease=False):
     if not existing:
         with tempfile.TemporaryDirectory() as tmp:
             body = Path(tmp) / "notes.md"
-            body.write_text(notes + "\n\nAndroid · Rasīd\n\n" +
+            body.write_text(notes + "\n\nAndroid · Rasidy\n\n" +
                             "".join(f"- {n}\n" for n in names), encoding="utf8")
             run("gh", "release", "create", tag, "-R", REPO, "--verify-tag", "--draft",
-                "--title", f"Rasīd {tag}", "--notes-file", str(body))
+                "--title", f"Rasidy {tag}", "--notes-file", str(body))
     # Resume an interrupted draft, never clobber assets on a published release.
     assets = [folder / name for name in files] + [folder / "SHA256SUMS.txt"]
     manifest = write_manifest(folder, tag, notes, files)
     assets.append(manifest)
     # Older installed versions request these exact URLs.
     files = dict(files)
-    for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
-        modern = f"Rasid-{tag[1:]}-Android-{abi}.apk"
-        if modern in files:
+    for abi in (("arm64-v8a", "armeabi-v7a", "x86_64") if legacy else ()):
+        modern = next((n for n in files if n.endswith(f"-Android-{abi}.apk")), None)
+        if modern:
             alias = f"app-{abi}-release.apk"
             compat = folder / "compat"
             compat.mkdir(exist_ok=True)
@@ -97,6 +97,8 @@ def publish(folder, tag, revision, notes, files, *, prerelease=False):
             raise ValueError("Release already public")
         return {item["name"]:item.get("digest") for item in data["assets"]}
     previous = uploaded()
+    if previous.keys() - hashes.keys():
+        raise ValueError("Extra draft assets. Resume with the original Legacy compatibility setting.")
     for path in assets:
         if previous.get(path.name) != "sha256:" + hashes[path.name].lower():
             print("Uploading", path.name, flush=True)

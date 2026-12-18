@@ -161,7 +161,7 @@ Widget _page(String title, List<Widget> children) => Scaffold(
                 padding: EdgeInsetsDirectional.only(bottom: s.md),
                 child: child,
               ),
-            SizedBox(height: s.xxl),
+            SizedBox(height: s.xxl + kFloatingActionButtonMargin + 56),
           ],
         );
       },
@@ -206,10 +206,17 @@ Widget _select<T>(
     if (v != null) change(v);
   },
 );
-Widget _line(String label, Money amount) => Row(
+Widget _line(String label, Money amount) => Wrap(
+  alignment: WrapAlignment.spaceBetween,
+  crossAxisAlignment: WrapCrossAlignment.center,
+  spacing: 12,
+  runSpacing: 4,
   children: [
-    Expanded(child: Text(label)),
-    Flexible(child: MoneyText(money: amount)),
+    Text(label),
+    FittedBox(
+      fit: BoxFit.scaleDown,
+      child: MoneyText(money: amount),
+    ),
   ],
 );
 Future<bool> _confirm(BuildContext context, String message) async =>

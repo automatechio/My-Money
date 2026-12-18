@@ -13,7 +13,7 @@ data class ApkUpdate(val version: String, val url: String, val notes: String, va
     fun fetch(activity: Activity): File {
         require(size in 1..150_000_000L && hash.matches(Regex("sha256:[a-f0-9]{64}")))
         val dir = File(activity.cacheDir, "updates").apply { mkdirs() }
-        val file = File.createTempFile("Rasid-$version-", ".apk", dir)
+        val file = File.createTempFile("Rasidy-$version-", ".apk", dir)
         try {
             val digest = MessageDigest.getInstance("SHA-256")
             var target = URL(url)

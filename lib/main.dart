@@ -72,6 +72,7 @@ class RasidApp extends StatelessWidget {
           capture == true ||
           ref.watch(safetySettingsProvider).value?.hideBalances != 0;
       return MaterialApp.router(
+        title: appearance.arabic ? 'رصيدي' : 'Rasidy',
         theme: theme,
         locale: Locale(appearance.arabic ? 'ar' : 'en'),
         supportedLocales: const [Locale('en'), Locale('ar')],

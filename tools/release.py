@@ -46,11 +46,18 @@ def android_tools():
     return tools
 
 
+def next_version(versions):
+    major, minor, patch = max(versions)
+    return "1.1.0" if (major, minor, patch) < (1, 1, 0) else f"{major}.{minor}.{patch+1}"
+
+
 def apk_name(version, abi):
-    return f"Rasid-{version}-Android-{abi}.apk"
+    # 1.0.9 resolves this exact name when installing the transition release.
+    brand = "Rasid" if tuple(map(int, version.split("."))) <= (1, 1, 0) else "Rasidy"
+    return f"{brand}-{version}-Android-{abi}.apk"
 
 
-def publish_verified(folder, tools):
+def publish_verified(folder, tools, legacy=False):
     data = json.loads((folder/"release.json").read_text(encoding="utf8"))
     if folder.name != "v"+data["version"] or data["workingTreeChanged"]:
         raise ValueError("Release must be from a clean commit")
@@ -68,7 +75,7 @@ def publish_verified(folder, tools):
         raise ValueError("Missing version commit")
     if output("git", "rev-parse", revision+"^").strip()!=data["commit"]:
         raise ValueError("Unexpected release parent")
-    github.publish(folder, folder.name, revision, data["notes"], files)
+    github.publish(folder, folder.name, revision, data["notes"], files, legacy=legacy)
 
 
 def main():
@@ -78,13 +85,14 @@ def main():
     modes.add_argument("--prepare", action="store_true", help="Build from a clean commit and commit version for later publication")
     modes.add_argument("--local-only", action="store_true", help="Build offline without publishing")
     modes.add_argument("--resume", metavar="vX.Y.Z", help="Retry publishing an already built signed version")
+    parser.add_argument("--legacy", action="store_true", help="Publish additional app-*-release.apk aliases")
     args = parser.parse_args()
     if not args.local_only and not args.prepare:
         github.check_access()
     if args.resume:
         if not re.fullmatch(r"v\d+\.\d+\.\d+", args.resume):
             parser.error("Use --resume vX.Y.Z")
-        publish_verified(OUT / args.resume, android_tools())
+        publish_verified(OUT / args.resume, android_tools(), args.legacy)
         return
     if not args.local_only and output("git","status","--porcelain").strip():
         parser.error("Commit changes first for a reproducible public release, or use --local-only.")
@@ -101,8 +109,7 @@ def main():
         if re.fullmatch(r"v\d+\.\d+\.\d+", folder.name):
             versions.append(tuple(map(int, folder.name[1:].split("."))))
             builds.append(json.loads((folder / "release.json").read_text(encoding="utf8"))["build"])
-    major, minor, patch = max(versions)
-    version = f"{major}.{minor}.{patch+1}"
+    version = next_version(versions)
     build = max(builds)+1
     target = OUT / ("v"+version)
     print(f"Building {version}+{build}", flush=True)
@@ -143,7 +150,7 @@ def main():
             github.write_manifest(dest, target.name, notes, files)
             (dest/"release.json").write_text(json.dumps(metadata,indent=2,ensure_ascii=False),encoding="utf8")
             (dest/"SHA256SUMS.txt").write_text("".join(f"{h}  {n}\n" for n,h in files.items()),encoding="ascii")
-            (dest/"RELEASE.md").write_text(f"# Rasīd {version}  ·  {build}\n\n{date}\n\n{notes}\n\nAndroid · {APP}\n\n- ARM64: Rasid-{version}-Android-arm64-v8a.apk\n- ARMv7: Rasid-{version}-Android-armeabi-v7a.apk\n- Emulator: Rasid-{version}-Android-x86_64.apk\n\nSource: {revision} (local changes: {dirty})\n\nAnalysis, tests and signature checks passed.\n",encoding="utf8")
+            (dest/"RELEASE.md").write_text(f"# Rasidy {version}  ·  {build}\n\n{date}\n\n{notes}\n\nAndroid · {APP}\n\n- ARM64: {apk_name(version, 'arm64-v8a')}\n- ARMv7: {apk_name(version, 'armeabi-v7a')}\n- Emulator: {apk_name(version, 'x86_64')}\n\nSource: {revision} (local changes: {dirty})\n\nAnalysis, tests and signature checks passed.\n",encoding="utf8")
             if pub.read_text(encoding="utf8")!=original:
                 raise RuntimeError("Version changed during build")
             dest.rename(target)
@@ -157,7 +164,7 @@ def main():
         (target/"release.json").write_text(json.dumps(metadata,indent=2,ensure_ascii=False),encoding="utf8")
         print(f"To retry publication: release.cmd --resume {target.name}",flush=True)
         if not args.prepare:
-            publish_verified(target,tools)
+            publish_verified(target,tools,args.legacy)
 
 
 if __name__=="__main__":

@@ -69,7 +69,7 @@ internal class ReleaseChecks(private val context: Context) {
                 if (source == UpdateSource.API) {
                     connection.setRequestProperty("Accept", "application/vnd.github+json")
                 }
-                connection.setRequestProperty("User-Agent", "Rasid-Android")
+                connection.setRequestProperty("User-Agent", "Rasidy-Android")
                 val status = connection.responseCode
                 if (status in listOf(301,302,303,307,308)) {
                     target = source.redirect(target, requireNotNull(connection.getHeaderField("Location")))
@@ -107,18 +107,18 @@ internal class ReleaseChecks(private val context: Context) {
         val available = (0 until assets.length()).map { assets.getJSONObject(it) }
             .filter { it.optString("state") == "uploaded" }
             .associateBy { it.getString("browser_download_url") }
-        val url = listOf(download(version, true), download(version, false))
+        val url = listOf(download(version, "Rasidy"), download(version, "Rasid"), download(version, null))
             .firstOrNull { it in available } ?: throw UpdateError("missing_apk")
         val asset = available.getValue(url)
         val size = asset.getLong("size")
         val hash = asset.getString("digest")
         require(size in 1..150_000_000L && hash.matches(Regex("sha256:[a-f0-9]{64}")))
-        return ApkUpdate(version, url, data.optString("body").substringBefore("Android · Rasīd").trim().take(4000),
+        return ApkUpdate(version, url, data.optString("body").substringBefore("Android · Rasidy").substringBefore("Android · Rasīd").trim().take(4000),
             size, hash)
     }
 
     @Suppress("DEPRECATION")
-    private fun download(version: String, modern: Boolean): String {
+    private fun download(version: String, brand: String?): String {
         require(ReleaseVersion.newer(version, current))
         val abi = when (info.versionCode / 1000) {
             1 -> "armeabi-v7a"
@@ -126,7 +126,7 @@ internal class ReleaseChecks(private val context: Context) {
             4 -> "x86_64"
             else -> Build.SUPPORTED_ABIS.first()
         }
-        val name = if (modern) "Rasid-$version-Android-$abi.apk" else "app-$abi-release.apk"
+        val name = if (brand != null) "$brand-$version-Android-$abi.apk" else "app-$abi-release.apk"
         return "https://github.com/$REPOSITORY/releases/download/v$version/$name"
     }
 

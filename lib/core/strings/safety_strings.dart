@@ -31,7 +31,7 @@ abstract final class SafetyStrings {
       immediate = 'Immediately',
       minute = '1 minute',
       five = '5 minutes',
-      locked = 'Rasīd is locked',
+      locked = 'Rasidy is locked',
       again = 'Try again later.',
-      biometricReason = 'Unlock Rasīd';
+      biometricReason = 'Unlock Rasidy';
 }

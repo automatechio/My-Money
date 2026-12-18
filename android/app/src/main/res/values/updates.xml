@@ -1,5 +1,5 @@
 <resources>
     <string name="update_channel">App updates</string>
-    <string name="update_available">Rasīd %1$s is available</string>
+    <string name="update_available">Rasidy %1$s is available</string>
     <string name="update_action">Tap to review the update.</string>
 </resources>

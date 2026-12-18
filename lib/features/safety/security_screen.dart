@@ -18,6 +18,98 @@ class _Security extends ConsumerState<SecurityScreen> {
   bool busy = false, bio = false;
   int timeout = 0;
   String? error;
+  late final biometricEnabled = ref.read(safetyProvider).biometricEnabled();
+
+  Widget unlockPanel(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 390),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 16,
+                children: [
+                  CircleAvatar(
+                    radius: 34,
+                    backgroundColor: colors.primaryContainer,
+                    child: Icon(
+                      Icons.lock_outline_rounded,
+                      size: 32,
+                      color: colors.onPrimaryContainer,
+                    ),
+                  ),
+                  Text(
+                    'Rasidy'.tr,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  FutureBuilder<bool>(
+                    future: biometricEnabled,
+                    builder: (context, snapshot) {
+                      if (snapshot.data != true) return const SizedBox.shrink();
+                      return FilledButton.tonalIcon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(60),
+                        ),
+                        onPressed: busy
+                            ? null
+                            : () => submit(true, biometric: true),
+                        icon: const Icon(Icons.fingerprint_rounded, size: 34),
+                        label: Text(SafetyStrings.bio.tr),
+                      );
+                    },
+                  ),
+                  TextField(
+                    controller: pin,
+                    readOnly: busy,
+                    keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      letterSpacing: 9,
+                    ),
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    obscureText: true,
+                    maxLength: 6,
+                    decoration: InputDecoration(
+                      labelText: SafetyStrings.pin.tr,
+                      counterText: '',
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
+                    ),
+                    onChanged: (v) async {
+                      if (v.length == 6) await submit(true);
+                    },
+                    onSubmitted: (_) => submit(true),
+                  ),
+                  if (error != null)
+                    Text(
+                      error!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: colors.error),
+                    ),
+                  FilledButton(
+                    onPressed: busy ? null : () => submit(true),
+                    child: Text(SafetyStrings.unlock.tr),
+                  ),
+                  if (busy) const LinearProgressIndicator(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     pin.dispose();
@@ -36,20 +128,27 @@ class _Security extends ConsumerState<SecurityScreen> {
       if (widget.onUnlock != null) {
         final valid = biometric
             ? await service.biometric()
-            : await service.verify(pin.text);
+            : await service.verify(Language.input(pin.text));
+        if (!valid && biometric) {
+          if (mounted) {
+            setState(() => error = 'Use your PIN or try biometrics again.'.tr);
+          }
+          return;
+        }
         if (!valid) throw const FormatException();
         final duration = await service.timeout();
         if (mounted) widget.onUnlock!(duration);
       } else {
         if (enabled) {
-          await service.disable(pin.text);
+          await service.disable(Language.input(pin.text));
         } else {
           if (pin.text != confirm.text) throw const FormatException();
-          await service.enable(pin.text, bio, timeout);
+          await service.enable(Language.input(pin.text), bio, timeout);
         }
         if (mounted) Navigator.pop(context);
       }
     } on FormatException {
+      if (!mounted) return;
       pin.clear();
       await Future<void>.delayed(const Duration(seconds: 1));
       if (mounted) setState(() => error = SafetyStrings.wrong.tr);
@@ -63,9 +162,9 @@ class _Security extends ConsumerState<SecurityScreen> {
   @override
   Widget build(BuildContext context) {
     final enabled = ref.watch(safetySettingsProvider).value?.lockEnabled == 1;
-    final unlocking = widget.onUnlock != null;
+    if (widget.onUnlock != null) return unlockPanel(context);
     return AppScaffold(
-      title: unlocking ? SafetyStrings.locked.tr : SafetyStrings.lock.tr,
+      title: SafetyStrings.lock.tr,
       children: [
         if (!enabled) Text(SafetyStrings.warning.tr),
         for (final field in [pin, if (!enabled) confirm])
@@ -108,18 +207,9 @@ class _Security extends ConsumerState<SecurityScreen> {
         FilledButton(
           onPressed: busy ? null : () => submit(enabled),
           child: Text(
-            unlocking
-                ? SafetyStrings.unlock.tr
-                : enabled
-                ? SafetyStrings.disable.tr
-                : SafetyStrings.enable.tr,
+            enabled ? SafetyStrings.disable.tr : SafetyStrings.enable.tr,
           ),
         ),
-        if (unlocking)
-          TextButton(
-            onPressed: busy ? null : () => submit(enabled, biometric: true),
-            child: Text(SafetyStrings.bio.tr),
-          ),
       ],
     );
   }

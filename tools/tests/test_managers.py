@@ -91,6 +91,9 @@ class ManagersTest(unittest.TestCase):
             saved = "ملاحظات محفوظة\nنسخة 1.0.8"
             (folder/"release.json").write_text(json.dumps(dict(version="1.0.8", notes=saved)), encoding="utf8")
             editor, select, preview, run = managers.releases(root)
+            legacy = next(w for panel in root.winfo_children() for w in panel.winfo_children()
+                          if isinstance(w, managers.ttk.Checkbutton) and w.cget("text") == "Legacy compatibility")
+            self.assertFalse(legacy.instate(["selected"]))
             root.update()
             native.focus(editor.handle)
             editor.set("تحسين الخطة الشهرية\nإصلاح EGP ٢٥")
@@ -158,6 +161,13 @@ class ManagersTest(unittest.TestCase):
         self.assertEqual(managers.overrides(text), labels)
         self.assertEqual(len(managers.overrides(managers.OUTPUT.read_text(encoding="utf8"))), 2)
 
+    def test_transition_release(self):
+        self.assertEqual(release.next_version([(1,0,9)]), "1.1.0")
+        self.assertEqual(release.next_version([(1,1,0)]), "1.1.1")
+        for abi in release.ABIS:
+            self.assertEqual(release.apk_name("1.1.0", abi), f"Rasid-1.1.0-Android-{abi}.apk")
+            self.assertEqual(release.apk_name("1.1.1", abi), f"Rasidy-1.1.1-Android-{abi}.apk")
+
     def test_publish_with_aliases(self):
         uploaded = {}
         def fake(*args):
@@ -174,7 +184,10 @@ class ManagersTest(unittest.TestCase):
             self.assertEqual(name, "Rasid-1.0.6-Android-arm64-v8a.apk")
             (folder/name).write_bytes(b"sample")
             (folder/"SHA256SUMS.txt").write_bytes(b"checksums")
-            github.publish(folder, "v1.0.6", "revision", "notes", {name: hashlib.sha256(b"sample").hexdigest()})
+            files = {name: hashlib.sha256(b"sample").hexdigest()}
+            github.publish(folder, "v1.0.6", "revision", "notes", files)
+            self.assertEqual(set(uploaded), {name, "SHA256SUMS.txt", "update.json"})
+            github.publish(folder, "v1.0.6", "revision", "notes", files, legacy=True)
             self.assertEqual(uploaded[name]["digest"], uploaded["app-arm64-v8a-release.apk"]["digest"])
             self.assertEqual(len(uploaded), 4)
             self.assertIn("update.json", uploaded)

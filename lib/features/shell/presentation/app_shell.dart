@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rasid/application/providers/safety_provider.dart';
@@ -54,23 +55,68 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
-    return Scaffold(
-      body: shell,
-      floatingActionButton: shell.currentIndex == 3
-          ? null
-          : FloatingActionButton(
-              tooltip: AppStrings.quickAdd.tr,
-              backgroundColor: t.color.accent,
-              foregroundColor: t.color.textOnAccent,
-              onPressed: () => showQuickActions(context),
-              child: const Icon(Icons.add),
-            ),
-      bottomNavigationBar: AppTabBar(
-        index: shell.currentIndex,
-        onSelect: (index) => _select(context, index),
+    return _ExitGuard(
+      index: shell.currentIndex,
+      child: Scaffold(
+        body: shell,
+        floatingActionButton: shell.currentIndex == 3
+            ? null
+            : FloatingActionButton(
+                tooltip: AppStrings.quickAdd.tr,
+                backgroundColor: t.color.accent,
+                foregroundColor: t.color.textOnAccent,
+                onPressed: () => showQuickActions(context),
+                child: const Icon(Icons.add),
+              ),
+        bottomNavigationBar: AppTabBar(
+          index: shell.currentIndex,
+          onSelect: (index) => _select(context, index),
+        ),
       ),
     );
   }
+}
+
+class _ExitGuard extends StatefulWidget {
+  const _ExitGuard({required this.child, required this.index});
+  final int index;
+  final Widget child;
+  @override
+  State<_ExitGuard> createState() => _ExitGuardState();
+}
+
+class _ExitGuardState extends State<_ExitGuard> {
+  final timer = Stopwatch();
+  @override
+  void didUpdateWidget(_ExitGuard old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index) timer.stop();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope<Object?>(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, result) async {
+      if (didPop || GoRouter.of(context).canPop()) return;
+      if (timer.isRunning && timer.elapsed < const Duration(seconds: 2)) {
+        timer.stop();
+        await SystemNavigator.pop();
+        return;
+      }
+      timer
+        ..reset()
+        ..start();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Press back again to exit'.tr),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+    },
+    child: widget.child,
+  );
 }
 
 /// Bottom navigation with a theme-aware moving indicator and accessible tabs.

@@ -1,5 +1,6 @@
 // ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasid/core/strings/app_strings.dart';
@@ -13,6 +14,38 @@ import 'package:rasid/navigation/app_router.dart';
 import '../fixtures/test_container.dart';
 
 void main() {
+  testWidgets('first back warns at a tab root and nested routes pop normally', (
+    tester,
+  ) async {
+    final scope = testContainer();
+    addTearDown(scope.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: scope, child: const RasidApp()),
+    );
+    await tester.pumpAndSettle();
+    final router = scope.read(appRouterProvider);
+    router.go('/settings/plan');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.uri.path, '/settings');
+    expect(find.text('Press back again to exit'), findsNothing);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Press back again to exit'), findsOneWidget);
+    var exits = 0;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemNavigator.pop') exits++;
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exits, 1);
+  });
   testWidgets('reselecting the active tab scrolls its content to the top', (
     tester,
   ) async {

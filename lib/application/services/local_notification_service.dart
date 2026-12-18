@@ -115,10 +115,10 @@ class LocalNotificationService {
         await init();
         await plugin.show(
           id: id.hashCode & 0x7fffffff,
-          title: 'Rasīd'.tr,
+          title: 'Rasidy'.tr,
           body: reminderLabels[key]?.tr,
           notificationDetails: const NotificationDetails(
-            android: AndroidNotificationDetails('rasid_reminders', 'Rasīd'),
+            android: AndroidNotificationDetails('rasid_reminders', 'Rasidy'),
           ),
         );
       },

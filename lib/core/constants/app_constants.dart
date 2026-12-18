@@ -1,10 +1,10 @@
-/// Application-wide configuration constants for Rasīd.
+/// Application-wide configuration constants for Rasidy.
 ///
 /// Centralises the working application name and default MVP settings so no
 /// feature file hard-codes configuration literals.
 abstract final class AppConstants {
   /// Working application name (PRD document control).
-  static const String appName = 'Rasīd';
+  static const String appName = 'Rasidy';
 
   /// Default ISO 4217 currency code.
   static const String defaultCurrency = 'EGP';

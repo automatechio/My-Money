@@ -41,6 +41,10 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'Edit scheduled item': 'تعديل البند',
+  'Press back again to exit': 'اضغط رجوع مرة أخرى للخروج',
+  'Use your PIN or try biometrics again.':
+      'أدخل رمز الأمان أو حاول استخدام البصمة مرة أخرى.',
   'GitHub temporarily limited update checks. Try another network or wait up to an hour.':
       'وصلت الشبكة لحد طلبات GitHub. جرّب شبكة تانية أو انتظر لحد ساعة.',
   'The update check timed out. Try again shortly.':
@@ -129,8 +133,8 @@ const _ar = <String, String>{
   'Review and activate': 'مراجعة وتفعيل الخطة',
   'Spend from this branch': 'صرف من الفرع',
   'Not now': 'ليس الآن',
-  'Allow installation for Rasīd and return here.':
-      'اسمح بالتثبيت من تطبيق رصيد ثم ارجع هنا.',
+  'Allow installation for Rasidy and return here.':
+      'اسمح بالتثبيت من تطبيق رصيدي ثم ارجع هنا.',
   'Downloading and verifying…': 'جارٍ التنزيل والتحقق…',
   'Allow screenshots': 'السماح بلقطات الشاشة',
   'Remember after reopening': 'تذكّر الاختيار بعد إعادة فتح التطبيق',
@@ -642,9 +646,9 @@ const _ar = <String, String>{
   'Immediately': 'فورًا',
   '1 minute': 'دقيقة',
   '5 minutes': '٥ دقائق',
-  'Rasīd is locked': 'رصيد مقفل',
+  'Rasidy is locked': 'رصيدي مقفل',
   'Try again later.': 'حاول لاحقًا.',
-  'Unlock Rasīd': 'فتح رصيد',
+  'Unlock Rasidy': 'فتح رصيدي',
   'From': 'من',
   'To': 'إلى',
   'Swap accounts': 'تبديل الحسابات',
@@ -857,7 +861,7 @@ const _ar = <String, String>{
   'empty': 'فارغ',
   'Food & Groceries': 'الطعام والبقالة',
   'Bills & Utilities': 'الفواتير والمرافق',
-  'Rasīd': 'رصيد',
+  'Rasidy': 'رصيدي',
   'Language': 'اللغة',
   'Arabic digits': 'أرقام عربية',
   'Navy & emerald': 'كحلي وزمردي',

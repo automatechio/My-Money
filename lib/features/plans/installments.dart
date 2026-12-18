@@ -68,36 +68,72 @@ class _Installments extends ConsumerWidget {
           : due == today
           ? 'Due today'
           : 'Upcoming';
-      return ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(i.name),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              [status.tr, if (due != null) dateKey(due).dateLabel].join(' · '),
+      final canEdit = editable && !i.id.startsWith('due:');
+      final colors = Theme.of(context).colorScheme;
+      return Card.outlined(
+        child: InkWell(
+          onTap: canEdit ? () => edit(i) : null,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        i.name,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    if (canEdit)
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined),
+                        tooltip: 'Edit scheduled item'.tr,
+                        onPressed: () => edit(i),
+                      ),
+                    if (canEdit && paid.isZero)
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: 'Remove item'.tr,
+                        onPressed: () async {
+                          if (await _confirm(context, 'Remove item'.tr)) {
+                            await save([...items]..remove(i), sum);
+                          }
+                        },
+                      ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      status.tr,
+                      style: TextStyle(
+                        color: status == 'Overdue'
+                            ? colors.error
+                            : colors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (due != null) Text(dateKey(due).dateLabel),
+                  ],
+                ),
+                _line('Item target'.tr, target),
+                if (!paid.isZero) _line(S.remaining.tr, left),
+              ],
             ),
-            _line('Item target'.tr, target),
-            if (!paid.isZero) _line(S.remaining.tr, left),
-          ],
+          ),
         ),
-        onTap: editable && !i.id.startsWith('due:') ? () => edit(i) : null,
-        trailing: editable && !i.id.startsWith('due:') && paid.isZero
-            ? IconButton(
-                icon: const Icon(Icons.delete_outline),
-                tooltip: 'Remove item'.tr,
-                onPressed: () async {
-                  if (await _confirm(context, 'Remove item'.tr)) {
-                    await save([...items]..remove(i), sum);
-                  }
-                },
-              )
-            : null,
       );
     }
 
     return ExpansionTile(
       key: PageStorageKey(row.id),
+      tilePadding: EdgeInsets.zero,
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       initiallyExpanded: row.kind == 'bills',
       title: Text('Scheduled items'.tr),
       subtitle: items.isEmpty
@@ -207,6 +243,7 @@ class _ItemDialogState extends State<_ItemDialog> {
     scrollable: true,
     title: Text('Scheduled items'.tr),
     content: Column(
+      spacing: 14,
       mainAxisSize: MainAxisSize.min,
       children: [
         TextField(
@@ -224,6 +261,7 @@ class _ItemDialogState extends State<_ItemDialog> {
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
             labelText: 'Repeat every N months'.tr,
+            helperMaxLines: 3,
             helperText: '0 once · 1 monthly'.tr,
           ),
         ),
