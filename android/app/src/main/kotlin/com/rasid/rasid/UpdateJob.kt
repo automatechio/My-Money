@@ -18,7 +18,6 @@ import org.json.JSONObject
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
 
-private const val REPOSITORY = "automatechio/My-Money"
 private const val CHANNEL = "app_updates"
 private const val JOB_ID = 7164
 private const val HOUR = 60L * 60 * 1000
@@ -54,45 +53,68 @@ internal class ReleaseChecks(private val context: Context) {
     var offer: ApkUpdate? = null
     fun check(): String? {
         offer = null
-        val connection = URL("https://api.github.com/repos/$REPOSITORY/releases/latest")
-            .openConnection() as HttpsURLConnection
-        return try {
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = 10000
-            connection.readTimeout = 12000
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
-            connection.setRequestProperty("User-Agent", "Rasid-Android")
-            check(connection.responseCode == 200)
-            val text = connection.inputStream.bufferedReader().use { reader ->
-                val result = StringBuilder()
-                val buf = CharArray(4096)
-                while (true) {
-                    val n = reader.read(buf)
-                    if (n < 0) break
-                    require(result.length + n <= 1024 * 1024)
-                    result.append(buf, 0, n)
+        offer = checkSources { source -> parse(read(source), source) }
+        return offer?.version
+    }
+
+    private fun read(source: UpdateSource): JSONObject {
+        var target = URL(source.address)
+        for (attempt in 0..3) {
+            val connection = target.openConnection() as HttpsURLConnection
+            try {
+                connection.instanceFollowRedirects = false
+                connection.useCaches = false
+                connection.connectTimeout = 8000
+                connection.readTimeout = 10000
+                if (source == UpdateSource.API) {
+                    connection.setRequestProperty("Accept", "application/vnd.github+json")
                 }
-                result.toString()
+                connection.setRequestProperty("User-Agent", "Rasid-Android")
+                val status = connection.responseCode
+                if (status in listOf(301,302,303,307,308)) {
+                    target = source.redirect(target, requireNotNull(connection.getHeaderField("Location")))
+                    continue
+                }
+                source.verifyStatus(status, connection.getHeaderField("X-RateLimit-Remaining"))
+                val text = connection.inputStream.bufferedReader().use { reader ->
+                    val result = StringBuilder()
+                    val buf = CharArray(4096)
+                    while (true) {
+                        val n = reader.read(buf)
+                        if (n < 0) break
+                        require(result.length + n <= 1024 * 1024)
+                        result.append(buf, 0, n)
+                    }
+                    result.toString()
+                }
+                return JSONObject(text)
+            } finally {
+                connection.disconnect()
             }
-            val data = JSONObject(text)
-            require(!data.getBoolean("draft") && !data.getBoolean("prerelease"))
-            val tag = data.getString("tag_name")
-            require(tag.startsWith("v"))
-            val version = tag.substring(1)
-            if (!ReleaseVersion.newer(version, current)) return null
-            val urls = listOf(download(version, true), download(version, false))
-            val assets = data.getJSONArray("assets")
-            val available = (0 until assets.length()).map { assets.getJSONObject(it) }
-                .filter { it.optString("state") == "uploaded" }
-                .associateBy { it.getString("browser_download_url") }
-            val url = urls.first { it in available }
-            val asset = available.getValue(url)
-            offer = ApkUpdate(version, url, data.optString("body").substringBefore("Android · Rasīd").trim().take(4000),
-                asset.getLong("size"), asset.getString("digest"))
-            version
-        } finally {
-            connection.disconnect()
         }
+        throw UpdateError("service")
+    }
+
+    private fun parse(data: JSONObject, source: UpdateSource): ApkUpdate? {
+        if (source == UpdateSource.MANIFEST) require(data.getInt("schema") == 1)
+        require(!data.getBoolean("draft") && !data.getBoolean("prerelease"))
+        val tag = data.getString("tag_name")
+        require(tag.startsWith("v"))
+        val version = tag.substring(1)
+        require(ReleaseVersion.valid(version))
+        if (!ReleaseVersion.newer(version, current)) return null
+        val assets = data.getJSONArray("assets")
+        val available = (0 until assets.length()).map { assets.getJSONObject(it) }
+            .filter { it.optString("state") == "uploaded" }
+            .associateBy { it.getString("browser_download_url") }
+        val url = listOf(download(version, true), download(version, false))
+            .firstOrNull { it in available } ?: throw UpdateError("missing_apk")
+        val asset = available.getValue(url)
+        val size = asset.getLong("size")
+        val hash = asset.getString("digest")
+        require(size in 1..150_000_000L && hash.matches(Regex("sha256:[a-f0-9]{64}")))
+        return ApkUpdate(version, url, data.optString("body").substringBefore("Android · Rasīd").trim().take(4000),
+            size, hash)
     }
 
     @Suppress("DEPRECATION")

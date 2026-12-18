@@ -103,4 +103,15 @@ class ManagersTest(unittest.TestCase):
             (folder/"SHA256SUMS.txt").write_bytes(b"checksums")
             github.publish(folder, "v1.0.6", "revision", "notes", {name: hashlib.sha256(b"sample").hexdigest()})
             self.assertEqual(uploaded[name]["digest"], uploaded["app-arm64-v8a-release.apk"]["digest"])
-            self.assertEqual(len(uploaded), 3)
+            self.assertEqual(len(uploaded), 4)
+            self.assertIn("update.json", uploaded)
+            data = json.loads((folder/"update.json").read_text(encoding="utf8"))
+            self.assertEqual(data["tag_name"], "v1.0.6")
+            self.assertEqual(data["body"], "notes")
+            self.assertFalse(data["draft"] or data["prerelease"])
+            self.assertEqual(data["assets"], [dict(state="uploaded", size=6,
+                digest=uploaded[name]["digest"],
+                browser_download_url=f"https://github.com/{github.REPO}/releases/download/v1.0.6/{name}")])
+            (folder/"update.json").write_text("broken")
+            github.write_manifest(folder, "v1.0.6", "ملاحظات", {name:hashlib.sha256(b"sample").hexdigest()})
+            self.assertEqual(json.loads((folder/"update.json").read_text(encoding="utf8"))["body"], "ملاحظات")

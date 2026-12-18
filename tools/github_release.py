@@ -32,6 +32,26 @@ def release_for(tag):
     return next((r for r in rows if r["tagName"] == tag), None)
 
 
+def write_manifest(folder, tag, notes, files):
+    """Public subset of release metadata, generated only from verified APKs."""
+    assets = []
+    for name, checksum in sorted(files.items()):
+        if not name.endswith(".apk"):
+            continue
+        size = (folder / name).stat().st_size
+        if not 0 < size <= 150_000_000 or not re.fullmatch("[0-9a-fA-F]{64}", checksum):
+            raise ValueError("Invalid update asset")
+        assets.append(dict(state="uploaded", size=size, digest="sha256:" + checksum.lower(),
+                           browser_download_url=f"https://github.com/{REPO}/releases/download/{tag}/{name}"))
+    if not assets:
+        raise ValueError("No Android update assets")
+    data = dict(schema=1, tag_name=tag, body=notes[:4000], draft=False,
+                prerelease="-" in tag, assets=assets)
+    path = folder / "update.json"
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8")
+    return path
+
+
 def publish(folder, tag, revision, notes, files, *, prerelease=False):
     if not re.fullmatch(r"v\d+\.\d+\.\d+(?:-rc\.\d+)?", tag):
         raise ValueError("Invalid tag")
@@ -56,6 +76,8 @@ def publish(folder, tag, revision, notes, files, *, prerelease=False):
                 "--title", f"Rasīd {tag}", "--notes-file", str(body))
     # Resume an interrupted draft, never clobber assets on a published release.
     assets = [folder / name for name in files] + [folder / "SHA256SUMS.txt"]
+    manifest = write_manifest(folder, tag, notes, files)
+    assets.append(manifest)
     # Older installed versions request these exact URLs.
     files = dict(files)
     for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
@@ -68,6 +90,7 @@ def publish(folder, tag, revision, notes, files, *, prerelease=False):
             assets.append(compat / alias)
             files[alias] = files[modern]
     hashes = {**files, "SHA256SUMS.txt": hashlib.sha256((folder / "SHA256SUMS.txt").read_bytes()).hexdigest()}
+    hashes[manifest.name] = hashlib.sha256(manifest.read_bytes()).hexdigest()
     def uploaded():
         data = json.loads(run("gh", "release", "view", tag, "-R", REPO, "--json", "assets,isDraft"))
         if not data["isDraft"]:

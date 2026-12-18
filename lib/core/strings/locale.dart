@@ -41,6 +41,23 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'GitHub temporarily limited update checks. Try another network or wait up to an hour.':
+      'وصلت الشبكة لحد طلبات GitHub. جرّب شبكة تانية أو انتظر لحد ساعة.',
+  'The update check timed out. Try again shortly.':
+      'انتهت مهلة البحث عن تحديثات. جرّب مرة تانية بعد قليل.',
+  'Cannot reach GitHub. Check your internet connection.':
+      'تعذّر الاتصال بـ GitHub. تأكد من اتصال الإنترنت.',
+  'Cannot verify the secure connection. Check device date and time.':
+      'تعذّر التحقق من الاتصال الآمن. راجع تاريخ الجهاز والوقت.',
+  'GitHub is unavailable right now. Try again later.':
+      'خدمة GitHub غير متاحة حاليًا. حاول لاحقًا.',
+  'No public release was found. Try again later.':
+      'لم يتم العثور على إصدار منشور. حاول لاحقًا.',
+  'The release has no Android file compatible with this device.':
+      'الإصدار لا يحتوي على ملف أندرويد متوافق مع جهازك.',
+  'The update information could not be verified. Try again later.':
+      'تعذّر التحقق من بيانات التحديث. حاول لاحقًا.',
+
   'Enable scheduled items for this month? This switches the entire month to advisory targets and measures savings from unspent funds instead of transfers. Transactions stay unchanged.': 'تفعيل البنود لهذا الشهر؟ ستصبح أهداف الشهر كله إرشادية وسيُحسب الادخار من المتبقي بدلًا من التحويلات. ستظل المعاملات كما هي.',
   'Scheduled branches cannot be savings branches.':
       'لا يمكن تحويل فرع له بنود مجدولة إلى ادخار.',

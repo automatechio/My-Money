@@ -73,7 +73,7 @@ internal class UpdateChannel(private val activity: Activity) {
                                 activity.runOnUiThread {
                                     pending = false
                                     offered = checks.offer
-                                    if (update.isFailure) result.error("unavailable", null, null)
+                                    if (update.isFailure) result.error(updateErrorCode(update.exceptionOrNull()), null, null)
                                     else result.success(offered?.let { mapOf("version" to it.version, "notes" to it.notes) })
                                 }
                             }.start()

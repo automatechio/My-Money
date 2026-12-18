@@ -6,6 +6,20 @@ import 'package:flutter/services.dart';
 import 'package:rasid/core/strings/locale.dart';
 
 abstract final class UpdateLabels {
+  static const checkErrors = {
+    'rate_limit': 'GitHub temporarily limited update checks. Try another network or wait up to an hour.',
+    'timeout': 'The update check timed out. Try again shortly.',
+    'network': 'Cannot reach GitHub. Check your internet connection.',
+    'secure_connection':
+        'Cannot verify the secure connection. Check device date and time.',
+    'service': 'GitHub is unavailable right now. Try again later.',
+    'missing_release': 'No public release was found. Try again later.',
+    'missing_apk':
+        'The release has no Android file compatible with this device.',
+    'invalid_release':
+        'The update information could not be verified. Try again later.',
+  };
+
   static const title = 'App updates',
       automatic = 'Hourly update checks',
       privacy =
@@ -139,9 +153,9 @@ class _UpdateSettingsState extends State<UpdateSettings>
         }
         await _status();
       }
-    } on PlatformException {
+    } on PlatformException catch (failure) {
       error = method == 'check'
-          ? UpdateLabels.failed.tr
+          ? (UpdateLabels.checkErrors[failure.code] ?? UpdateLabels.failed).tr
           : UpdateLabels.actionFailed.tr;
     } finally {
       if (mounted) setState(() => busy = false);

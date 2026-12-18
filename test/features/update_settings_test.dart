@@ -11,13 +11,14 @@ void main() {
       const channel = MethodChannel('rasid/updates');
       final messenger = tester.binding.defaultBinaryMessenger;
       var enabled = true, download = false, offline = false;
+      var reason = 'unavailable';
       String? version;
       messenger.setMockMethodCallHandler(channel, (call) async {
         switch (call.method) {
           case 'status':
             return {'version': '1.0.3', 'enabled': enabled, 'allowed': false};
           case 'check':
-            if (offline) throw PlatformException(code: 'unavailable');
+            if (offline) throw PlatformException(code: reason);
             return version == null
                 ? null
                 : {'version': version, 'notes': 'Improved plans'};
@@ -53,6 +54,11 @@ void main() {
       offline = true;
       await check();
       expect(find.text(UpdateLabels.failed), findsOneWidget);
+      for (final entry in UpdateLabels.checkErrors.entries) {
+        reason = entry.key;
+        await check();
+        expect(find.text(entry.value), findsOneWidget);
+      }
       offline = false;
       version = '1.0.10';
       await check();

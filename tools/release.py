@@ -140,6 +140,7 @@ def main():
                 files[name]=verify(apk,tools,version,offset+build)
             date=datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             metadata=dict(version=version,build=build,date=date,notes=notes,package=APP,certificate= CERT,commit=revision,workingTreeChanged=dirty,sha256=files)
+            github.write_manifest(dest, target.name, notes, files)
             (dest/"release.json").write_text(json.dumps(metadata,indent=2,ensure_ascii=False),encoding="utf8")
             (dest/"SHA256SUMS.txt").write_text("".join(f"{h}  {n}\n" for n,h in files.items()),encoding="ascii")
             (dest/"RELEASE.md").write_text(f"# Rasīd {version}  ·  {build}\n\n{date}\n\n{notes}\n\nAndroid · {APP}\n\n- ARM64: Rasid-{version}-Android-arm64-v8a.apk\n- ARMv7: Rasid-{version}-Android-armeabi-v7a.apk\n- Emulator: Rasid-{version}-Android-x86_64.apk\n\nSource: {revision} (local changes: {dirty})\n\nAnalysis, tests and signature checks passed.\n",encoding="utf8")
