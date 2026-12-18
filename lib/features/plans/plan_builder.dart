@@ -37,10 +37,14 @@ Future<void> _startPlan(
 class _PlanBuilder extends ConsumerStatefulWidget {
   const _PlanBuilder({
     required this.date,
+    this.template,
+    this.original,
     this.draft,
     this.wallet,
     required this.next,
   });
+  final List<TemplateRule>? template;
+  final String? original;
   final bool next;
   final DateTime date;
   final String? draft, wallet;
@@ -61,11 +65,13 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
     return DateTime(start.year, start.month + 1, start.day);
   }
 
+  late final templateName = TextEditingController(text: widget.original);
   final sample = TextEditingController();
   bool busy = false;
   @override
   void initState() {
     super.initState();
+    if (widget.template != null) rules = List.of(widget.template!);
     if (widget.draft != null) {
       final current = _chosen(ref.read(_plans).value ?? [], widget.draft);
       if (current != null) sample.text = fieldAmount(current.totalIncome);
@@ -74,6 +80,7 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
 
   @override
   void dispose() {
+    templateName.dispose();
     sample.dispose();
     super.dispose();
   }
@@ -81,6 +88,42 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
   Future<void> submit() async {
     if (busy) return;
     final selected = List<TemplateRule>.of(rules!);
+    if (widget.template != null) {
+      final name = templateName.text.trim();
+      if (widget.original != null && !await _confirm(context, S.overwrite.tr)) {
+        return;
+      }
+      if (!mounted) return;
+      setState(() => busy = true);
+      try {
+        await ref
+            .read(_library)
+            .save(
+              name,
+              selected,
+              replace: widget.original != null,
+              originalName: widget.original,
+            );
+        if (!mounted) return;
+        ref.invalidate(_personal);
+        Navigator.pop(context);
+      } catch (e) {
+        if (mounted) {
+          setState(() => busy = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                e is FormatException
+                    ? 'Choose a unique template name and add at least one branch.'
+                          .tr
+                    : S.unavailable.tr,
+              ),
+            ),
+          );
+        }
+      }
+      return;
+    }
     final draft = widget.draft;
     if (draft != null &&
         !await _confirm(
@@ -162,7 +205,7 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
       anchor,
       settings.requireValue.monthStartDay,
     );
-    final occupied = widget.draft != null
+    final occupied = widget.template != null || widget.draft != null
         ? null
         : ref
               .watch(_plans)
@@ -175,22 +218,31 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
               .firstOrNull;
     final list = rules;
     final title = list == null ? S.chooseStart.tr : S.customize.tr;
-    return _page(title, [
-      if (widget.draft == null)
-        SegmentedToggle<bool>(
-          options: {false: S.thisPeriod.tr, true: S.nextPeriod.tr},
-          value: nextPeriod,
-          onChanged: busy
-              ? null
-              : (v) => setState(() {
-                  nextPeriod = v;
-                  deposit = null;
-                  sample.clear();
-                }),
+    return _page(widget.template != null ? S.personal.tr : title, [
+      if (widget.template != null) ...[
+        Text(S.deviceOnly.tr),
+        TextField(
+          controller: templateName,
+          maxLength: 50,
+          decoration: InputDecoration(labelText: S.templateName.tr),
         ),
-      Text(
-        '${planDate(period.start).dateLabel} – ${planDate(period.end).dateLabel}',
-      ),
+      ] else ...[
+        if (widget.draft == null)
+          SegmentedToggle<bool>(
+            options: {false: S.thisPeriod.tr, true: S.nextPeriod.tr},
+            value: nextPeriod,
+            onChanged: busy
+                ? null
+                : (v) => setState(() {
+                    nextPeriod = v;
+                    deposit = null;
+                    sample.clear();
+                  }),
+          ),
+        Text(
+          '${planDate(period.start).dateLabel} – ${planDate(period.end).dateLabel}',
+        ),
+      ],
       if (occupied != null &&
           widget.wallet != null &&
           occupied.status != 'closed')
@@ -214,7 +266,7 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
           onPressed: () => Navigator.pop(context, occupied.id),
         )
       else ...[
-        if (widget.draft == null)
+        if (widget.template == null && widget.draft == null)
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -338,20 +390,26 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
             if (sample.text.isNotEmpty) _preview(list),
           ],
           AppButton(
-            label: widget.draft == null ? S.newPlan.tr : 'Apply new split'.tr,
+            label: widget.template != null
+                ? S.saveTemplate.tr
+                : widget.draft == null
+                ? S.newPlan.tr
+                : 'Apply new split'.tr,
             isLoading: busy,
             onPressed: busy ? null : submit,
           ),
-          TextButton(
-            onPressed: busy
-                ? null
-                : () async {
-                    if (await _confirm(context, S.chooseAgain.tr) && mounted) {
-                      setState(() => rules = null);
-                    }
-                  },
-            child: Text(S.restart.tr),
-          ),
+          if (widget.template == null)
+            TextButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (await _confirm(context, S.chooseAgain.tr) &&
+                          mounted) {
+                        setState(() => rules = null);
+                      }
+                    },
+              child: Text(S.restart.tr),
+            ),
         ],
       ],
     ]);
@@ -426,32 +484,33 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       kind,
       mode,
       mode == LimitMode.remainder ? null : parseField(amount.text),
+      sourceId: widget.rule?.kind == kind ? widget.rule?.sourceId : null,
+      alertAtBp: widget.rule?.alertAtBp,
+      linkedContainerId: widget.rule?.kind == kind
+          ? widget.rule?.linkedContainerId
+          : null,
+      monthEndRule: widget.rule?.monthEndRule,
+      schedule: widget.rule?.schedule ?? '[]',
+      sumItems:
+          widget.rule?.sumItems == true &&
+          mode == LimitMode.fixed &&
+          parseField(amount.text) == widget.rule?.value,
       icon: icon,
       color: color,
     );
+    if (kind == BranchKind.save && rule.schedule != '[]') {
+      setState(
+        () => error = 'Scheduled branches cannot be savings branches.'.tr,
+      );
+      return;
+    }
     if (!rule.valid) {
       setState(() => error = S.invalidRule.tr);
       return;
     }
     final old = widget.rule;
     if (old != null && old.sourceId != null && old.kind == kind) {
-      Navigator.pop(
-        context,
-        TemplateRule(
-          rule.name,
-          kind,
-          mode,
-          rule.value,
-          sourceId: old.sourceId,
-          schedule: old.schedule,
-          sumItems: old.sumItems,
-          alertAtBp: old.alertAtBp,
-          monthEndRule: old.monthEndRule,
-          linkedContainerId: old.linkedContainerId,
-          icon: icon,
-          color: color,
-        ),
-      );
+      Navigator.pop(context, rule);
       return;
     }
     final branches = ref.read(_branches).value ?? [];

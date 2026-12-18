@@ -11,14 +11,12 @@ final _tagged = StreamProvider.autoDispose.family(
 );
 
 class _CreatePlan extends ConsumerWidget {
-  const _CreatePlan({required this.date, this.first = true});
+  const _CreatePlan({required this.date});
   final DateTime date;
-  final bool first;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AppButton(
-    label: first ? S.create.tr : S.newPlan.tr,
-    onPressed: () => _startPlan(context, date),
-  );
+  Widget build(BuildContext context, WidgetRef ref) =>
+      AppButton(label: S.create.tr, onPressed: () => _startPlan(context, date));
 }
 
 final selectedPlanProvider = NotifierProvider<SelectedPlan, String?>(
@@ -507,7 +505,8 @@ class BranchDetailScreen extends ConsumerWidget {
           onPressed: () => context.push('/entry/purchase?branchId=$branchId'),
         ),
 
-      if (row.slot != null && row.kind != 'save')
+      if ((plan.status != 'closed' || plan.rulesVersion >= 2) &&
+          row.kind != 'save')
         for (final limit
             in ref.watch(_limits(plan.id)).value ?? <PlanBranchLimitRecord>[])
           if (limit.branchId == row.id) _Installments(plan, limit, row.slot),

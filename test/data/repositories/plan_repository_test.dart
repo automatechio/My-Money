@@ -12,6 +12,7 @@ import 'package:rasid/data/repositories/drift_entry_repository.dart';
 import 'package:rasid/data/repositories/drift_reconciliation_repository.dart';
 import 'package:rasid/data/repositories/month_end_repository.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
+import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
@@ -161,6 +162,46 @@ void main() {
         75000,
       ]);
       expect((await repo.watchPlans().first).single.status, 'active');
+      expect(
+        (await db.select(db.containers).getSingle()).cachedBalance,
+        100000,
+      );
+    },
+  );
+  test(
+    'legacy subscription upgrade is atomic and preserves deposits',
+    () async {
+      await repo.replaceDraft(id, const [
+        TemplateRule('Subscriptions', BranchKind.bills, LimitMode.fixed, 40000),
+      ]);
+      await pay(100000);
+      await repo.activate(id);
+      await db.customStatement(
+        'UPDATE monthly_plans SET rules_version=1 WHERE id=?',
+        [id],
+      );
+      final row = (await repo.limits(id).first).single;
+      final item = Installment(
+        id: 'books',
+        name: 'Books',
+        amount: const Money.piastres(12000),
+        anchor: date,
+        every: 1,
+      );
+      expect(
+        await repo.saveSchedule(row, [item, item], true),
+        isA<FailureResult<void>>(),
+      );
+      expect((await repo.watchPlans().first).single.rulesVersion, 1);
+      expect(await repo.saveSchedule(row, [item], true), isA<Success<void>>());
+      final plan = (await repo.watchPlans().first).single;
+      expect(plan.rulesVersion, 3);
+      expect(plan.totalIncome, 100000);
+      expect((await repo.limits(id).first).single.computedLimit, 12000);
+      expect(
+        (await repo.book(plan)).slots.values.single.items.single.name,
+        'Books',
+      );
       expect(
         (await db.select(db.containers).getSingle()).cachedBalance,
         100000,

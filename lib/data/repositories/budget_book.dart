@@ -7,7 +7,12 @@ extension PeriodBudget on PlanRepository {
     bool sum,
   ) => write(() async {
     final p = await _editable(row.planId);
-    require(p.rulesVersion >= 2 && row.kind != 'save');
+    require(row.kind != 'save');
+    if (p.rulesVersion == 1) {
+      await (db.update(db.monthlyPlans)..where((m) => m.id.equals(p.id))).write(
+        const MonthlyPlansCompanion(rulesVersion: Value(3)),
+      );
+    }
     final current = await (db.select(
       db.planBranchLimits,
     )..where((l) => l.id.equals(row.id))).getSingle();

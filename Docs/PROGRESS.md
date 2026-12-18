@@ -1,6 +1,7 @@
 # PROGRESS
 
 ## Current
+[Templates, legacy schedules and device reset](feedback/16-templates-reset.md) implemented locally on development-1. Analyzer clean, 291 Flutter tests and Android debug build passed. The reset test mocks the platform call. Next verify Android reset on a disposable device with synthetic data, export an external backup first and check relaunch. Verify legacy schedule opt-in and template edits on device. No new release or push.
 [Advisory plans](feedback/15-advisory-plan.md) implemented on development-1 for 1.0.7. Open v2 periods upgrade on open or restore. Closed snapshots stay unchanged. Underfunded income posts once and preserves fixed targets. Percentage and remainder targets recalculate from cumulative income. Spending can exceed targets within wallet rules. Analyzer clean, 288 Flutter tests and 4 Python tests passed. Next ticket is Android upgrade acceptance from 1.0.6 via Settings. Check old closed history, a 500 deposit against 2650, in-period replacement, an additional deposit, overspending and balance rejection on device. Keep branch push and main merge manual.
 Translation Manager native RTL and English focus fixes retained.
 [Payday and everyday Plan journey](feedback/14-plan-journey.md) implemented. Next is on-device acceptance of Arabic Plan creation, early deposit, positive reconciliation, extra income, purchase and closed-month history. Verify remembered screenshots and Android upgrade on device. Keep GitHub publishing and branch push manual.

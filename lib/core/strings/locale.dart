@@ -41,6 +41,25 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'Enable scheduled items for this month? This switches the entire month to advisory targets and measures savings from unspent funds instead of transfers. Transactions stay unchanged.': 'تفعيل البنود لهذا الشهر؟ ستصبح أهداف الشهر كله إرشادية وسيُحسب الادخار من المتبقي بدلًا من التحويلات. ستظل المعاملات كما هي.',
+  'Scheduled branches cannot be savings branches.':
+      'لا يمكن تحويل فرع له بنود مجدولة إلى ادخار.',
+  'Choose a unique template name and add at least one branch.':
+      'اختر اسمًا غير مستخدم للقالب وأضف فرعًا واحدًا على الأقل.',
+  'New template': 'قالب جديد',
+  'Delete template': 'حذف القالب',
+  'Delete this template? Existing plans will stay unchanged.':
+      'حذف هذا القالب؟ لن تتأثر الخطط السابقة.',
+  'Customize a copy': 'تخصيص نسخة من القالب',
+  'Erase app data': 'مسح بيانات التطبيق',
+  'Start over on this device': 'ابدأ من جديد على هذا الجهاز',
+  'All wallets, transactions, plans, templates, settings and app locks will be erased. Export a backup first. Files already exported outside the app will remain.': 'سيتم مسح كل الأوعية والمعاملات والخطط والقوالب والإعدادات وقفل التطبيق. صدّر نسخة احتياطية أولًا. ستبقى الملفات التي صدّرتها خارج التطبيق.',
+  'Continue': 'متابعة',
+  'This cannot be undone. The app will close.':
+      'لا يمكن التراجع عن المسح. سيُغلق التطبيق.',
+  'Type to confirm': 'للتأكيد اكتب',
+  'Erase permanently': 'مسح نهائي',
+  'Could not erase app data.': 'تعذّر مسح بيانات التطبيق.',
   'Targets are guides. You can spend without moving money between branches.':
       'تقدر تسجّل المصروف حتى لو تجاوزت الهدف، من غير ما تغيّر توزيع الفروع.',
   'Record without branch': 'تسجيل بدون فرع',

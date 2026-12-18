@@ -160,7 +160,8 @@ class PlanSetupScreen extends ConsumerWidget {
           result: result,
           total: Money.piastres(plan.totalIncome),
         ),
-        if (plan.rulesVersion >= 2 && row.kind != 'save')
+        if ((plan.status != 'closed' || plan.rulesVersion >= 2) &&
+            row.kind != 'save')
           _Installments(
             plan,
             row,

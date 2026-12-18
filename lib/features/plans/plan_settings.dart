@@ -25,6 +25,20 @@ class _Settings extends ConsumerState<PlanSettingsScreen> {
       reminder.text = data.requireValue.rebalanceReminderDays.toString();
       loaded = true;
     }
+    void edit(List<TemplateRule> rules, [String? name]) {
+      final date = ref.read(_today);
+      Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => _PlanBuilder(
+            date: date,
+            next: false,
+            template: rules,
+            original: name,
+          ),
+        ),
+      );
+    }
+
     return _page(S.options.tr, [
       _number(S.monthDay.tr, day),
       Text(S.future.tr),
@@ -61,6 +75,11 @@ class _Settings extends ConsumerState<PlanSettingsScreen> {
       ExpansionTile(
         title: Text(S.personal.tr),
         children: [
+          ListTile(
+            leading: const Icon(Icons.add),
+            title: Text('New template'.tr),
+            onTap: () => edit([]),
+          ),
           if (ref.watch(_personal).hasError)
             TextButton(
               onPressed: () => ref.invalidate(_personal),
@@ -71,11 +90,41 @@ class _Settings extends ConsumerState<PlanSettingsScreen> {
                   .entries)
             ListTile(
               title: Text(entry.key),
+              onTap: () => edit(entry.value, entry.key),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: 'Delete template'.tr,
+                onPressed: () async {
+                  if (!await _confirm(
+                        context,
+                        "${'Delete this template? Existing plans will stay unchanged.'.tr}\n${entry.key}",
+                      ) ||
+                      !mounted) {
+                    return;
+                  }
+                  try {
+                    await ref.read(_library).delete(entry.key);
+                    if (mounted) ref.invalidate(_personal);
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(S.unavailable.tr)));
+                    }
+                  }
+                },
+              ),
               subtitle: Text(
                 entry.value.map((r) => r.name.branchLabel).join(' · '),
               ),
             ),
-          _CreatePlan(date: ref.watch(_today), first: false),
+          for (final entry in _presets.entries)
+            ListTile(
+              leading: const Icon(Icons.copy),
+              title: Text(entry.key),
+              subtitle: Text('Customize a copy'.tr),
+              onTap: () => edit(entry.value),
+            ),
         ],
       ),
       const _Templates(),

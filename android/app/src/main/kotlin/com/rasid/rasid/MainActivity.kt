@@ -34,6 +34,10 @@ class MainActivity : FlutterFragmentActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "rasid/storage")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "clearAppData" -> {
+                        val manager = getSystemService(android.app.ActivityManager::class.java)
+                        result.success(foreground && manager.clearApplicationUserData())
+                    }
                     "allowCapture" -> {
                         val allow = call.arguments == true
                         if (allow && foreground) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)

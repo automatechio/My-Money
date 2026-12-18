@@ -47,6 +47,7 @@ class TemplateLibrary {
     String name,
     List<TemplateRule> rules, {
     required bool replace,
+    String? originalName,
   }) async {
     final key = name.trim();
     if (key.isEmpty ||
@@ -57,7 +58,24 @@ class TemplateLibrary {
     }
     final all = await load();
     if (all.containsKey(key) && !replace) throw const FormatException();
+    if (originalName != null) {
+      if (!all.containsKey(originalName) ||
+          (originalName != key && all.containsKey(key))) {
+        throw const FormatException();
+      }
+      all.remove(originalName);
+    }
     all[key] = rules;
+    await _write(all);
+  }
+
+  Future<void> delete(String name) async {
+    final all = await load();
+    if (all.remove(name) == null) throw const FormatException();
+    await _write(all);
+  }
+
+  Future<void> _write(Map<String, List<TemplateRule>> all) async {
     final json = jsonEncode(
       all.map(
         (name, list) => MapEntry(name, [

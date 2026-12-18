@@ -59,6 +59,44 @@ void main() {
   );
 
   testWidgets(
+    'settings creates edits and deletes independent template copies',
+    (tester) async {
+      tester.view.physicalSize = const Size(550, 1800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final scope = testContainer();
+      addTearDown(scope.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: scope, child: const RasidApp()),
+      );
+      await tester.pumpAndSettle();
+      scope.read(appRouterProvider).go('/settings/plan');
+      await tester.pumpAndSettle();
+      Future<void> tap(String s) async {
+        final target = find.text(s).last;
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tap(S.personal);
+      await tap(S.essentials);
+      await tester.enterText(find.byType(TextField).first, 'Mine');
+      await tap(S.saveTemplate);
+      await tap('Mine');
+      await tester.enterText(find.byType(TextField).first, 'Renamed');
+      await tap(S.saveTemplate);
+      await tap(S.confirm);
+      expect((await const TemplateLibrary().load()).keys, ['Renamed']);
+      await tester.tap(find.byTooltip('Delete template'));
+      await tester.pumpAndSettle();
+      await tap(S.confirm);
+      expect(await const TemplateLibrary().load(), isEmpty);
+      final db = scope.read(appDatabaseProvider);
+      expect(await db.select(db.monthlyPlans).get(), isEmpty);
+    },
+  );
+  testWidgets(
     'deposit below target and choose another split without losing income',
     (tester) async {
       tester.view.physicalSize = const Size(530, 1500);

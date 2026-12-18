@@ -18,6 +18,15 @@ class _Installments extends ConsumerWidget {
     final editable = plan.status != 'closed';
     final sum = row.sumItems == 1;
     Future<void> save(List<Installment> next, bool auto) async {
+      if (plan.rulesVersion == 1 &&
+          !await _confirm(
+            context,
+            'Enable scheduled items for this month? This switches the entire month to advisory targets and measures savings from unspent funds instead of transfers. Transactions stay unchanged.'
+                .tr,
+          )) {
+        return;
+      }
+      if (!context.mounted) return;
       final result = await ref.read(_repo).saveSchedule(row, next, auto);
       if (context.mounted && result is FailureResult<void>) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -89,6 +98,7 @@ class _Installments extends ConsumerWidget {
 
     return ExpansionTile(
       key: PageStorageKey(row.id),
+      initiallyExpanded: row.kind == 'bills',
       title: Text('Scheduled items'.tr),
       subtitle: items.isEmpty
           ? null

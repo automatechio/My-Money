@@ -104,60 +104,70 @@ class SettingsHub extends ConsumerWidget {
             ),
           ),
         ),
-        for (final (title, detail, path, icon) in [
-          (
-            AppStrings.appearance.tr,
-            brand.label.tr,
-            'appearance',
-            Icons.palette_outlined,
-          ),
-          (
-            SafetyStrings.plans.tr,
-            'Periods, branches and templates'.tr,
-            'plan',
-            Icons.calendar_month_outlined,
-          ),
-          (
-            'Privacy and security'.tr,
-            ref.watch(safetySettingsProvider).value?.lockEnabled == 1
-                ? SafetyStrings.locked.tr
-                : 'Screenshots and app lock'.tr,
-            'privacy',
-            Icons.shield_outlined,
-          ),
-          (
-            SafetyStrings.notifications.tr,
-            'Payment dates and budget alerts'.tr,
-            'notifications',
-            Icons.notifications_outlined,
-          ),
-          (
-            SafetyStrings.backup.tr,
-            'Save or restore your records'.tr,
-            'backup',
-            Icons.save_alt,
-          ),
-          (
-            'App and updates'.tr,
-            'Updates and licenses'.tr,
-            'updates',
-            Icons.system_update_outlined,
-          ),
-        ])
-          ListTile(
-            key: ValueKey('settings-$path'),
-            leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-            title: Text(title),
-            subtitle: Text(detail),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              if (path == 'backup' &&
-                  !await ref.read(captureProvider.notifier).stop()) {
-                return;
-              }
-              if (context.mounted) await context.push<void>('/settings/$path');
-            },
-          ),
+        Column(
+          children: [
+            for (final (title, detail, path, icon) in [
+              (
+                AppStrings.appearance.tr,
+                brand.label.tr,
+                'appearance',
+                Icons.palette_outlined,
+              ),
+              (
+                SafetyStrings.plans.tr,
+                'Periods, branches and templates'.tr,
+                'plan',
+                Icons.calendar_month_outlined,
+              ),
+              (
+                'Privacy and security'.tr,
+                ref.watch(safetySettingsProvider).value?.lockEnabled == 1
+                    ? SafetyStrings.locked.tr
+                    : 'Screenshots and app lock'.tr,
+                'privacy',
+                Icons.shield_outlined,
+              ),
+              (
+                SafetyStrings.notifications.tr,
+                'Payment dates and budget alerts'.tr,
+                'notifications',
+                Icons.notifications_outlined,
+              ),
+              (
+                SafetyStrings.backup.tr,
+                'Save or restore your records'.tr,
+                'backup',
+                Icons.save_alt,
+              ),
+              (
+                'App and updates'.tr,
+                'Updates and licenses'.tr,
+                'updates',
+                Icons.system_update_outlined,
+              ),
+            ])
+              ListTile(
+                key: ValueKey('settings-$path'),
+                leading: Icon(
+                  icon,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                title: Text(title),
+                subtitle: Text(detail),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  if (path == 'backup' &&
+                      !await ref.read(captureProvider.notifier).stop()) {
+                    return;
+                  }
+                  if (context.mounted) {
+                    await context.push<void>('/settings/$path');
+                  }
+                },
+              ),
+            const ClearDeviceTile(),
+          ],
+        ),
       ],
     );
   }
