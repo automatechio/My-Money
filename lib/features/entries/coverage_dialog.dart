@@ -51,6 +51,16 @@ Future<Allocation?> chooseCoverage(
               ))
               .getSingleOrNull();
     if (fee) branch = old?.branchId;
+    final advisory = p.rulesVersion == 3;
+    if (advisory && branch == null && !fee) {
+      return (
+        revision: null,
+        increase: Money.zero,
+        branch: null,
+        item: null,
+        donors: <String, Money>{},
+      );
+    }
     final book = await repo.book(p, exclude: old?.id);
     final initial = book.slots[branch];
     if (initial != null &&
@@ -163,6 +173,11 @@ Future<Allocation?> chooseCoverage(
                     Text('${'Undivided balance'.tr}  ${fmt(row.free)}'),
                   ],
                   if (gap.value > 0) ...[
+                    if (advisory)
+                      Text(
+                        'Targets are guides. You can spend without moving money between branches.'
+                            .tr,
+                      ),
                     Text('${'Shortfall'.tr}  ${fmt(gap)}'),
                     ...[
                       Text('${'New branch limit'.tr}  ${fmt(row.limit + gap)}'),
@@ -190,7 +205,7 @@ Future<Allocation?> chooseCoverage(
                                   : const Money.piastres(-1);
                             }),
                           ),
-                      if (!valid)
+                      if (!valid && !advisory)
                         Text(
                           'Cover the exact gap or go back to edit. Nothing deducted.'
                               .tr,
@@ -205,6 +220,24 @@ Future<Allocation?> chooseCoverage(
                 onPressed: () => Navigator.pop(context),
                 child: Text('Cancel'.tr),
               ),
+              if (advisory &&
+                  (row == null ||
+                      (gap.value > 0 && (part == null || !available.isZero))))
+                TextButton(
+                  onPressed: () => Navigator.pop<Allocation>(context, (
+                    revision: row == null ? null : book.revision,
+                    increase: increase,
+                    branch: row?.id,
+                    item: item,
+                    donors: <String, Money>{},
+                  )),
+                  child: Text(
+                    (row == null
+                            ? 'Record without branch'
+                            : 'Record without reallocating')
+                        .tr,
+                  ),
+                ),
               if (!valid && gap.value > 0 && defer != null)
                 TextButton(
                   onPressed: () async {

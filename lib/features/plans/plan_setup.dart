@@ -45,7 +45,11 @@ class PlanSetupScreen extends ConsumerWidget {
         );
       }
     }
-    final result = previewPlan(rows, incomes.requireValue);
+    final result = previewPlan(
+      rows,
+      incomes.requireValue,
+      advisory: plan.rulesVersion == 3,
+    );
     final preview = result is Success<DistributionResult> ? result.value : null;
     final editable = plan.status != 'closed';
     final available = branches.requireValue.where(
@@ -71,9 +75,9 @@ class PlanSetupScreen extends ConsumerWidget {
                   }
                 },
         ),
-      if (plan.status == 'draft')
+      if (editable && (plan.status == 'draft' || plan.rulesVersion == 3))
         AppButton(
-          label: S.restart.tr,
+          label: 'New split for this period'.tr,
           variant: AppButtonVariant.tonal,
           onPressed: () =>
               _startPlan(context, DateTime.parse(plan.periodStart), draft: id),
@@ -142,7 +146,11 @@ class PlanSetupScreen extends ConsumerWidget {
         ),
       if (result is FailureResult<DistributionResult>)
         Text(_failure(result.failure)),
-      if (preview != null) _line(S.unassigned.tr, preview.unassigned),
+      if (preview != null)
+        if (preview.pending)
+          _shortfall(preview.shortfall)
+        else
+          _line(S.unassigned.tr, preview.unassigned),
       for (final row in rows) ...[
         _LimitTile(
           row: row,
@@ -152,7 +160,7 @@ class PlanSetupScreen extends ConsumerWidget {
           result: result,
           total: Money.piastres(plan.totalIncome),
         ),
-        if (plan.rulesVersion == 2 && row.kind != 'save')
+        if (plan.rulesVersion >= 2 && row.kind != 'save')
           _Installments(
             plan,
             row,
@@ -296,8 +304,14 @@ class _LimitTile extends ConsumerWidget {
               },
             ),
           if (summary is Success<DistributionResult>)
-            _line(S.planned.tr, summary.value.limits[row.branchId]!),
-          if (editable && !unassigned.isZero)
+            if (summary.value.pending && mode != LimitMode.fixed)
+              Text('Target pending'.tr)
+            else
+              _line(S.planned.tr, summary.value.limits[row.branchId]!),
+          if (editable &&
+              unassigned.value > 0 &&
+              summary is Success<DistributionResult> &&
+              !summary.value.pending)
             TextButton(
               onPressed: () => change(LimitMode.remainder, null),
               child: Text(S.adjustRemainder.tr),

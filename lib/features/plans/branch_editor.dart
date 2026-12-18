@@ -138,7 +138,11 @@ class _BranchEditor extends ConsumerState<BranchEditorScreen> {
           ),
       DistributionRule(branchId: 'preview', mode: mode, value: raw),
     ];
-    final preview = distributeIncome(income: income, rules: rules);
+    final preview = distributeIncome(
+      income: income,
+      rules: rules,
+      advisory: current?.rulesVersion == 3,
+    );
     return _page(S.branch.tr, [
       AppTextField(label: S.name.tr, controller: name),
       if (period == null)
@@ -165,7 +169,9 @@ class _BranchEditor extends ConsumerState<BranchEditorScreen> {
       ),
       if (mode != LimitMode.remainder)
         _number(S.value.tr, limit, () => setState(() {})),
-      if (preview is Success<DistributionResult>)
+      if (preview is Success<DistributionResult> && preview.value.pending)
+        _shortfall(preview.value.shortfall)
+      else if (preview is Success<DistributionResult>)
         _line(S.preview.tr, preview.value.limits['preview']!)
       else
         Text(_failure((preview as FailureResult<DistributionResult>).failure)),

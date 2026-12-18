@@ -275,6 +275,11 @@ class _CloseMonth extends ConsumerState<MonthEndScreen> {
                 for (final a in r.actions) branch(r, a),
                 if (preview is Success<DistributionResult>) ...[
                   Text('Next period after carry'.tr),
+                  if (preview.value.pending)
+                    line(
+                      'Targets above current income'.tr,
+                      preview.value.shortfall,
+                    ),
                   for (final l in r.targets)
                     line(
                       l.name.branchLabel,

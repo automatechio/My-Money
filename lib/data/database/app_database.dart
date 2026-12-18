@@ -115,6 +115,7 @@ class AppDatabase extends _$AppDatabase {
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
       await customStatement('PRAGMA journal_mode = WAL');
+      await enableGuidance();
       if (kDebugMode) {
         final problems = await integrityChecks();
         if (problems.values.any((count) => count != 0)) {
@@ -218,11 +219,37 @@ class AppDatabase extends _$AppDatabase {
     return result;
   }
 
-  /// Counts active plans with invalid rules, income, or stored allocations.
+  /// Only open v2 periods change policy. Never rewrite a closed snapshot.
+  Future<void> enableGuidance() => transaction(() async {
+    final old =
+        await (select(monthlyPlans)..where(
+              (p) =>
+                  p.rulesVersion.equals(2) & p.status.isIn(['draft', 'active']),
+            ))
+            .get();
+    for (final period in old) {
+      final next = period.copyWith(rulesVersion: 3);
+      // Old underfunded drafts stored zero for every branch, even fixed ones.
+      if (period.status == 'draft') {
+        await _auditLimits([next], refreshDraft: true);
+      }
+      await (update(monthlyPlans)..where((p) => p.id.equals(period.id))).write(
+        const MonthlyPlansCompanion(rulesVersion: Value(3)),
+      );
+    }
+  });
+
   Future<int> planLimitIssues() async {
     final plans = await (select(
       monthlyPlans,
     )..where((p) => p.status.equals('active'))).get();
+    return _auditLimits(plans);
+  }
+
+  Future<int> _auditLimits(
+    List<MonthlyPlanRecord> plans, {
+    bool refreshDraft = false,
+  }) async {
     var issues = 0;
     for (final plan in plans) {
       final limits = await (select(
@@ -282,6 +309,7 @@ class AppDatabase extends _$AppDatabase {
         continue;
       }
       final result = distributeIncome(
+        advisory: plan.rulesVersion == 3,
         income: Money.fromExactPiastres(byPlan),
         rules: rules,
         directIncome: {
@@ -289,6 +317,23 @@ class AppDatabase extends _$AppDatabase {
             entry.key: Money.fromExactPiastres(entry.value),
         },
       );
+      if (refreshDraft &&
+          result is Success<DistributionResult> &&
+          result.value.pending) {
+        for (final limit in limits) {
+          final target = result.value.limits[limit.branchId]!;
+          final effective = target + Money.piastres(limit.carriedIn);
+          await (update(
+            planBranchLimits,
+          )..where((l) => l.id.equals(limit.id))).write(
+            PlanBranchLimitsCompanion(
+              computedLimit: Value(target.value),
+              effectiveLimit: Value(effective.value),
+            ),
+          );
+        }
+        continue;
+      }
       if (result is! Success<DistributionResult> ||
           limits.any(
             (limit) =>

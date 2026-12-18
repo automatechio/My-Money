@@ -63,7 +63,7 @@ mixin PlanUsageQueries on PlanStore {
           final plan = await (db.select(
             db.monthlyPlans,
           )..where((p) => p.id.equals(planId))).getSingleOrNull();
-          final book = plan?.rulesVersion == 2
+          final book = (plan?.rulesVersion ?? 0) >= 2
               ? await PlanRepository(db).book(plan!)
               : null;
           return rows.map((r) {
@@ -86,7 +86,7 @@ mixin PlanUsageQueries on PlanStore {
               used: used,
               progress: branchProgress(
                 limit: reserved ? slot.base : limit,
-                used: reserved ? slot.remaining : used,
+                used: reserved ? slot.saved : used,
                 start: start,
                 end: end,
                 today: db.clock.nowLocal(),

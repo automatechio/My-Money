@@ -92,7 +92,11 @@ extension CustomPlans on PlanRepository {
   Future<Result<void>> replaceDraft(String id, List<TemplateRule> rules) =>
       write(() async {
         final plan = await _editable(id);
-        require(plan.status == 'draft', const ConflictFailure());
+        require(
+          plan.status == 'draft' ||
+              (plan.rulesVersion == 3 && rules.isNotEmpty),
+          const ConflictFailure(),
+        );
         await _applyRules(id, rules);
       });
 
@@ -120,7 +124,7 @@ extension CustomPlans on PlanRepository {
       final snapshot = _identity(rule, identity);
       require(selected.add(branch), const ConflictFailure());
       require(
-        period.rulesVersion == 2 || rule.schedule == '[]' && !rule.sumItems,
+        period.rulesVersion >= 2 || rule.schedule == '[]' && !rule.sumItems,
       );
       final items = Installment.decode(rule.schedule);
       final target = rule.sumItems
@@ -180,7 +184,7 @@ extension CustomPlans on PlanRepository {
     for (final row in current.where((l) => !selected.contains(l.branchId))) {
       await _removeUnused(row);
     }
-    await _calculate(id, allowDraftOverage: true);
+    await _calculate(id, allowDraftOverage: period.status == 'draft');
   }
 
   PlanBranchLimitsCompanion _identity(

@@ -156,7 +156,7 @@ class IncomePlannerState extends ConsumerState<IncomePlanner> {
               if (issue == null &&
                   !widget.amount.isZero &&
                   widget.amount.value <= 0x7fffffffffffffff - plan.totalIncome)
-                _IncomePreview(plan.id, widget.amount),
+                _IncomePreview(plan, widget.amount),
             ] else ...[
               Text('Save as a draft, then activate it in Plan.'.tr),
               TextButton.icon(
@@ -305,8 +305,9 @@ class _ChooseDepositState extends ConsumerState<_ChooseDeposit> {
 }
 
 class _IncomePreview extends ConsumerWidget {
-  const _IncomePreview(this.id, this.additional);
-  final String id;
+  const _IncomePreview(this.plan, this.additional);
+  final MonthlyPlanRecord plan;
+  String get id => plan.id;
   final Money additional;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -316,11 +317,17 @@ class _IncomePreview extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     try {
-      final result = previewPlan(limits, income, additional: additional);
+      final result = previewPlan(
+        limits,
+        income,
+        additional: additional,
+        advisory: plan.rulesVersion == 3,
+      );
       if (result is FailureResult<DistributionResult>) {
         return Text(_incomeFailure(context, result.failure, preview: true));
       }
       final preview = (result as Success<DistributionResult>).value;
+      if (preview.pending) return _shortfall(preview.shortfall);
       return ExpansionTile(
         tilePadding: EdgeInsets.zero,
         title: Text('New allocation'.tr),

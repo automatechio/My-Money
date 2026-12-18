@@ -56,7 +56,7 @@ class MonthReview {
         else
           l,
     ];
-    return previewPlan(rows, deposits);
+    return previewPlan(rows, deposits, advisory: next?.rulesVersion == 3);
   }
 
   final Money funds;
@@ -163,9 +163,7 @@ class MonthEndRepository extends PlanStore {
               ..limit(1))
             .getSingleOrNull();
     Money saved(List<BranchUsage> usage) => sumMoney(
-      usage
-          .where((r) => r.kind == 'save')
-          .map((r) => r.slot?.remaining ?? r.used),
+      usage.where((r) => r.kind == 'save').map((r) => r.slot?.saved ?? r.used),
     );
     final previous = last == null
         ? null

@@ -1,7 +1,8 @@
 # PROGRESS
 
 ## Current
-Translation Manager uses a native Windows RTL editor (tools/arabic_editor.py). Verified double-click, drag, replacement, Ctrl+A and save/reset in tools/tests/test_managers.py. Native keyboard handoff to English and Search fixed. New income shortfalls show one actionable message. Verified 500 against 2650 in both forms, rollback intact. Analyzer clean, 284 Flutter and 4 manager tests passed. Next: verify on device and decide whether drafts should accept partial funding.
+[Advisory plans](feedback/15-advisory-plan.md) implemented on development-1 for 1.0.7. Open v2 periods upgrade on open or restore. Closed snapshots stay unchanged. Underfunded income posts once and preserves fixed targets. Percentage and remainder targets recalculate from cumulative income. Spending can exceed targets within wallet rules. Analyzer clean, 288 Flutter tests and 4 Python tests passed. Next ticket is Android upgrade acceptance from 1.0.6 via Settings. Check old closed history, a 500 deposit against 2650, in-period replacement, an additional deposit, overspending and balance rejection on device. Keep branch push and main merge manual.
+Translation Manager native RTL and English focus fixes retained.
 [Payday and everyday Plan journey](feedback/14-plan-journey.md) implemented. Next is on-device acceptance of Arabic Plan creation, early deposit, positive reconciliation, extra income, purchase and closed-month history. Verify remembered screenshots and Android upgrade on device. Keep GitHub publishing and branch push manual.
 E and F implemented. G local checks complete. Next is device acceptance and dark preview approval. Read [G evidence and remaining gates](feedback/12-phase-g.md) and [installation review](feedback/01-installation.md). Need the exact installation warning, phone model, OS and source. No release, signing, upload or push without owner instruction.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.

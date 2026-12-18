@@ -60,48 +60,48 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
     return row;
   }
 
-  Future<Result<String>> create(DateTime date, {List<TemplateRule>? rules}) =>
-      write(() async {
-        final settings = await db.select(db.settings).getSingle();
-        final period = PlanPeriodCalculator.calculate(
-          date,
-          settings.monthStartDay,
+  Future<Result<String>> create(
+    DateTime date, {
+    List<TemplateRule>? rules,
+    bool advisory = true,
+  }) => write(() async {
+    final settings = await db.select(db.settings).getSingle();
+    final period = PlanPeriodCalculator.calculate(date, settings.monthStartDay);
+    final start = planDate(period.start), end = planDate(period.end);
+    final overlaps =
+        await (db.select(db.monthlyPlans)..where(
+              (p) =>
+                  p.periodEnd.isBiggerOrEqualValue(start) &
+                  p.periodStart.isSmallerOrEqualValue(end),
+            ))
+            .get();
+    require(overlaps.isEmpty, const ConflictFailure());
+    final id = db.ids.next();
+    await db
+        .into(db.monthlyPlans)
+        .insert(
+          MonthlyPlansCompanion.insert(
+            rulesVersion: Value(advisory ? 3 : 2),
+            id: id,
+            periodStart: start,
+            periodEnd: end,
+            createdAt: now,
+            updatedAt: now,
+          ),
         );
-        final start = planDate(period.start), end = planDate(period.end);
-        final overlaps =
-            await (db.select(db.monthlyPlans)..where(
-                  (p) =>
-                      p.periodEnd.isBiggerOrEqualValue(start) &
-                      p.periodStart.isSmallerOrEqualValue(end),
-                ))
-                .get();
-        require(overlaps.isEmpty, const ConflictFailure());
-        final id = db.ids.next();
-        await db
-            .into(db.monthlyPlans)
-            .insert(
-              MonthlyPlansCompanion.insert(
-                rulesVersion: const Value(2),
-                id: id,
-                periodStart: start,
-                periodEnd: end,
-                createdAt: now,
-                updatedAt: now,
-              ),
-            );
-        if (rules != null) {
-          await _applyRules(id, rules);
-          return id;
-        }
-        final branches = await (db.select(
-          db.branches,
-        )..where((b) => b.isArchived.equals(0))).get();
-        for (final branch in branches) {
-          await _snapshot(id, branch);
-        }
-        await _calculate(id, allowDraftOverage: true);
-        return id;
-      });
+    if (rules != null) {
+      await _applyRules(id, rules);
+      return id;
+    }
+    final branches = await (db.select(
+      db.branches,
+    )..where((b) => b.isArchived.equals(0))).get();
+    for (final branch in branches) {
+      await _snapshot(id, branch);
+    }
+    await _calculate(id, allowDraftOverage: true);
+    return id;
+  });
   Future<void> _snapshot(String plan, BranchRecord b) => db
       .into(db.planBranchLimits)
       .insert(
@@ -191,6 +191,7 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
     if (early != 0) {
       require(!db.clock.nowLocal().isBefore(start), const ConflictFailure());
     }
+    if (plan.rulesVersion == 3) return;
     final opening = await db
         .customSelect(
           """
@@ -374,7 +375,12 @@ class PlanRepository extends PlanStore with PlanUsageQueries {
     final incomes = await (db.select(
       db.planIncomes,
     )..where((i) => i.planId.equals(id))).get();
-    final result = previewPlan(limits, incomes);
+    final current = await _editable(id);
+    final result = previewPlan(
+      limits,
+      incomes,
+      advisory: current.rulesVersion == 3,
+    );
     if (result is FailureResult<DistributionResult>) {
       if (allowDraftOverage && result.failure is PlanOverAllocatedFailure) {
         // Incomplete drafts still reflect their actual income. Never leave
@@ -434,6 +440,7 @@ Result<DistributionResult> previewPlan(
   List<PlanBranchLimitRecord> limits,
   List<PlanIncomeRecord> incomes, {
   Money additional = Money.zero,
+  bool advisory = false,
 }) {
   var byPlan = additional;
   final direct = <String, Money>{};
@@ -448,6 +455,7 @@ Result<DistributionResult> previewPlan(
   }
   final total = byPlan + sumMoney(direct.values);
   return distributeIncome(
+    advisory: advisory,
     income: byPlan,
     directIncome: direct,
     rules: [

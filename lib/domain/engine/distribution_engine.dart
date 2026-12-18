@@ -23,10 +23,15 @@ final class DistributionResult {
     required Map<String, Money> limits,
     required this.assigned,
     required this.unassigned,
+    this.shortfall = Money.zero,
   }) : limits = Map.unmodifiable(limits);
   final Map<String, Money> limits;
   final Money assigned;
   final Money unassigned;
+
+  /// Gap if every percentage were applied to the current income.
+  final Money shortfall;
+  bool get pending => !shortfall.isZero;
 }
 
 /// Distributes by-plan income, then adds direct income to its target branch.
@@ -35,6 +40,7 @@ Result<DistributionResult> distributeIncome({
   required Money income,
   required List<DistributionRule> rules,
   Map<String, Money> directIncome = const {},
+  bool advisory = false,
 }) {
   if (income.isNegative) return const FailureResult(ValidationFailure());
   final seen = <String>{};
@@ -71,18 +77,29 @@ Result<DistributionResult> distributeIncome({
     assigned += amount + extra;
     amounts[rule.branchId] = amount + extra;
   }
-  final remaining = BigInt.from(income.value) - assigned;
+  var remaining = BigInt.from(income.value) - assigned;
+  var shortfall = Money.zero;
   if (remaining.isNegative) {
     final overage = -remaining;
     if (!overage.isValidInt) return const FailureResult(ValidationFailure());
-    return FailureResult(
-      PlanOverAllocatedFailure(Money.fromExactPiastres(overage)),
-    );
+    shortfall = Money.fromExactPiastres(overage);
+    if (!advisory) return FailureResult(PlanOverAllocatedFailure(shortfall));
+    // Preserve all fixed targets and commitments. Deferred components are
+    // recalculated from the original rules when income changes.
+    for (final rule in rules) {
+      if (rule.mode != LimitMode.percent) continue;
+      final obligation = BigInt.from(rule.obligation.value);
+      assigned -= amounts[rule.branchId]! - obligation;
+      amounts[rule.branchId] = obligation;
+    }
+    remaining = BigInt.from(income.value) - assigned;
   }
   if (remainder != null) {
+    final rest = shortfall.isZero ? remaining : BigInt.zero;
     amounts[remainder.branchId] =
-        remaining + BigInt.from(remainder.obligation.value);
-    assigned += remaining;
+        rest + BigInt.from(remainder.obligation.value);
+    assigned += rest;
+    remaining -= rest;
   }
   for (final entry in directIncome.entries) {
     if (!seen.contains(entry.key) || entry.value.isNegative) {
@@ -102,9 +119,8 @@ Result<DistributionResult> distributeIncome({
           entry.key: Money.fromExactPiastres(entry.value),
       },
       assigned: Money.fromExactPiastres(assigned),
-      unassigned: Money.fromExactPiastres(
-        remainder == null ? remaining : BigInt.zero,
-      ),
+      unassigned: Money.fromExactPiastres(remaining),
+      shortfall: shortfall,
     ),
   );
 }

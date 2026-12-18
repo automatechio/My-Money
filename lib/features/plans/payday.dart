@@ -131,7 +131,13 @@ class _Payday extends ConsumerState<PaydayScreen> {
       if (existing)
         ..._recorded(plan.id, selected)
       else ...[
-        _number(S.amount.tr, amount),
+        _number(S.amount.tr, amount, () => setState(() {})),
+        if (plan.rulesVersion == 3 &&
+            target == null &&
+            (parseField(amount.text) ?? 0) > 0) ...[
+          Text('Income can be saved even if targets are higher.'.tr),
+          _IncomePreview(plan, Money.piastres(parseField(amount.text)!)),
+        ],
         AppTextField(label: S.label.tr, controller: label),
         ListTile(
           title: Text(planDate(date).dateLabel),

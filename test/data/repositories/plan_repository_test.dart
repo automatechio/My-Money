@@ -8,12 +8,14 @@ import 'package:rasid/data/database/app_database.dart';
 import 'package:rasid/data/repositories/backup_repository.dart';
 import 'package:rasid/data/repositories/branch_repository.dart';
 import 'package:rasid/data/repositories/drift_container_repository.dart';
+import 'package:rasid/data/repositories/drift_entry_repository.dart';
 import 'package:rasid/data/repositories/drift_reconciliation_repository.dart';
 import 'package:rasid/data/repositories/month_end_repository.dart';
 import 'package:rasid/data/repositories/plan_repository.dart';
 import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
+import 'package:rasid/domain/repositories/entry_repository.dart';
 import 'package:rasid/features/plans/plan_commands.dart';
 
 void main() {
@@ -102,7 +104,7 @@ void main() {
       label: 'Pay',
       date: date,
       rules: const [
-        TemplateRule('Extra', BranchKind.spend, LimitMode.fixed, 20000),
+        TemplateRule('Extra', BranchKind.spend, LimitMode.fixed, -1),
       ],
     );
     expect(result, isA<FailureResult<String>>());
@@ -121,6 +123,88 @@ void main() {
     date: date,
     target: target,
   );
+  test(
+    'open v2 draft upgrades once and admits income below fixed commitments',
+    () async {
+      await db.customStatement(
+        'UPDATE monthly_plans SET rules_version=2 WHERE id=?',
+        [id],
+      );
+      await repo.replaceDraft(id, const [
+        TemplateRule('Books', BranchKind.spend, LimitMode.fixed, 265000),
+        TemplateRule('Nest', BranchKind.save, LimitMode.remainder, null),
+      ]);
+      final backup = BackupRepository(db);
+      await backup.restore(await backup.export());
+      expect((await repo.watchPlans().first).single.rulesVersion, 3);
+      expect((await repo.limits(id).first).first.computedLimit, 265000);
+      await db.enableGuidance();
+      expect(await pay(50000), isA<Success<String>>());
+      expect(await repo.activate(id), isA<Success<void>>());
+      expect((await repo.limits(id).first).map((r) => r.computedLimit), [
+        265000,
+        0,
+      ]);
+      await backup.restore(await backup.export());
+      expect(
+        await repo.replaceDraft(id, const [
+          TemplateRule('Books', BranchKind.spend, LimitMode.fixed, 20000),
+          TemplateRule('Gift', BranchKind.spend, LimitMode.percent, 500),
+          TemplateRule('Nest', BranchKind.save, LimitMode.remainder, null),
+        ]),
+        isA<Success<void>>(),
+      );
+      expect(await pay(50000), isA<Success<String>>());
+      expect((await repo.limits(id).first).map((r) => r.computedLimit), [
+        20000,
+        5000,
+        75000,
+      ]);
+      expect((await repo.watchPlans().first).single.status, 'active');
+      expect(
+        (await db.select(db.containers).getSingle()).cachedBalance,
+        100000,
+      );
+    },
+  );
+  test('overspending needs no donor, respects wallet, saved total, closing and backup', () async {
+    await repo.replaceDraft(id, const [
+      TemplateRule('Books', BranchKind.spend, LimitMode.fixed, 40000),
+      TemplateRule('Nest', BranchKind.save, LimitMode.remainder, null),
+    ]);
+    await pay(100000);
+    await repo.activate(id);
+    final branch = (await repo.limits(id).first).first.branchId;
+    final ledger = DriftEntryRepository(db);
+    Future<Result<LedgerEntry>> spend(int n, String? target) =>
+        ledger.recordPurchase(
+          EntryDraft(
+            containerId: wallet,
+            title: 'Book',
+            amount: Money.piastres(n),
+            branchId: target,
+            occurredAt: date,
+          ),
+        );
+    expect(await spend(50000, branch), isA<Success<LedgerEntry>>());
+    expect(await spend(50001, branch), isA<FailureResult<LedgerEntry>>());
+    expect(await spend(50000, null), isA<Success<LedgerEntry>>());
+    final usage = await repo.watchUsage(id).first;
+    expect(usage.first.limit.value, 40000);
+    expect(usage.first.used.value, 50000);
+    expect(usage.last.slot!.saved, Money.zero);
+    expect((await db.select(db.containers).getSingle()).cachedBalance, 0);
+    final closing = MonthEndRepository(db);
+    final review = await closing.review(id);
+    expect(review.saved, Money.zero);
+    expect(await closing.settle(review, {}), isA<Success<String>>());
+    final snapshot = (await repo.watchPlans().first).single;
+    final backup = BackupRepository(db);
+    await backup.restore(await backup.export());
+    expect((await repo.watchPlans().first).single, snapshot);
+    expect(await pay(20000), isA<FailureResult<String>>());
+    expect(await spend(1, null), isA<FailureResult<LedgerEntry>>());
+  });
   Future<int> amount(String branch) async => (await repo.limits(id).first)
       .firstWhere((l) => l.branchId == branch)
       .computedLimit;
@@ -188,8 +272,12 @@ void main() {
     },
   );
   test(
-    'over-allocation rolls back linked rows and blocks activation',
+    'legacy v2 over-allocation rolls back linked rows and blocks activation',
     () async {
+      await db.customStatement(
+        'UPDATE monthly_plans SET rules_version=2 WHERE id=?',
+        [id],
+      );
       await repo.editLimit(id, rent, LimitMode.fixed, 500000);
       final result = await pay(100000);
       expect(
@@ -441,8 +529,15 @@ void main() {
     await checkBalance(40000, date);
     final row = (await repo.sources(id, wallet).first).single;
     await repo.editLimit(id, rent, LimitMode.fixed, 50000);
+    final link = await repo.linkExisting(id, row);
+    expect(link, isA<Success<String>>());
+    expect((await repo.incomes(id).first).single.amount, 10000);
+    expect((await db.select(db.containers).getSingle()).cachedBalance, 40000);
     expect(await repo.linkExisting(id, row), isA<FailureResult<String>>());
-    expect(await repo.incomes(id).first, isEmpty);
+    expect(
+      await repo.detachIncome((link as Success<String>).value),
+      isA<Success<void>>(),
+    );
     expect((await repo.sources(id, wallet).first).single.id, row.id);
     await db.customStatement(
       "UPDATE monthly_plans SET status='closed' WHERE id=?",

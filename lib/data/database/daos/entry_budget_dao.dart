@@ -22,7 +22,7 @@ COALESCE((SELECT SUM(-e.amount) FROM entries e
 FROM monthly_plans p JOIN plan_branch_limits l ON p.id=l.plan_id
  JOIN branches b ON l.branch_id=b.id
 WHERE p.status='active' AND ? BETWEEN p.period_start AND p.period_end
- AND (p.rules_version=2 OR l.kind<>'save') ORDER BY l.sort_order
+ AND (p.rules_version>=2 OR l.kind<>'save') ORDER BY l.sort_order
 ''',
         variables: [
           Variable.withString(selection.editing ?? ''),
@@ -39,7 +39,7 @@ WHERE p.status='active' AND ? BETWEEN p.period_start AND p.period_end
       .asyncMap((rows) async {
         final repo = PlanRepository(db);
         final p = await repo.budgetAt(selection.day);
-        final b = p?.rulesVersion == 2
+        final b = (p?.rulesVersion ?? 0) >= 2
             ? await repo.book(p!, exclude: selection.editing)
             : null;
         return {

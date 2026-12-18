@@ -7,7 +7,7 @@ extension PeriodBudget on PlanRepository {
     bool sum,
   ) => write(() async {
     final p = await _editable(row.planId);
-    require(p.rulesVersion == 2 && row.kind != 'save');
+    require(p.rulesVersion >= 2 && row.kind != 'save');
     final current = await (db.select(
       db.planBranchLimits,
     )..where((l) => l.id.equals(row.id))).getSingle();
@@ -56,6 +56,17 @@ extension PeriodBudget on PlanRepository {
               ..orderBy([(l) => OrderingTerm.asc(l.id)]))
             .get();
     final slots = <String, BudgetSlot>{};
+    final preview = plan.rulesVersion == 3
+        ? previewPlan(
+            limits,
+            await (db.select(
+              db.planIncomes,
+            )..where((i) => i.planId.equals(plan.id))).get(),
+            advisory: true,
+          )
+        : null;
+    final pending =
+        preview is Success<DistributionResult> && preview.value.pending;
     var free = Money.piastres(plan.totalIncome);
     for (final l in limits) {
       free -= Money.piastres(l.computedLimit);
@@ -73,10 +84,11 @@ extension PeriodBudget on PlanRepository {
                   ?.arrears(Money.piastres(plan.totalIncome)),
               ...items,
             ])
+            ..pending = pending && l.limitMode != 'fixed'
             ..saving = l.kind == 'save'
             ..carry = Money.piastres(l.carriedIn);
     }
-    final result = BudgetBook(slots, free);
+    final result = BudgetBook(slots, free, advisory: plan.rulesVersion == 3);
     final expenses = await db
         .customSelect(
           '''SELECT e.* FROM entries e JOIN containers w ON e.container_id=w.id
@@ -107,6 +119,17 @@ extension PeriodBudget on PlanRepository {
         item: e.readNullable<String>('installment'),
       );
     }
+    if (result.advisory) {
+      // Savings cannot exceed the actual unspent monthly funds, even
+      // when another category was overspent without explicit coverage.
+      var left =
+          result.unassigned + sumMoney(slots.values.map((s) => s.remaining));
+      for (final slot in slots.values.where((s) => s.saving)) {
+        final cap = left.compareTo(slot.remaining) < 0 ? left : slot.remaining;
+        slot.savedCap = cap.isNegative ? Money.zero : cap;
+        left -= slot.saved;
+      }
+    }
     return result;
   }
 
@@ -134,6 +157,15 @@ extension PeriodBudget on PlanRepository {
       }
       return;
     }
+    if (plan.rulesVersion == 3 &&
+        plan.status == 'active' &&
+        branch == null &&
+        coverage.isEmpty &&
+        item == null &&
+        increase.isZero &&
+        revision == null) {
+      return;
+    }
     if (plan.status == 'closed' || branch == null) {
       throw const BudgetViolation();
     }
@@ -145,7 +177,7 @@ extension PeriodBudget on PlanRepository {
   }
 
   Future<void> validatePeriod(MonthlyPlanRecord plan) async {
-    if (plan.rulesVersion == 2) {
+    if (plan.rulesVersion >= 2) {
       try {
         (await book(plan)).check();
       } on BudgetViolation {

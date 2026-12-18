@@ -41,6 +41,27 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'Targets are guides. You can spend without moving money between branches.':
+      'تقدر تسجّل المصروف حتى لو تجاوزت الهدف، من غير ما تغيّر توزيع الفروع.',
+  'Record without branch': 'تسجيل بدون فرع',
+  'Record without reallocating': 'تسجيل بدون تغطية الفرق',
+  'Targets above current income': 'أهداف أعلى من الدخل الحالي',
+  'Fixed targets stay in place. Percentages and the remainder will update when income covers the plan.': 'الأهداف الثابتة محفوظة. حساب النسب والباقي معلّق لحد ما الدخل يغطي الخطة.',
+  'Target pending': 'الهدف بانتظار دخل كافٍ',
+  'New split for this period': 'توزيع جديد لنفس الشهر',
+  'Keep income and replace this period’s targets? Used branches and carry are protected.': 'تغيير توزيع الشهر مع الاحتفاظ بالدخل؟ الفروع المستخدمة والترحيلات محمية.',
+  'Apply new split': 'اعتماد التوزيع الجديد',
+  'Above target': 'تجاوز الهدف',
+  'Above monthly income': 'تجاوز ميزانية الشهر',
+  'Still unspent': 'المتبقي من دخل الشهر',
+  'Income can be saved even if targets are higher.':
+      'تقدر تسجّل الدخل حتى لو كان أقل من الأهداف.',
+  'Income recorded. Review the gap in Plan.':
+      'تم تسجيل الدخل. راجع الفرق في الخطة.',
+  'Keep the fixed goals or choose a new split.':
+      'احتفظ بالأهداف الثابتة أو اختار توزيع جديد.',
+  'Exceeded by': 'تجاوز بمقدار',
+  'Above budget': 'فوق الميزانية',
   'Income not saved.': 'لم يُحفظ الدخل.',
   'Branch targets exceed the available income by':
       'أهداف الفروع أكبر من الدخل المتاح بمقدار',

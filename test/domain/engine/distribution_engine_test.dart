@@ -8,6 +8,39 @@ import 'package:rasid/domain/engine/distribution_engine.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 
 void main() {
+  test(
+    'advisory keeps fixed targets and resumes variables on cumulative income',
+    () {
+      DistributionResult split(int amount) => (distributeIncome(
+        advisory: true,
+        income: Money.piastres(amount),
+        rules: const [
+          DistributionRule(
+            branchId: 'fixed',
+            mode: LimitMode.fixed,
+            value: 200000,
+          ),
+          DistributionRule(
+            branchId: 'gift',
+            mode: LimitMode.percent,
+            value: 500,
+          ),
+          DistributionRule(
+            branchId: 'rest',
+            mode: LimitMode.remainder,
+            value: null,
+          ),
+        ],
+      ) as Success<DistributionResult>).value;
+      final low = split(100000);
+      expect(low.shortfall.value, 105000);
+      expect(low.limits.values.map((m) => m.value), [200000, 0, 0]);
+      expect(low.assigned + low.unassigned, const Money.piastres(100000));
+      final next = split(800001);
+      expect(next.shortfall, Money.zero);
+      expect(next.limits.values.map((m) => m.value), [200000, 40000, 560001]);
+    },
+  );
   const rules = [
     DistributionRule(branchId: 'rent', mode: LimitMode.fixed, value: 500000),
     DistributionRule(

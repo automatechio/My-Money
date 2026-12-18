@@ -124,7 +124,7 @@ final class DriftEntryRepository implements EntryRepository {
   Future<void> _checkOld(LedgerEntry entry) async {
     final repo = PlanRepository(db);
     final plan = await repo.budgetAt(entry.occurredAt);
-    if (plan?.rulesVersion == 2) {
+    if ((plan?.rulesVersion ?? 0) >= 2) {
       if (plan!.status == 'closed') throw const BudgetViolation();
       (await repo.book(plan)).check();
     }
@@ -215,6 +215,21 @@ final class DriftEntryRepository implements EntryRepository {
             : (deleted ? BigInt.zero : BigInt.from(entry.amount.value));
         await _checkBalances({entry.containerId: delta});
         if ((entry.deletedAt != null) == deleted) return;
+        if (!deleted && entry.kind == EntryKind.purchase) {
+          final original = (await entries.findIncludingDeleted(id))!;
+          if (original.coverage != '{}') {
+            // Restoring an explicit transfer of targets still requires a valid donor.
+            await PlanRepository(db).authorize(
+              wallet: entry.containerId,
+              date: entry.occurredAt,
+              branch: entry.branchId,
+              amount: entry.amount.abs(),
+              coverage: decodeCoverage(original.coverage),
+              item: original.installment,
+              increase: Money.piastres(original.itemExtra),
+            );
+          }
+        }
         final now = clock.nowUtc();
         await entries.update(
           id,

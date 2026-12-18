@@ -76,7 +76,10 @@ class BackupRepository {
 
   Future<void> restore(String raw) async {
     await validate(raw);
-    await _replace(raw);
+    await db.transaction(() async {
+      await _replace(raw);
+      await db.enableGuidance();
+    });
     db.notifyUpdates({
       for (final table in db.allTables) TableUpdate.onTable(table),
     });
@@ -215,8 +218,8 @@ class BackupRepository {
           }
         }
 
-        _check(p.rulesVersion == 1 || p.rulesVersion == 2);
-        if (p.rulesVersion == 2 && p.status != 'draft') {
+        _check(p.rulesVersion >= 1 && p.rulesVersion <= 3);
+        if (p.rulesVersion >= 2 && p.status != 'draft') {
           (await PlanRepository(db).book(p)).check();
         }
       }

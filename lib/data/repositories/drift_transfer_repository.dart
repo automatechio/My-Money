@@ -250,7 +250,7 @@ final class DriftTransferRepository implements TransferRepository {
     if (fee == null) return;
     final plans = PlanRepository(db);
     final plan = await plans.budgetAt(fee.occurredAt);
-    if (plan?.rulesVersion == 2) {
+    if ((plan?.rulesVersion ?? 0) >= 2) {
       if (plan!.status == 'closed') throw const BudgetViolation();
       (await plans.book(plan)).check();
     }

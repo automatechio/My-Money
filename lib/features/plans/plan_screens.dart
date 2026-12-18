@@ -82,6 +82,23 @@ final _today = Provider.autoDispose(
   (ref) => ref.watch(appDatabaseProvider).clock.nowLocal(),
 );
 
+Widget _shortfall(Money gap) => Builder(
+  builder: (context) {
+    final t = Theme.of(context).extension<AppTokens>()!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _line('Targets above current income'.tr, gap),
+        Text(
+          'Fixed targets stay in place. Percentages and the remainder will update when income covers the plan.'
+              .tr,
+          style: t.text.label,
+        ),
+      ],
+    );
+  },
+);
+
 String _incomeFailure(
   BuildContext context,
   AppFailure failure, {

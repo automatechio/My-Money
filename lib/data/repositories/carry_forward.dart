@@ -15,7 +15,7 @@ extension CarryForward on PlanRepository {
           row.carrySpec == null,
       const ConflictFailure(),
     );
-    require(plan.rulesVersion == 2 || spec.dues.isEmpty);
+    require(plan.rulesVersion >= 2 || spec.dues.isEmpty);
     require(spec.dues.isEmpty || row!.kind != 'save');
     final cash = spec.mode == CarryMode.funded ? spec.remaining : Money.zero;
     await (db.update(

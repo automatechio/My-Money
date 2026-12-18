@@ -216,6 +216,14 @@ class _Overview extends ConsumerWidget {
     if (!outside.hasValue) {
       return const LoadingSkeleton(shape: SkeletonShape.card);
     }
+    final limits = ref.watch(_limits(plan.id)).value;
+    final deposits = ref.watch(_incomes(plan.id)).value;
+    final preview = plan.rulesVersion == 3 && limits != null && deposits != null
+        ? previewPlan(limits, deposits, advisory: true)
+        : null;
+    final gap = preview is Success<DistributionResult>
+        ? preview.value.shortfall
+        : Money.zero;
     final items = outside.requireValue;
     final unplanned = outsideTotal(items);
     final totals = budgetTotals(
@@ -224,7 +232,7 @@ class _Overview extends ConsumerWidget {
       unplanned,
     );
     final reserved = sumMoney(
-      rows.where((r) => r.slot?.saving == true).map((r) => r.slot!.remaining),
+      rows.where((r) => r.slot?.saving == true).map((r) => r.slot!.saved),
     );
     final tokens = Theme.of(context).extension<AppTokens>()!;
     Future<void> detail(BranchUsage row) async {
@@ -253,8 +261,13 @@ class _Overview extends ConsumerWidget {
                   'Monthly spending'.tr,
                   unplanned + sumMoney(rows.map((r) => r.used)),
                 ),
-                _line(S.left.tr, totals.left),
-                if (plan.rulesVersion == 2 && !reserved.isZero) ...[
+                _line(
+                  totals.left.isNegative
+                      ? 'Above monthly income'.tr
+                      : S.left.tr,
+                  totals.left.abs(),
+                ),
+                if (plan.rulesVersion >= 2 && !reserved.isZero) ...[
                   _line('Reserved savings'.tr, reserved),
                   _line('Available to spend'.tr, totals.left - reserved),
                 ],
@@ -269,7 +282,7 @@ class _Overview extends ConsumerWidget {
                   tilePadding: EdgeInsets.zero,
                   title: Text('More details'.tr),
                   children: [
-                    if (plan.rulesVersion == 2)
+                    if (plan.rulesVersion >= 2)
                       _line(
                         'Unpaid commitments'.tr,
                         sumMoney(
@@ -303,7 +316,25 @@ class _Overview extends ConsumerWidget {
               ],
             ),
           ),
-          if (!totals.available.isZero)
+          if (!gap.isZero)
+            AppCard(
+              child: Column(
+                children: [
+                  _shortfall(gap),
+                  if (plan.status != 'closed')
+                    TextButton.icon(
+                      icon: const Icon(Icons.dashboard_customize_outlined),
+                      onPressed: () => _startPlan(
+                        context,
+                        DateTime.parse(plan.periodStart),
+                        draft: plan.id,
+                      ),
+                      label: Text('New split for this period'.tr),
+                    ),
+                ],
+              ),
+            )
+          else if (!totals.available.isZero)
             _line(
               totals.available.isNegative ? S.over.tr : S.unassigned.tr,
               totals.available.abs(),
@@ -370,7 +401,9 @@ class _BranchBody extends StatelessWidget {
           children: [
             _symbol(context, row.icon, row.color),
             Text(row.name.branchLabel, style: t.text.headingS),
-            if (!PrivacyScope.hidden(context))
+            if (!PrivacyScope.hidden(context) &&
+                row.slot?.pending != true &&
+                row.limit.value > 0)
               StatePill(
                 label: Language.digits('${fieldAmount(progress.progressBp)}%'),
                 icon: saved ? Icons.savings_outlined : Icons.pie_chart_outline,
@@ -385,8 +418,13 @@ class _BranchBody extends StatelessWidget {
           ],
         ),
         SizedBox(height: t.space.sm),
-        _line('Branch budget'.tr, row.limit),
-        if (saved && row.slot?.base.isZero == true)
+        if (row.slot?.pending == true)
+          Text('Target pending'.tr)
+        else
+          _line('Branch budget'.tr, row.limit),
+        if (row.slot?.pending == true)
+          const SizedBox.shrink()
+        else if (saved && row.slot?.base.isZero == true)
           Text('No savings target'.tr)
         else
           ProgressBarWithPace(
@@ -402,7 +440,7 @@ class _BranchBody extends StatelessWidget {
               : row.kind == 'bills'
               ? S.paidBills.tr
               : S.used.tr,
-          saved && row.slot != null ? row.slot!.remaining : row.used,
+          saved && row.slot != null ? row.slot!.saved : row.used,
         ),
         if (row.slot case final slot?) ...[
           if (saved) _line('Spent from savings'.tr, row.used),
@@ -411,13 +449,18 @@ class _BranchBody extends StatelessWidget {
           if (!slot.outgoing.isZero) _line('Reallocated'.tr, slot.outgoing),
           if (slot.items.isNotEmpty) _line('Undivided balance'.tr, slot.free),
         ],
-        if (!saved || row.slot == null)
+        if (row.slot?.pending != true && row.used.compareTo(row.limit) > 0)
+          _line('Above target'.tr, row.used - row.limit)
+        else if ((!saved || row.slot == null) && row.slot?.pending != true)
           _line(
             row.kind == 'debt' ? S.debt.tr : S.remaining.tr,
             progress.remaining,
           ),
-        if (row.kind == 'spend') _line(S.daily.tr, progress.safePerDay),
-        if (!saved && progress.aheadOfPace.value > 0)
+        if (row.kind == 'spend' && row.slot?.pending != true)
+          _line(S.daily.tr, progress.safePerDay),
+        if (!saved &&
+            row.slot?.pending != true &&
+            progress.aheadOfPace.value > 0)
           _line(S.ahead.tr, progress.aheadOfPace),
       ],
     );
@@ -544,7 +587,7 @@ class _History extends ConsumerWidget {
       children: [
         _line(
           plan.periodStart,
-          row.slot?.saving == true ? row.slot!.remaining : row.used,
+          row.slot?.saving == true ? row.slot!.saved : row.used,
         ),
         ProgressBarWithPace(
           progressBp: row.progress.progressBp,

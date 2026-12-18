@@ -284,7 +284,11 @@ void main() {
       ),
     );
     expect(
-      cloned.every((r) => r.carriedIn == 0 && r.effectiveLimit == 0),
+      cloned.every(
+        (r) =>
+            r.carriedIn == 0 &&
+            r.effectiveLimit == (r.limitMode == 'fixed' ? r.limitValue : 0),
+      ),
       true,
     );
     expect(await repo.incomes(copy).first, isEmpty);

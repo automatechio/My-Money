@@ -48,8 +48,10 @@ void main() {
       ),
       Money.zero,
     ) as Success<MoneyContainer>).value.id;
+    // Exercise the original v2 coverage contract on historical records.
     id = (await repo.create(
       date,
+      advisory: false,
       rules: const [
         TemplateRule('Daily', BranchKind.spend, LimitMode.fixed, 40000),
         TemplateRule('Home', BranchKind.spend, LimitMode.fixed, 30000),

@@ -59,7 +59,70 @@ void main() {
   );
 
   testWidgets(
-    '500 deposit against 2650 targets explains one shortfall and rolls back',
+    'deposit below target and choose another split without losing income',
+    (tester) async {
+      tester.view.physicalSize = const Size(530, 1500);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final scope = testContainer();
+      addTearDown(scope.dispose);
+      final db = scope.read(appDatabaseProvider);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: scope, child: const RasidApp()),
+      );
+      await tester.pumpAndSettle();
+      await DriftContainerRepository(db).create(
+        const ContainerDetails(
+          name: 'Cash',
+          icon: 'wallet',
+          color: '#123456',
+          type: ContainerType.cash,
+        ),
+        Money.zero,
+      );
+      await PlanRepository(db).create(
+        db.clock.nowLocal(),
+        rules: const [
+          TemplateRule('Book', BranchKind.spend, LimitMode.fixed, 265000),
+          TemplateRule('Savings', BranchKind.save, LimitMode.remainder, null),
+        ],
+      );
+      final router = scope.read(appRouterProvider);
+      router.go('/plan');
+      await tester.pumpAndSettle();
+      final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+      final route = nav.push<bool>(
+        MaterialPageRoute(
+          builder: (_) => const EntryForm(
+            income: true,
+            initialAmount: Money.piastres(50000),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> tap(String text) async {
+        final widget = find.text(text).last;
+        await tester.ensureVisible(widget);
+        await tester.pumpAndSettle();
+        await tester.tap(widget);
+        await tester.pumpAndSettle();
+      }
+
+      await tap('Save');
+      await route;
+      expect((await db.select(db.containers).getSingle()).cachedBalance, 50000);
+      expect(find.textContaining('2,150'), findsOneWidget);
+      await tap('New split for this period');
+      await tap(S.essentials);
+      await tap('Apply new split');
+      await tap(S.confirm);
+      expect(find.text('New split for this period'), findsNothing);
+      expect(await db.select(db.planIncomes).get(), hasLength(1));
+      expect((await db.select(db.containers).getSingle()).cachedBalance, 50000);
+    },
+  );
+  testWidgets(
+    'legacy v2 deposit against 2650 targets explains one shortfall and rolls back',
     (tester) async {
       final scope = testContainer();
       addTearDown(scope.dispose);
@@ -79,6 +142,7 @@ void main() {
       );
       await PlanRepository(db).create(
         db.clock.nowLocal(),
+        advisory: false,
         rules: const [
           TemplateRule('Book', BranchKind.spend, LimitMode.fixed, 265000),
         ],

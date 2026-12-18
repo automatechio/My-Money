@@ -169,7 +169,7 @@ class LocalNotificationService {
       for (final l in await repo.limits(plan.id).first) {
         left -= BigInt.from(l.computedLimit);
       }
-      if (plan.rulesVersion == 2) {
+      if (plan.rulesVersion >= 2) {
         left = BigInt.from((await repo.book(plan)).unassigned.value);
       }
       if (left > BigInt.zero) {

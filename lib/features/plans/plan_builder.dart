@@ -64,6 +64,15 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
   final sample = TextEditingController();
   bool busy = false;
   @override
+  void initState() {
+    super.initState();
+    if (widget.draft != null) {
+      final current = _chosen(ref.read(_plans).value ?? [], widget.draft);
+      if (current != null) sample.text = fieldAmount(current.totalIncome);
+    }
+  }
+
+  @override
   void dispose() {
     sample.dispose();
     super.dispose();
@@ -73,7 +82,14 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
     if (busy) return;
     final selected = List<TemplateRule>.of(rules!);
     final draft = widget.draft;
-    if (draft != null && !await _confirm(context, S.replaceDraft.tr)) return;
+    if (draft != null &&
+        !await _confirm(
+          context,
+          'Keep income and replace this period’s targets? Used branches and carry are protected.'
+              .tr,
+        )) {
+      return;
+    }
     if (!mounted) return;
     setState(() => busy = true);
     final commands = ref.read(planCommandsProvider);
@@ -322,7 +338,7 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
             if (sample.text.isNotEmpty) _preview(list),
           ],
           AppButton(
-            label: widget.draft == null ? S.newPlan.tr : S.apply.tr,
+            label: widget.draft == null ? S.newPlan.tr : 'Apply new split'.tr,
             isLoading: busy,
             onPressed: busy ? null : submit,
           ),
@@ -345,6 +361,7 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
     final amount = parseField(sample.text);
     if (amount == null) return Text(S.invalid.tr);
     final result = distributeIncome(
+      advisory: true,
       income: Money.piastres(amount),
       rules: [
         for (final r in list)
@@ -363,11 +380,16 @@ class _PlanBuilderState extends ConsumerState<_PlanBuilder> {
               children: [
                 _symbol(context, r.icon, r.color),
                 Expanded(
-                  child: _line(r.name.branchLabel, value.limits[r.name]!),
+                  child: value.pending && r.mode != LimitMode.fixed
+                      ? Text('${r.name.branchLabel} · ${'Target pending'.tr}')
+                      : _line(r.name.branchLabel, value.limits[r.name]!),
                 ),
               ],
             ),
-          _line(S.unassigned.tr, value.unassigned),
+          if (value.pending)
+            _shortfall(value.shortfall)
+          else
+            _line(S.unassigned.tr, value.unassigned),
         ],
       ),
     );

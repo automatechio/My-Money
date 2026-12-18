@@ -101,7 +101,9 @@ class BudgetSlot {
   final Money base;
   final List<Installment> items;
   final paid = <String, Money>{}, extra = <String, Money>{};
-  bool saving = false;
+  bool saving = false, pending = false;
+  Money? savedCap;
+  Money get saved => savedCap ?? remaining;
   Money carry = Money.zero;
   Money used = Money.zero, incoming = Money.zero, outgoing = Money.zero;
   Money get limit => base + incoming - outgoing;
@@ -118,7 +120,8 @@ class BudgetViolation implements Exception {
 }
 
 class BudgetBook {
-  BudgetBook(this.slots, this.unassigned);
+  BudgetBook(this.slots, this.unassigned, {this.advisory = false});
+  final bool advisory;
   final Map<String, BudgetSlot> slots;
   Money unassigned;
   String get revision => jsonEncode([
@@ -172,10 +175,10 @@ class BudgetBook {
   }
 
   void check() {
-    if (unassigned.isNegative ||
+    if ((!advisory && unassigned.isNegative) ||
         slots.values.any(
           (r) =>
-              r.free.isNegative ||
+              (!advisory && r.free.isNegative) ||
               r.items.any((i) => r.outstanding(i).isNegative),
         )) {
       throw const BudgetViolation();
@@ -204,7 +207,18 @@ class BudgetBook {
       throw const BudgetViolation();
     }
     final gap = item == null ? difference : increase - row.free;
-    if (sumMoney(donors.values) != (gap.isNegative ? Money.zero : gap)) {
+    if (advisory && donors.isNotEmpty) {
+      for (final donor in donors.entries) {
+        final available = donor.key.isEmpty
+            ? unassigned
+            : slots[donor.key]?.free;
+        if (available == null || donor.value.compareTo(available) > 0) {
+          throw const BudgetViolation();
+        }
+      }
+    }
+    if ((!advisory || donors.isNotEmpty) &&
+        sumMoney(donors.values) != (gap.isNegative ? Money.zero : gap)) {
       throw const BudgetViolation();
     }
     post(
