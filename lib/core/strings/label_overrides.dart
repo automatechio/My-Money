@@ -4,10 +4,12 @@
 const englishLabels = <String, String>{
   "Allow installation for Rasīd and return here.": "Allow installation for Rasidy and return here.",
   "Rasīd": "Rasidy",
-  "Rasīd is locked": "Rasidy is locked"
+  "Rasīd is locked": "Rasidy is locked",
+  "Recordings can expose private data. Only enable this on a trusted device.": "Recordings can expose private data."
 };
 const arabicLabels = <String, String>{
   "Allow installation for Rasīd and return here.": "اسمح بالتثبيت من تطبيق رصيدي ثم ارجع هنا",
   "Rasīd": "يرصيد",
-  "Rasīd is locked": "التطبيق مقفل"
+  "Rasīd is locked": "التطبيق مقفل",
+  "Recordings can expose private data. Only enable this on a trusted device.": "تسجيل الشاشة قد يكشف بياناتك الخاصة."
 };
