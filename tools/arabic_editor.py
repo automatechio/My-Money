@@ -24,12 +24,22 @@ focus = api(user.SetFocus, w.HWND, w.HWND)
 
 
 class ArabicEditor(tk.Frame):
-    def __init__(self, parent):
+    def __init__(self, parent, *, lines=1, readonly=False):
         size = parent.winfo_pixels("12p")
-        super().__init__(parent, height=size * 2, takefocus=True)
+        super().__init__(parent, height=size * (lines + 1), takefocus=True)
         # WS_EX_CLIENTEDGE | WS_EX_RTLREADING | WS_EX_RIGHT
-        # WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL | ES_RIGHT
-        self.handle = create(0x3200, "EDIT", "", 0x50010082, 0, 0, 1, 1,
+        # WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_RIGHT
+        style = 0x50010002
+        self.multiline = lines > 1
+        if self.multiline:
+            # WS_VSCROLL | ES_WANTRETURN | ES_AUTOVSCROLL | ES_MULTILINE.
+            # Deliberately omit ES_AUTOHSCROLL so long lines wrap.
+            style |= 0x00201044
+        else:
+            style |= 0x80
+        if readonly:
+            style |= 0x800  # ES_READONLY
+        self.handle = create(0x3200, "EDIT", "", style, 0, 0, 1, 1,
                              self.winfo_id(), None, None, None)
         if not self.handle:
             raise ct.WinError(ct.get_last_error())
@@ -48,6 +58,8 @@ class ArabicEditor(tk.Frame):
         return send(self.handle, message, first, second)
 
     def set(self, value):
+        if self.multiline:
+            value = value.replace("\r\n", "\n").replace("\n", "\r\n")
         text = ct.create_unicode_buffer(value)
         self.send(0x0C, 0, ct.addressof(text))  # WM_SETTEXT
         self.send(0xB1, 0, 0)  # start at the right edge
@@ -56,4 +68,4 @@ class ArabicEditor(tk.Frame):
         count = self.send(0x0E, 0, 0) + 1
         text = ct.create_unicode_buffer(count)
         self.send(0x0D, count, ct.addressof(text))
-        return text.value
+        return text.value.replace("\r\n", "\n") if self.multiline else text.value

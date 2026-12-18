@@ -117,22 +117,92 @@ def translations(root):
     return table, fields[1], save
 
 
+def notes_field(parent, *, readonly=False):
+    if sys.platform == "win32":
+        from arabic_editor import ArabicEditor
+        editor = ArabicEditor(parent, lines=7, readonly=readonly)
+        return editor, editor.get, editor.set
+    editor = tk.Text(parent, height=7, font=("Segoe UI", 12), wrap="word", undo=True)
+    def load(value):
+        editor.configure(state="normal")
+        editor.delete("1.0", "end")
+        editor.insert("1.0", value)
+        if readonly:
+            editor.configure(state="disabled")
+    return editor, lambda: editor.get("1.0", "end-1c"), load
+
+
+def notes_length(text):
+    # Android limits the update dialog to 4,000 UTF-16 code units.
+    return len(text.strip().encode("utf-16-le")) // 2
+
+
 def releases(root):
     root.title("Rasīd   /   Release Manager")
     status = tk.StringVar()
     ttk.Label(root, textvariable=status, font=("Segoe UI", 14)).pack(anchor="w")
-    ttk.Label(root, text="Release notes   /   مميزات الإصدار الجديد").pack(anchor="w", pady=6)
-    notes = tk.Text(root, height=4, font=("Segoe UI", 11))
+    heading = ttk.Frame(root)
+    heading.pack(fill="x", pady=6)
+    ttk.Label(heading, text="Release notes   /   مميزات الإصدار الجديد").pack(side="right")
+    count = ttk.Label(heading)
+    count.pack(side="left")
+    notes, read_notes, _ = notes_field(root)
     notes.pack(fill="x")
+
+    timer = None
+
+    def update_count():
+        nonlocal timer
+        length = notes_length(read_notes())
+        count.configure(text=f"{length:,} / 4,000", foreground="#ac2525" if length > 4000 else "#175d53")
+        timer = notes.after(350, update_count)
+
+    update_count()
+    notes.bind("<Destroy>", lambda _: notes.after_cancel(timer), add="+")
     actions = ttk.Frame(root)
-    actions.pack(fill="x", pady=8)
-    selected = ttk.Combobox(actions, state="readonly", width=13)
+    actions.pack(fill="x", pady=(8, 4))
+    saved = ttk.Frame(root)
+    saved.pack(fill="x", pady=(0, 8))
+    ttk.Label(saved, text="Saved release").pack(side="left")
+    selected = ttk.Combobox(saved, state="readonly", width=13)
     log = tk.Text(root, bg="#102238", fg="#daefee", wrap="word", font=("Consolas", 10))
     log.pack(fill="both", expand=True)
     running = False
+    log.configure(state="disabled")
+
+    def selected_info():
+        tag = selected.get()
+        if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+            return None
+        try:
+            info = json.loads((release.OUT/tag/"release.json").read_text(encoding="utf8"))
+            if (not isinstance(info, dict) or info.get("version") != tag[1:]
+                    or not isinstance(info.get("notes"), str)):
+                raise ValueError("Release metadata does not match the selected version")
+            return info
+        except (ValueError, OSError) as exc:
+            messagebox.showerror(tag, str(exc))
+            return None
+
+    def preview():
+        info = selected_info()
+        if info is None:
+            return
+        window = tk.Toplevel(root)
+        window.title("Saved release notes  /  " + selected.get())
+        window.geometry("680x320")
+        window.transient(root)
+        ttk.Label(window, text=selected.get() + "   •   Saved notes / الملاحظات المحفوظة").pack(pady=10)
+        field, _, load = notes_field(window, readonly=True)
+        field.pack(fill="both", expand=True, padx=14)
+        load(info["notes"])
+        ttk.Button(window, text="Close", command=window.destroy).pack(pady=10)
+        window.bind("<Escape>", lambda _: window.destroy())
 
     def append(line):
+        log.configure(state="normal")
         log.insert("end", line)
+        log.configure(state="disabled")
         log.see("end")
 
     def refresh():
@@ -150,6 +220,7 @@ def releases(root):
     def finish(code):
         nonlocal running
         running = False
+        selected.configure(state="readonly")
         append(f"\nExit {code}\n")
         refresh()
         for button in buttons:
@@ -166,18 +237,24 @@ def releases(root):
             tag = selected.get()
             if not tag:
                 return
-            info = json.loads((release.OUT/tag/"release.json").read_text(encoding="utf8"))
+            info = selected_info()
+            if info is None:
+                return
             if not info.get("releaseCommit"):
                 return messagebox.showerror("Error", "No prepared release commit")
             if not messagebox.askyesno("GitHub", f"Publish {tag} publicly as Latest? This uploads the tag, code history and APKs.\n{info['notes']}"):
                 return
             args += ["--resume", tag]
         else:
-            text = notes.get("1.0","end").strip()
-            if not text or not messagebox.askyesno("Prepare", "Build signed APKs and commit pubspec.yaml locally?\nNo upload."):
+            text = read_notes().strip()
+            if not text or notes_length(text) > 4000:
+                notes.focus_set()
+                return messagebox.showwarning("Release notes", "اكتب ملاحظات الإصدار في حدود ٤٠٠٠ حرف.")
+            if not messagebox.askyesno("Prepare", "Build signed APKs and commit pubspec.yaml locally?\nNo upload."):
                 return
-            args += ["--prepare", "--notes", text]
+            args += ["--prepare", "--notes=" + text]
         running = True
+        selected.configure(state="disabled")
         for button in buttons:
             button.configure(state="disabled")
         def worker():
@@ -197,13 +274,18 @@ def releases(root):
     for name, action in [("Run tests", "test"), ("Prepare signed APKs", "prepare"), ("Publish selected to GitHub", "publish")]:
         if action == "publish":
             selected.pack(side="left", padx=6)
-        button = ttk.Button(actions, text=name, command=lambda a=action: run(a))
+            ttk.Button(saved, text="Preview saved notes", command=preview).pack(side="left", padx=3)
+        button = ttk.Button(saved if action == "publish" else actions, text=name, command=lambda a=action: run(a))
         button.pack(side="left")
         buttons.append(button)
     ttk.Button(actions, text="Open releases", command=lambda: os.startfile(release.OUT)).pack(side="right")
+    if sys.platform == "win32":
+        for widget in [log, *actions.winfo_children(), *saved.winfo_children()]:
+            widget.bind("<ButtonPress-1>", notes.return_keyboard, add="+")
     root.protocol("WM_DELETE_WINDOW", lambda: None if running else root.destroy())
     refresh()
     append("Commit your changes first. Prepare → test on your phone → select the same version → publish.\n")
+    return notes, selected, preview, run
 
 
 if __name__ == "__main__":
