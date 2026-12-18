@@ -60,8 +60,13 @@ def translations(root):
     fields = [tk.StringVar(), tk.StringVar()]
     current = tk.StringVar()
     ttk.Label(root, textvariable=current, wraplength=800).pack(anchor="w", pady=6)
-    for i, var in enumerate(fields):
-        ttk.Entry(root, textvariable=var, justify="right" if i else "left", font=("Segoe UI", 12)).pack(fill="x", pady=3)
+    ttk.Entry(root, textvariable=fields[0], font=("Segoe UI", 12)).pack(fill="x", pady=3)
+    if sys.platform == "win32":
+        from arabic_editor import ArabicEditor
+        fields[1] = ArabicEditor(root)
+        fields[1].pack(fill="x", pady=3)
+    else:
+        ttk.Entry(root, textvariable=fields[1], justify="right").pack(fill="x", pady=3)
 
     def refresh(*_):
         table.delete(*table.get_children())
@@ -106,6 +111,7 @@ def translations(root):
     refresh()
     ttk.Button(root, text="Save label   /   حفظ التعديل", command=save).pack(side="right", pady=10)
     ttk.Button(root, text="Restore default   /   استعادة الأصل", command=lambda: save(True)).pack(side="left")
+    return table, fields[1], save
 
 
 def releases(root):

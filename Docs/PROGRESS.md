@@ -1,6 +1,7 @@
 # PROGRESS
 
 ## Current
+Translation Manager uses a native Windows RTL editor (tools/arabic_editor.py). Verified double-click, drag, replacement, Ctrl+A and save/reset in tools/tests/test_managers.py. Next: confirm selection on the owner's desktop, then continue device checks below.
 [Payday and everyday Plan journey](feedback/14-plan-journey.md) implemented. Next is on-device acceptance of Arabic Plan creation, early deposit, positive reconciliation, extra income, purchase and closed-month history. Verify remembered screenshots and Android upgrade on device. Keep GitHub publishing and branch push manual.
 E and F implemented. G local checks complete. Next is device acceptance and dark preview approval. Read [G evidence and remaining gates](feedback/12-phase-g.md) and [installation review](feedback/01-installation.md). Need the exact installation warning, phone model, OS and source. No release, signing, upload or push without owner instruction.
 F5/F6 device acceptance and Gate E payday-cycle validation remain open.
