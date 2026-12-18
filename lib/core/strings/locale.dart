@@ -41,6 +41,22 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'Manage plan': 'إدارة الخطة',
+  'Account breakdown': 'تفاصيل الحساب',
+  'Branch breakdown': 'تفاصيل الفرع',
+  'View all transactions': 'عرض كل المعاملات',
+  'Show latest only': 'عرض الأحدث فقط',
+  'Next payment': 'الدفعة القادمة',
+  'Target pending until income covers the plan':
+      'الهدف معلّق لحد ما الدخل يغطّي الخطة',
+  'Spent': 'صُرف',
+  'Paid': 'مدفوع',
+  'Remaining this period': 'المتبقي من هدف الفترة',
+  'Savings achieved': 'ادخار محقق',
+  'Paid items': 'بنود مسددة',
+  'Other dates': 'مواعيد أخرى',
+  'Payment schedule': 'موعد السداد والتكرار',
+  'This period only': 'هذه الفترة فقط',
   'Edit scheduled item': 'تعديل البند',
   'Press back again to exit': 'اضغط رجوع مرة أخرى للخروج',
   'Use your PIN or try biometrics again.':

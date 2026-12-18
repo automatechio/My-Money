@@ -1,5 +1,28 @@
 part of 'plan_screens.dart';
 
+typedef _Due = ({Installment item, DateTime date});
+({List<_Due> open, List<Installment> paid, List<Installment> other}) _scheduled(
+  List<Installment> items,
+  DateTime start,
+  DateTime end,
+  BudgetSlot? slot,
+) {
+  final open = <_Due>[];
+  final paid = <Installment>[], other = <Installment>[];
+  for (final item in items) {
+    final date = item.due(start, end);
+    if (item.skip || date == null) {
+      other.add(item);
+    } else if (slot?.outstanding(item).isZero == true) {
+      paid.add(item);
+    } else {
+      open.add((item: item, date: date));
+    }
+  }
+  open.sort((a, b) => a.date.compareTo(b.date));
+  return (open: open, paid: paid, other: other);
+}
+
 class _Installments extends ConsumerWidget {
   const _Installments(this.plan, this.row, this.slot);
   final MonthlyPlanRecord plan;
@@ -43,9 +66,8 @@ class _Installments extends ConsumerWidget {
       );
       if (result != null) {
         await save([
-          for (final i in items)
-            if (i != old) i,
-          result,
+          for (final i in items) i == old ? result : i,
+          if (old == null) result,
         ], sum);
       }
     }
@@ -70,66 +92,74 @@ class _Installments extends ConsumerWidget {
           : 'Upcoming';
       final canEdit = editable && !i.id.startsWith('due:');
       final colors = Theme.of(context).colorScheme;
-      return Card.outlined(
-        child: InkWell(
-          onTap: canEdit ? () => edit(i) : null,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        i.name,
-                        style: Theme.of(context).textTheme.titleMedium,
+      final t = Theme.of(context).extension<AppTokens>()!;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Divider(),
+          InkWell(
+            onTap: canEdit ? () => edit(i) : null,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: t.space.space3),
+              child: Column(
+                spacing: t.space.sm,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(i.name, style: t.text.headingS),
+                  Wrap(
+                    spacing: t.space.space3,
+                    runSpacing: t.space.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        status.tr,
+                        style: t.text.label.copyWith(
+                          color: status == 'Overdue'
+                              ? colors.error
+                              : colors.primary,
+                        ),
                       ),
-                    ),
-                    if (canEdit)
-                      IconButton(
-                        icon: const Icon(Icons.edit_outlined),
-                        tooltip: 'Edit scheduled item'.tr,
-                        onPressed: () => edit(i),
-                      ),
-                    if (canEdit && paid.isZero)
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        tooltip: 'Remove item'.tr,
-                        onPressed: () async {
-                          if (await _confirm(context, 'Remove item'.tr)) {
-                            await save([...items]..remove(i), sum);
-                          }
-                        },
-                      ),
-                  ],
-                ),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      status.tr,
-                      style: TextStyle(
-                        color: status == 'Overdue'
-                            ? colors.error
-                            : colors.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (due != null) Text(dateKey(due).dateLabel),
-                  ],
-                ),
-                _line('Item target'.tr, target),
-                if (!paid.isZero) _line(S.remaining.tr, left),
-              ],
+                      if (due != null) Text(dateKey(due).dateLabel),
+                      if (canEdit)
+                        PopupMenuButton<String>(
+                          tooltip: 'Edit scheduled item'.tr,
+                          onSelected: (value) async {
+                            if (value == 'edit') {
+                              await edit(i);
+                              return;
+                            }
+                            if (paid.isZero &&
+                                await _confirm(context, 'Remove item'.tr)) {
+                              await save([...items]..remove(i), sum);
+                            }
+                          },
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: 'edit',
+                              child: Text('Edit scheduled item'.tr),
+                            ),
+                            if (paid.isZero)
+                              PopupMenuItem(
+                                value: 'remove',
+                                child: Text('Remove item'.tr),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  _metric(context, 'Item target'.tr, target),
+                  if (!paid.isZero) _metric(context, 'Paid'.tr, paid),
+                  if (!paid.isZero && !left.isZero)
+                    _metric(context, S.remaining.tr, left),
+                ],
+              ),
             ),
           ),
-        ),
+        ],
       );
     }
 
+    final groups = _scheduled([...overdue, ...items], start, end, slot);
     return ExpansionTile(
       key: PageStorageKey(row.id),
       tilePadding: EdgeInsets.zero,
@@ -138,25 +168,35 @@ class _Installments extends ConsumerWidget {
       title: Text('Scheduled items'.tr),
       subtitle: items.isEmpty
           ? null
-          : _line(
+          : _metric(
+              context,
               'Due this period'.tr,
               dueTotal(items, start, end) +
                   sumMoney(slot?.extra.values ?? <Money>[]),
             ),
       children: [
-        if (items.isNotEmpty || sum)
-          SwitchListTile(
-            title: Text('Use sum as branch target'.tr),
-            value: sum,
-            onChanged: editable ? (v) => save(items, v) : null,
-          ),
-        for (final i in overdue) tile(i),
-        for (final i in items) tile(i),
         if (editable)
           TextButton.icon(
             onPressed: () => edit(null),
             icon: const Icon(Icons.add),
             label: Text('Add scheduled item'.tr),
+          ),
+        for (final i in groups.open) tile(i.item),
+        if (groups.paid.isNotEmpty)
+          ExpansionTile(
+            title: Text('Paid items'.tr),
+            children: groups.paid.map(tile).toList(),
+          ),
+        if (groups.other.isNotEmpty)
+          ExpansionTile(
+            title: Text('Other dates'.tr),
+            children: groups.other.map(tile).toList(),
+          ),
+        if (items.isNotEmpty || sum)
+          SwitchListTile(
+            title: Text('Use sum as branch target'.tr),
+            value: sum,
+            onChanged: editable ? (v) => save(items, v) : null,
           ),
       ],
     );
@@ -239,68 +279,121 @@ class _ItemDialogState extends State<_ItemDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    scrollable: true,
-    title: Text('Scheduled items'.tr),
-    content: Column(
-      spacing: 14,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TextField(
-          controller: name,
-          maxLength: 50,
-          decoration: InputDecoration(labelText: 'Item name'.tr),
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).extension<AppTokens>()!;
+    return Dialog.fullscreen(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text('Scheduled items'.tr),
+          leading: const CloseButton(),
         ),
-        TextField(
-          controller: amount,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: 'Item target'.tr),
-        ),
-        TextField(
-          controller: months,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: 'Repeat every N months'.tr,
-            helperMaxLines: 3,
-            helperText: '0 once · 1 monthly'.tr,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.all(t.space.screen),
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: t.space.md,
+                          children: [
+                            TextField(
+                              controller: name,
+                              maxLength: 50,
+                              decoration: InputDecoration(
+                                labelText: 'Item name'.tr,
+                              ),
+                            ),
+                            TextField(
+                              controller: amount,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: InputDecoration(
+                                labelText: 'Item target'.tr,
+                              ),
+                            ),
+                            Text('Payment schedule'.tr, style: t.text.headingS),
+                            TextField(
+                              controller: months,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                labelText: 'Repeat every N months'.tr,
+                                helperMaxLines: 3,
+                                helperText: '0 once · 1 monthly'.tr,
+                              ),
+                            ),
+                            ListTile(
+                              title: Text('First due date'.tr),
+                              subtitle: Text(dateKey(anchor).dateLabel),
+                              onTap: () => pick(false),
+                            ),
+                            Text('This period only'.tr, style: t.text.headingS),
+                            ListTile(
+                              title: Text('Reschedule this period'.tr),
+                              subtitle: once == null
+                                  ? null
+                                  : Text(dateKey(once!).dateLabel),
+                              trailing: once == null
+                                  ? null
+                                  : IconButton(
+                                      icon: const Icon(Icons.clear),
+                                      onPressed: () =>
+                                          setState(() => once = null),
+                                    ),
+                              onTap: () => pick(true),
+                            ),
+                            SwitchListTile(
+                              title: Text('Skip this period'.tr),
+                              value: skip,
+                              onChanged: (v) => setState(() => skip = v),
+                            ),
+                            SwitchListTile(
+                              title: Text('Due reminder'.tr),
+                              subtitle: Text(
+                                'Enable item reminders in settings.'.tr,
+                              ),
+                              value: reminder,
+                              onChanged: (v) => setState(() => reminder = v),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (error)
+                    Text(
+                      'Check item details.'.tr,
+                      style: TextStyle(color: t.color.error),
+                    ),
+                  Padding(
+                    padding: EdgeInsets.all(t.space.md),
+                    child: OverflowBar(
+                      spacing: t.space.sm,
+                      alignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text(S.cancel.tr),
+                        ),
+                        FilledButton(
+                          onPressed: save,
+                          child: Text(S.confirm.tr),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
-        ListTile(
-          title: Text('First due date'.tr),
-          subtitle: Text(dateKey(anchor).dateLabel),
-          onTap: () => pick(false),
-        ),
-        ListTile(
-          title: Text('Reschedule this period'.tr),
-          subtitle: once == null ? null : Text(dateKey(once!).dateLabel),
-          trailing: once == null
-              ? null
-              : IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () => setState(() => once = null),
-                ),
-          onTap: () => pick(true),
-        ),
-        SwitchListTile(
-          title: Text('Skip this period'.tr),
-          value: skip,
-          onChanged: (v) => setState(() => skip = v),
-        ),
-        SwitchListTile(
-          title: Text('Due reminder'.tr),
-          subtitle: Text('Enable item reminders in settings.'.tr),
-          value: reminder,
-          onChanged: (v) => setState(() => reminder = v),
-        ),
-        if (error) Text('Check item details.'.tr),
-      ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(S.cancel.tr),
       ),
-      FilledButton(onPressed: save, child: Text(S.confirm.tr)),
-    ],
-  );
+    );
+  }
 }

@@ -45,87 +45,54 @@ class _PlanTabState extends ConsumerState<PlanTab> {
         _chosen(plans, ref.watch(selectedPlanProvider)) ?? _chosen(plans, null);
     final today = ref.watch(_today);
     final tokens = Theme.of(context).extension<AppTokens>()!;
-    return AppScaffold(
-      title: S.plan.tr,
-      scrollController: widget.controller,
-      children: [
-        if (data.hasError)
-          ErrorState(
-            message: S.loadingError.tr,
-            retryLabel: S.retry.tr,
-            onRetry: () => ref.invalidate(_plans),
-          )
-        else if (!data.hasValue)
-          const LoadingSkeleton(shape: SkeletonShape.card)
-        else if (current == null) ...[
-          AppCard(child: Text(S.intro.tr)),
-          SizedBox(height: tokens.space.md),
-          _CreatePlan(date: today),
-        ] else ...[
-          _select(S.period.tr, current.id, {
-            for (final p in plans)
-              p.id:
-                  '${p.periodStart.dateLabel} – ${p.periodEnd.dateLabel} · ${p.status.tr}',
-          }, (id) => ref.read(selectedPlanProvider.notifier).choose(id)),
-          SizedBox(height: tokens.space.sm),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              if (current.status == 'active')
-                IconButton(
-                  tooltip: S.setup.tr,
-                  icon: const Icon(Icons.tune),
+    return Scaffold(
+      appBar: AppBar(title: Text(S.plan.tr), actions: [_quickAdd(context)]),
+      body: SafeArea(
+        child: ListView(
+          controller: widget.controller,
+          padding: EdgeInsetsDirectional.symmetric(
+            horizontal: tokens.space.screen,
+          ),
+          children: [
+            if (data.hasError)
+              ErrorState(
+                message: S.loadingError.tr,
+                retryLabel: S.retry.tr,
+                onRetry: () => ref.invalidate(_plans),
+              )
+            else if (!data.hasValue)
+              const LoadingSkeleton(shape: SkeletonShape.card)
+            else if (current == null) ...[
+              AppCard(child: Text(S.intro.tr)),
+              SizedBox(height: tokens.space.md),
+              _CreatePlan(date: today),
+            ] else ...[
+              _PlanHeader(current, plans),
+              SizedBox(height: tokens.space.space3),
+              if (current.status == 'draft') ...[
+                Text(
+                  current.totalIncome == 0 ? S.needsIncome.tr : S.readyDraft.tr,
+                ),
+                AppButton(
+                  label: current.periodStart.compareTo(planDate(today)) > 0
+                      ? S.setup.tr
+                      : 'Review and activate'.tr,
                   onPressed: () =>
                       context.push('/plan/setup?planId=${current.id}'),
                 ),
-              if (current.status != 'closed')
-                TextButton.icon(
-                  icon: const Icon(Icons.add_card_outlined),
-                  label: Text(
-                    current.totalIncome > 0
-                        ? 'Additional income'.tr
-                        : S.paid.tr,
-                  ),
-                  onPressed: () =>
-                      context.push('/plan/income/new?planId=${current.id}'),
+              ],
+              if (current.status == 'closed')
+                AppButton(
+                  label: S.monthEnd.tr,
+                  onPressed: () => context.push('/plan/${current.id}/close'),
                 ),
-              TextButton.icon(
-                icon: const Icon(Icons.calendar_month_outlined),
-                label: Text(S.newPlan.tr),
-                onPressed: () => _startPlan(context, today),
-              ),
+              if (current.status != 'active') SizedBox(height: tokens.space.md),
+              _Overview(key: ValueKey(current.id), plan: current),
+              SizedBox(height: tokens.space.space16),
             ],
-          ),
-          if (current.status == 'draft') ...[
-            Text(current.totalIncome == 0 ? S.needsIncome.tr : S.readyDraft.tr),
-            AppButton(
-              label: current.periodStart.compareTo(planDate(today)) > 0
-                  ? S.setup.tr
-                  : 'Review and activate'.tr,
-              onPressed: () => context.push('/plan/setup?planId=${current.id}'),
-            ),
           ],
-          if (current.status == 'closed')
-            AppButton(
-              label: S.monthEnd.tr,
-              onPressed: () => context.push('/plan/${current.id}/close'),
-            ),
-          _Overview(plan: current),
-          if (current.status == 'active') ...[
-            ListTile(
-              leading: const Icon(Icons.tune),
-              title: Text(S.setup.tr),
-              onTap: () => context.push('/plan/setup?planId=${current.id}'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.event_available_outlined),
-              title: Text(S.close.tr),
-              onTap: () => context.push('/plan/${current.id}/close'),
-            ),
-          ],
-          SizedBox(height: tokens.space.space16),
-        ],
-      ],
+        ),
+      ),
     );
   }
 }
@@ -188,7 +155,7 @@ class HomePlanSummary extends ConsumerWidget {
 }
 
 class _Overview extends ConsumerWidget {
-  const _Overview({required this.plan, this.compact = false});
+  const _Overview({super.key, required this.plan, this.compact = false});
   final MonthlyPlanRecord plan;
   final bool compact;
   @override
@@ -237,245 +204,171 @@ class _Overview extends ConsumerWidget {
       await context.push<void>('/plan/branch/${row.id}?planId=${plan.id}');
     }
 
+    if (compact) return _line(S.monthlyBudgetLeft.tr, totals.left);
+    final available = totals.left - reserved;
+    final hidden = PrivacyScope.hidden(context);
+    final space = tokens.space;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (compact)
-          _line(S.monthlyBudgetLeft.tr, totals.left)
-        else ...[
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: tokens.space.sm,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_month_outlined,
-                      color: tokens.color.accent,
-                    ),
-                    SizedBox(width: tokens.space.sm),
-                    Expanded(
-                      child: Text(
-                        'Monthly summary'.tr,
-                        style: tokens.text.headingS,
-                      ),
-                    ),
-                  ],
-                ),
-                _line(S.income.tr, Money.piastres(plan.totalIncome)),
-                if (rows.any((r) => r.slot?.carry.isZero == false))
-                  _line(
-                    'Carried in'.tr,
-                    sumMoney(rows.map((r) => r.slot?.carry ?? Money.zero)),
-                  ),
-                _line(
-                  'Monthly spending'.tr,
-                  unplanned + sumMoney(rows.map((r) => r.used)),
-                ),
-                const Divider(),
-                _line(
-                  totals.left.isNegative
-                      ? 'Above monthly income'.tr
-                      : S.left.tr,
-                  totals.left.abs(),
-                ),
-                if (plan.rulesVersion >= 2 && !reserved.isZero) ...[
-                  _line('Reserved savings'.tr, reserved),
-                  _line('Available to spend'.tr, totals.left - reserved),
-                ],
-                Text(
-                  periodCaption(
-                    DateTime.parse(plan.periodStart),
-                    DateTime.parse(plan.periodEnd),
-                    ref.watch(_today),
-                  ),
-                ),
-                ExpansionTile(
-                  tilePadding: EdgeInsets.zero,
-                  title: Text('More details'.tr),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (plan.rulesVersion >= 2)
-                      _line(
-                        'Unpaid commitments'.tr,
-                        sumMoney(
-                          rows.map(
-                            (r) => r.slot == null
-                                ? Money.zero
-                                : r.slot!.remaining - r.slot!.free,
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: space.sm,
+            children: [
+              Text('Monthly summary'.tr, style: tokens.text.headingS),
+              _heroAmount(
+                context,
+                available.isNegative
+                    ? 'Above monthly income'.tr
+                    : reserved.isZero
+                    ? S.left.tr
+                    : 'Available to spend'.tr,
+                available.abs(),
+                warning: available.isNegative,
+              ),
+              if (!reserved.isZero)
+                _metric(context, 'Reserved savings'.tr, reserved),
+              const Divider(),
+              _metric(context, S.income.tr, Money.piastres(plan.totalIncome)),
+              _metric(
+                context,
+                'Monthly spending'.tr,
+                unplanned + sumMoney(rows.map((r) => r.used)),
+              ),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                title: Text('Account breakdown'.tr),
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: space.space3,
+                    children: [
+                      if (!reserved.isZero)
+                        _metric(context, S.left.tr, totals.left),
+                      if (rows.any((r) => r.slot?.carry.isZero == false))
+                        _metric(
+                          context,
+                          'Carried in'.tr,
+                          sumMoney(
+                            rows.map((r) => r.slot?.carry ?? Money.zero),
                           ),
                         ),
-                      ),
-                    if (rows.isNotEmpty)
-                      _line(
-                        S.allocatedLeft.tr,
-                        rows.fold(
-                          Money.zero,
-                          (sum, row) => sum + row.limit - row.used,
+                      if (!totals.available.isZero && gap.isZero)
+                        _metric(
+                          context,
+                          totals.available.isNegative
+                              ? S.over.tr
+                              : S.unassigned.tr,
+                          totals.available.abs(),
+                        ),
+                      Text(
+                        periodCaption(
+                          DateTime.parse(plan.periodStart),
+                          DateTime.parse(plan.periodEnd),
+                          ref.watch(_today),
                         ),
                       ),
-                    if (rows.isNotEmpty)
-                      BudgetDonut(
-                        weights: [for (final row in rows) row.limit.value],
-                        colors: [
-                          for (final row in rows)
-                            IconPalette.resolve(row.color, tokens.color.accent),
-                        ],
-                        label: S.planned.tr,
-                        onTap: (i) => detail(rows[i]),
-                      ),
-                  ],
-                ),
+                      if (plan.rulesVersion >= 2)
+                        _metric(
+                          context,
+                          'Unpaid commitments'.tr,
+                          sumMoney(
+                            rows.map(
+                              (r) => r.slot == null
+                                  ? Money.zero
+                                  : r.slot!.remaining - r.slot!.free,
+                            ),
+                          ),
+                        ),
+                      if (rows.isNotEmpty)
+                        _metric(
+                          context,
+                          S.allocatedLeft.tr,
+                          rows.fold(
+                            Money.zero,
+                            (sum, row) => sum + row.limit - row.used,
+                          ),
+                        ),
+                      if (rows.isNotEmpty && !hidden && gap.isZero)
+                        BudgetDonut(
+                          weights: [for (final row in rows) row.limit.value],
+                          colors: [
+                            for (final row in rows)
+                              IconPalette.resolve(
+                                row.color,
+                                tokens.color.accent,
+                              ),
+                          ],
+                          label: S.planned.tr,
+                          onTap: (i) => detail(rows[i]),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (!gap.isZero || items.isNotEmpty) SizedBox(height: space.md),
+        if (!gap.isZero)
+          AppCard(
+            child: Column(
+              children: [
+                _shortfall(gap),
+                if (plan.status != 'closed')
+                  TextButton.icon(
+                    icon: const Icon(Icons.dashboard_customize_outlined),
+                    onPressed: () => _startPlan(
+                      context,
+                      DateTime.parse(plan.periodStart),
+                      draft: plan.id,
+                    ),
+                    label: Text('New split for this period'.tr),
+                  ),
               ],
             ),
           ),
-          if (!gap.isZero)
-            AppCard(
-              child: Column(
-                children: [
-                  _shortfall(gap),
-                  if (plan.status != 'closed')
-                    TextButton.icon(
-                      icon: const Icon(Icons.dashboard_customize_outlined),
-                      onPressed: () => _startPlan(
-                        context,
-                        DateTime.parse(plan.periodStart),
-                        draft: plan.id,
-                      ),
-                      label: Text('New split for this period'.tr),
-                    ),
-                ],
-              ),
-            )
-          else if (!totals.available.isZero)
-            _line(
-              totals.available.isNegative ? S.over.tr : S.unassigned.tr,
-              totals.available.abs(),
-            ),
-          if (items.isNotEmpty)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(S.outside.tr),
-              subtitle: MoneyText(money: unplanned),
-              trailing: items.isEmpty ? null : const Icon(Icons.expand_more),
-              onTap: items.isEmpty
-                  ? null
-                  : () => showModalBottomSheet<void>(
-                      context: context,
-                      useSafeArea: true,
-                      builder: (_) => _OutsideSheet(plan.id),
-                    ),
-            ),
-          SizedBox(height: tokens.space.md),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text('My branches'.tr, style: tokens.text.headingS),
-              if (plan.status != 'closed')
-                TextButton.icon(
-                  icon: const Icon(Icons.add),
-                  label: Text(S.newBranch.tr),
-                  onPressed: () => _addPeriodBranch(context, ref, plan.id),
-                ),
-            ],
+        if (items.isNotEmpty)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(S.outside.tr),
+            subtitle: MoneyText(money: unplanned),
+            trailing: items.isEmpty ? null : const Icon(Icons.expand_more),
+            onTap: items.isEmpty
+                ? null
+                : () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    builder: (_) => _OutsideSheet(plan.id),
+                  ),
           ),
-          if (rows.isEmpty && plan.status != 'closed') Text(S.noBranches.tr),
-          for (final row in rows)
-            Padding(
-              padding: EdgeInsetsDirectional.symmetric(
-                vertical: tokens.space.sm,
-              ),
-              child: AppCard(
-                onTap: () => detail(row),
-                child: _BranchBody(row: row),
-              ),
-            ),
-        ],
-      ],
-    );
-  }
-}
-
-class _BranchBody extends StatelessWidget {
-  const _BranchBody({required this.row});
-  final BranchUsage row;
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).extension<AppTokens>()!;
-    final progress = row.progress;
-    final state = progress.state.name;
-    final saved = row.kind == 'save';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+        SizedBox(height: space.section),
         Wrap(
-          spacing: t.space.sm,
+          spacing: space.sm,
+          runSpacing: space.sm,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            _symbol(context, row.icon, row.color),
-            Text(row.name.branchLabel, style: t.text.headingS),
-            if (!PrivacyScope.hidden(context) &&
-                row.slot?.pending != true &&
-                row.limit.value > 0)
-              StatePill(
-                label: Language.digits('${fieldAmount(progress.progressBp)}%'),
-                icon: saved ? Icons.savings_outlined : Icons.pie_chart_outline,
-                color: state == 'over' && !saved
-                    ? t.color.error
-                    : saved
-                    ? t.color.success
-                    : progress.progressBp >= row.alertAtBp
-                    ? t.color.warning
-                    : t.color.accent,
+            Text('My branches'.tr, style: tokens.text.headingS),
+            if (plan.status != 'closed')
+              TextButton.icon(
+                icon: const Icon(Icons.add),
+                label: Text(S.newBranch.tr),
+                onPressed: () => _addPeriodBranch(context, ref, plan.id),
               ),
           ],
         ),
-        SizedBox(height: t.space.sm),
-        if (row.slot?.pending == true)
-          Text('Target pending'.tr)
-        else
-          _line('Branch budget'.tr, row.limit),
-        if (row.slot?.pending == true)
-          const SizedBox.shrink()
-        else if (saved && row.slot?.base.isZero == true)
-          Text('No savings target'.tr)
-        else
-          ProgressBarWithPace(
-            progressBp: progress.progressBp,
-            elapsedBp: progress.elapsedBp,
-            label:
-                '${row.name.branchLabel} ${Language.digits(fieldAmount(progress.progressBp))}%',
+        if (rows.isEmpty && plan.status != 'closed') Text(S.noBranches.tr),
+        for (final row in rows)
+          Padding(
+            padding: EdgeInsetsDirectional.symmetric(vertical: tokens.space.sm),
+            child: AppCard(
+              onTap: () => detail(row),
+              child: _BranchSummary(row: row, plan: plan),
+            ),
           ),
-        SizedBox(height: t.space.sm),
-        _line(
-          saved
-              ? S.funded.tr
-              : row.kind == 'bills'
-              ? S.paidBills.tr
-              : S.used.tr,
-          saved && row.slot != null ? row.slot!.saved : row.used,
-        ),
-        if (row.slot case final slot?) ...[
-          if (saved) _line('Spent from savings'.tr, row.used),
-          if (!slot.incoming.isZero)
-            _line('Coverage received'.tr, slot.incoming),
-          if (!slot.outgoing.isZero) _line('Reallocated'.tr, slot.outgoing),
-          if (slot.items.isNotEmpty) _line('Undivided balance'.tr, slot.free),
-        ],
-        if (row.slot?.pending != true && row.used.compareTo(row.limit) > 0)
-          _line('Above target'.tr, row.used - row.limit)
-        else if ((!saved || row.slot == null) && row.slot?.pending != true)
-          _line(
-            row.kind == 'debt' ? S.debt.tr : S.remaining.tr,
-            progress.remaining,
-          ),
-        if (row.kind == 'spend' && row.slot?.pending != true)
-          _line(S.daily.tr, progress.safePerDay),
-        if (!saved &&
-            row.slot?.pending != true &&
-            progress.aheadOfPace.value > 0)
-          _line(S.ahead.tr, progress.aheadOfPace),
       ],
     );
   }
@@ -494,8 +387,11 @@ class BranchDetailScreen extends ConsumerWidget {
     final row = data.value?.where((r) => r.id == branchId).firstOrNull;
     if (row == null) return _waiting(data.hasValue || data.hasError);
     final entries = ref.watch(_tagged((plan.id, branchId)));
+    final t = Theme.of(context).extension<AppTokens>()!;
     return _page(row.name.branchLabel, [
-      AppCard(child: _BranchBody(row: row)),
+      AppCard(
+        child: _BranchSummary(row: row, plan: plan, detail: true),
+      ),
       if (plan.status != 'closed')
         for (final limit
             in ref.watch(_limits(plan.id)).value ?? <PlanBranchLimitRecord>[])
@@ -526,24 +422,6 @@ class BranchDetailScreen extends ConsumerWidget {
         for (final limit
             in ref.watch(_limits(plan.id)).value ?? <PlanBranchLimitRecord>[])
           if (limit.branchId == row.id) _Installments(plan, limit, row.slot),
-      if (row.kind == 'save' && row.slot?.base.isZero != true)
-        SavingsProgress(progressBp: row.progress.progressBp),
-      if (row.kind == 'debt')
-        ProgressBarWithPace(
-          progressBp: 10000 - row.progress.progressBp,
-          elapsedBp: 0,
-          label: S.debt.tr,
-        ),
-      ExpansionTile(
-        title: Text(S.history.tr),
-        children: [
-          for (final p
-              in plans
-                  .where((p) => p.periodStart.compareTo(plan.periodStart) <= 0)
-                  .take(6))
-            _History(plan: p, branchId: branchId),
-        ],
-      ),
       Text(
         S.activity.tr,
         style: Theme.of(context).extension<AppTokens>()!.text.headingS,
@@ -555,34 +433,25 @@ class BranchDetailScreen extends ConsumerWidget {
       else if (entries.requireValue.isEmpty)
         Text(S.noEntries.tr)
       else
-        for (final entry in entries.requireValue)
-          ListTile(
-            title: Text(entry.title),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(planDate(entry.occurredAt.toLocal()).dateLabel),
-                if (entry.installment != null)
-                  for (final i in row.slot?.items ?? <Installment>[])
-                    if (i.id == entry.installment) Text(i.name),
-                for (final donor in decodeCoverage(entry.coverage).entries)
-                  _line(
-                    donor.key.isEmpty
-                        ? 'Unallocated income'.tr
-                        : data.requireValue
-                                  .where((r) => r.id == donor.key)
-                                  .firstOrNull
-                                  ?.name
-                                  .branchLabel ??
-                              S.history.tr,
-                    donor.value,
-                  ),
-              ],
-            ),
-            trailing: MoneyText(money: Money.piastres(entry.amount)),
-            onTap: () => context.push('/activity/entry/${entry.id}'),
-          ),
-    ]);
+        _BranchActivity(
+          key: ValueKey((plan.id, row.id)),
+          entries: entries.requireValue,
+          row: row,
+          rows: data.requireValue,
+        ),
+      SizedBox(height: t.space.sm),
+      ExpansionTile(
+        title: Text(S.history.tr),
+        childrenPadding: EdgeInsets.only(bottom: t.space.md),
+        children: [
+          for (final p
+              in plans
+                  .where((p) => p.periodStart.compareTo(plan.periodStart) <= 0)
+                  .take(6))
+            _History(plan: p, branchId: branchId),
+        ],
+      ),
+    ], quickAdd: _quickAdd(context));
   }
 }
 
@@ -598,18 +467,27 @@ class _History extends ConsumerWidget {
         ?.where((r) => r.id == branchId)
         .firstOrNull;
     if (row == null) return const SizedBox.shrink();
-    return Column(
-      children: [
-        _line(
-          plan.periodStart,
-          row.slot?.saving == true ? row.slot!.saved : row.used,
-        ),
-        ProgressBarWithPace(
-          progressBp: row.progress.progressBp,
-          elapsedBp: 0,
-          label: plan.periodStart,
-        ),
-      ],
+    final t = Theme.of(context).extension<AppTokens>()!;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: t.space.sm),
+      child: Column(
+        spacing: t.space.sm,
+        children: [
+          _metric(
+            context,
+            _periodName(context, plan),
+            row.slot?.saving == true ? row.slot!.saved : row.used,
+          ),
+          if (!PrivacyScope.hidden(context) &&
+              row.slot?.pending != true &&
+              row.limit.value > 0)
+            ProgressBarWithPace(
+              progressBp: row.progress.progressBp,
+              elapsedBp: 0,
+              label: _periodName(context, plan),
+            ),
+        ],
+      ),
     );
   }
 }

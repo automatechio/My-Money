@@ -12,6 +12,7 @@ import 'package:rasid/core/icons/icon_registry.dart';
 import 'package:rasid/core/money/money.dart';
 import 'package:rasid/core/privacy_scope.dart';
 import 'package:rasid/core/result/result.dart';
+import 'package:rasid/core/strings/app_strings.dart';
 import 'package:rasid/core/strings/locale.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/data/database/app_database.dart'
@@ -33,6 +34,8 @@ import 'package:rasid/features/home/presentation/home_controller.dart';
 import 'package:rasid/features/plans/branch_editor_logic.dart';
 import 'package:rasid/features/plans/plan_commands.dart';
 import 'package:rasid/features/plans/plan_strings.dart';
+import 'package:rasid/features/shell/presentation/app_shell.dart'
+    show showQuickActions;
 import 'package:rasid/shared/presentation/widgets/app_controls.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
 import 'package:rasid/shared/presentation/widgets/budget_charts.dart';
@@ -48,6 +51,8 @@ part 'plan_presets.dart';
 part 'plan_settings.dart';
 part 'plan_setup.dart';
 part 'plan_tab.dart';
+part 'plan_overview.dart';
+part 'branch_summary.dart';
 
 Widget _symbol(BuildContext context, String icon, String color) => DuoIcon(
   icon,
@@ -86,9 +91,10 @@ Widget _shortfall(Money gap) => Builder(
   builder: (context) {
     final t = Theme.of(context).extension<AppTokens>()!;
     return Column(
+      spacing: t.space.sm,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _line('Targets above current income'.tr, gap),
+        _metric(context, 'Targets above current income'.tr, gap),
         Text(
           'Fixed targets stay in place. Percentages and the remainder will update when income covers the plan.'
               .tr,
@@ -147,27 +153,51 @@ Widget _waiting(bool error) => Scaffold(
     child: error ? Text(S.loadingError.tr) : const CircularProgressIndicator(),
   ),
 );
-Widget _page(String title, List<Widget> children) => Scaffold(
-  appBar: AppBar(title: Text(title)),
-  body: SafeArea(
-    child: Builder(
-      builder: (context) {
-        final s = Theme.of(context).extension<AppTokens>()!.space;
-        return ListView(
-          padding: EdgeInsetsDirectional.all(s.screen),
-          children: [
-            for (final child in children)
-              Padding(
-                padding: EdgeInsetsDirectional.only(bottom: s.md),
-                child: child,
-              ),
-            SizedBox(height: s.xxl + kFloatingActionButtonMargin + 56),
-          ],
-        );
-      },
+Widget _quickAdd(BuildContext context) => Padding(
+  padding: EdgeInsetsDirectional.only(
+    end: Theme.of(context).extension<AppTokens>()!.space.sm,
+  ),
+  child: IconButton.filled(
+    style: IconButton.styleFrom(
+      foregroundColor: Theme.of(context)
+          .extension<AppTokens>()!
+          .color
+          .textOnAccent,
+      backgroundColor: Theme.of(context).extension<AppTokens>()!.color.accent,
     ),
+    tooltip: AppStrings.quickAdd.tr,
+    onPressed: () => showQuickActions(context),
+    icon: const Icon(Icons.add),
   ),
 );
+
+Widget _page(String title, List<Widget> children, {Widget? quickAdd}) =>
+    Scaffold(
+      appBar: AppBar(
+        title: quickAdd == null
+            ? Text(title)
+            : FittedBox(fit: BoxFit.scaleDown, child: Text(title)),
+        actions: quickAdd != null ? [quickAdd] : null,
+      ),
+      body: SafeArea(
+        child: Builder(
+          builder: (context) {
+            final s = Theme.of(context).extension<AppTokens>()!.space;
+            return ListView(
+              padding: EdgeInsetsDirectional.all(s.screen),
+              children: [
+                for (final child in children)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(bottom: s.md),
+                    child: child,
+                  ),
+                SizedBox(height: s.xxl + kFloatingActionButtonMargin + 56),
+              ],
+            );
+          },
+        ),
+      ),
+    );
 Widget _number(
   String label,
   TextEditingController controller, [

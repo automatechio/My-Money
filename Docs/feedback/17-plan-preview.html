@@ -1,0 +1,52 @@
+﻿<!doctype html>
+<html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رصيدي | مقترح الخطة والفرع</title>
+<style>
+@font-face{font-family:Taj;src:url(../../assets/fonts/Tajawal-Regular.ttf)}
+@font-face{font-family:Taj;src:url(../../assets/fonts/Tajawal-Bold.ttf);font-weight:700}
+*{box-sizing:border-box}body{--paper:#fff;--bg:#f3f6fa;--ink:#132b48;--muted:#495e76;--a:#076b58;--soft:#e0f3ec;--line:#dce5ee;--purple:#7042ac;margin:0;padding:24px 12px;background:#e2e9f0;color:var(--ink);font:16px/1.5 Taj,Arial,sans-serif}
+body.dark{background:#061120;--paper:#172941;--bg:#0d1a2e;--ink:#eff5ff;--muted:#becde0;--a:#5fe0b0;--soft:#113e3e;--line:#354961;--purple:#d1a8ff}
+header,main{max-width:832px;margin:auto}h1,h2,h3,p{margin:0}h1{font-size:1.5em}h2{font-size:1.22em}h3{font-size:1.06em}
+header{margin-bottom:20px}header div{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px}
+button{font:inherit;cursor:pointer;color:var(--ink);border:1px solid var(--line);border-radius:15px;padding:10px 14px;background:var(--paper)}button[aria-pressed=true]{color:var(--paper);background:var(--a)}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:24px;align-items:start}
+article{padding:20px 16px;background:var(--bg);border-radius:28px;box-shadow:0 8px 30px #10294512;min-width:0}
+.big article{font-size:1.35em}
+.row,summary{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.row>*{min-width:0;overflow-wrap:anywhere}.card{background:var(--paper);padding:16px;border-radius:16px;border:1px solid var(--line);margin-top:16px}
+.stack{display:grid;gap:8px}.stack>*{min-width:0}small,p{font-size:.92em;color:var(--muted)}
+strong,.link,summary{color:var(--a);font-weight:bold}summary{cursor:pointer;padding-block:10px;min-height:48px}summary:after{content:'＋'}details[open] summary:after{content:'−'}
+.hero{font-size:1.85em;line-height:1.3;display:block;color:var(--a)}.line{border-top:1px solid var(--line);margin:8px 0}
+.tag{padding:4px 10px;background:var(--soft);color:var(--a);font-weight:bold;border-radius:12px;font-size:.88em}
+.bar{height:8px;margin-block:12px;background:var(--line);border-radius:10px;overflow:hidden}.bar:before{content:'';display:block;width:var(--pct);background:var(--tone,var(--a));height:100%;border-radius:10px}
+section{margin-top:24px}.action{display:block;text-align:center;padding:13px;border-radius:16px;background:var(--a);color:var(--paper);font-weight:bold;margin-top:16px}
+i{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--soft);color:var(--tone,var(--a));vertical-align:middle;margin-inline-end:8px}svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+a{text-decoration:none;color:inherit;display:block}a.card{border:2px solid var(--a)}.card:target,article:target{outline:2px solid var(--a);outline-offset:4px}bdi{white-space:nowrap} .mini{margin-top:12px}.small article{max-width:320px;width:100%;margin-inline:auto}footer{padding:20px 0;text-align:center;color:var(--muted)}
+</style>
+<header><h1>رصيدي · الخطة وتفاصيل الفرع</h1><p>تصوّر للمراجعة ببيانات افتراضية. اضغط بطاقة الاشتراكات أو افتح تفاصيل الحساب. بقية إجراءات التطبيق معروضة للتوضيح.</p>
+<div><button data-mode="dark" aria-pressed="false">الوضع الداكن</button><button data-mode="big" aria-pressed="false">تكبير الكتابة</button><button data-mode="small" aria-pressed="false">عرض ٣٢٠</button></div></header>
+<main><article id="plan">
+<div class="row"><h2>الخطة</h2><strong>إدارة الخطة ⁝</strong></div>
+<div class="row mini"><b>ديسمبر ٢٠٢٦ ⌄</b><span class="tag">نشطة</span></div>
+<div class="card stack"><p>المتاح للصرف</p><b class="hero">٣٬٠٥٠ ج.م</b><small>بعد حجز ١٬٥٠٠ ج.م للادخار</small>
+<div class="line"></div><div class="row"><span>الدخل</span><b>٨٬٠٠٠ ج.م</b></div><div class="row"><span>المصروف</span><b>٣٬٤٥٠ ج.م</b></div>
+<details><summary>تفاصيل الحساب</summary><div class="stack"><div class="row">المتبقي هذا الشهر<b>٤٬٥٥٠ ج.م</b></div><div class="row">ادخار محجوز<b>١٬٥٠٠ ج.م</b></div><small>تشمل المصروفات ٤٥٠ ج.م مدفوعة للاشتراكات.</small></div></details></div>
+<div class="row mini"><strong>＋ إضافة دخل</strong><small>١ – ٣١ ديسمبر</small></div>
+<section><div class="row"><h2>فروعي</h2><strong>＋ إضافة فرع</strong></div>
+<div class="card"><div class="row"><h3><i><svg viewBox="0 0 24 24"><path d="M3 11 12 3 21 11V21H14V14H10V21H3Z"/></svg></i>الأساسيات</h3><span class="tag">صُرف ٦٧٪</span></div><div class="bar" style="--pct:66.67%"></div><div class="row"><small>٣٬٠٠٠ من ٤٬٥٠٠</small><b>باقي ١٬٥٠٠ ج.م</b></div></div>
+<a href="#branch" class="card" style="--tone:var(--purple)"><div class="row"><h3><i><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10H21M8 3V7M16 3V7M8 15H12"/></svg></i>الاشتراكات</h3><span class="tag">مدفوع ٧٥٪</span></div>
+<div class="bar" style="--pct:75%"></div><div class="row"><small>٤٥٠ من ٦٠٠</small><b>باقي ١٥٠ ج.م</b></div><p class="mini">التالي · مكتبة الكتب، ٢٢ ديسمبر</p></a>
+<div class="card"><div class="row"><h3>الادخار</h3><span class="tag">متحقق ١٠٠٪</span></div><div class="bar" style="--pct:100%"></div><b>محجوز ١٬٥٠٠ ج.م</b></div>
+<div class="card"><div class="row"><h3>الترفيه</h3><span class="tag">صُرف ٠٪</span></div><div class="bar" style="--pct:0%"></div><b>باقي ١٬٤٠٠ ج.م</b></div></section>
+</article>
+<article id="branch"><div class="row"><a href="#plan"><strong>→ الخطة</strong></a><strong>إعدادات الفرع</strong></div>
+<section><h2>الاشتراكات</h2><p>فواتير · ديسمبر ٢٠٢٦</p></section>
+<div class="card" style="--tone:var(--purple)"><p>المتبقي من الهدف</p><b class="hero">١٥٠ ج.م</b><div class="bar" style="--pct:75%"></div><div class="row"><b>مدفوع ٤٥٠ من ٦٠٠ ج.م</b><span class="tag">٧٥٪</span></div><details><summary>كيف اتحسبت؟</summary><p>الهدف ٦٠٠ ج.م، دُفع منه ٤٥٠ ج.م. المبلغ المتبقي مخصص لبند مكتبة الكتب.</p></details></div>
+<div class="action">＋ سجّل مصروفًا</div>
+<section><div class="row"><h2>مواعيد السداد</h2><strong>＋ إضافة بند</strong></div>
+<div class="card stack"><div class="row"><h3>مكتبة الكتب</h3><b>١٥٠ ج.م</b></div><div class="row"><p>٢٢ ديسمبر · شهري</p><span class="tag">قادم</span></div>
+<div class="line"></div><details><summary>تم السداد (٢)</summary><div class="stack"><div class="row">الإنترنت<b>٣٠٠ ج.م</b></div><div class="row">دروس اللغات<b>١٥٠ ج.م</b></div></div></details></div></section>
+<section><h2>آخر المعاملات</h2><div class="card stack"><div class="row"><b>تجديد الإنترنت</b><b>٣٠٠ ج.م</b></div><p>١٨ ديسمبر · الإنترنت</p><div class="line"></div><div class="row"><b>رسوم الدورة</b><b>١٥٠ ج.م</b></div><p>٨ ديسمبر · دروس اللغات</p></div></section>
+<section><details><summary>مقارنة الشهور</summary><div class="row">نوفمبر ٢٠٢٦<b>٥٥٠ ج.م مدفوعة</b></div></details></section></article></main>
+<footer>معاينة للمحتوى الداخلي فقط. شريط التبويبات وأزرار التنقل الحالية مستمرة في التطبيق.</footer>
+<script>document.querySelectorAll('button').forEach(b=>b.onclick=()=>b.setAttribute('aria-pressed',document.body.classList.toggle(b.dataset.mode)))</script></html>

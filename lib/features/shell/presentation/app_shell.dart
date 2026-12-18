@@ -1,4 +1,6 @@
 // ignore_for_file: deprecated_member_use
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,11 +57,16 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).extension<AppTokens>()!;
+    final path = GoRouterState.of(context).uri.path;
+    final inlineAdd =
+        path == '/plan' ||
+        (RegExp(r'^/plan/branch/[^/]+$').hasMatch(path) &&
+            !path.endsWith('/new'));
     return _ExitGuard(
       index: shell.currentIndex,
       child: Scaffold(
         body: shell,
-        floatingActionButton: shell.currentIndex == 3
+        floatingActionButton: shell.currentIndex == 3 || inlineAdd
             ? null
             : FloatingActionButton(
                 tooltip: AppStrings.quickAdd.tr,
@@ -139,7 +146,13 @@ class AppTabBar extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: t.space.space16,
+          height: math.max(
+            t.space.space16,
+            t.space.iconSize +
+                t.space.sm +
+                MediaQuery.textScalerOf(context).scale(t.text.label.fontSize!) *
+                    t.text.label.height!,
+          ),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final width = constraints.maxWidth / _labels.length;
@@ -177,12 +190,21 @@ class AppTabBar extends StatelessWidget {
                                           : t.color.textSecondary,
                                     ),
                                   ),
-                                  Text(
-                                    _labels[i],
-                                    style: t.text.label.copyWith(
-                                      color: i == index
-                                          ? t.color.accentOnSubtle
-                                          : t.color.textSecondary,
+                                  Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: t.space.xs,
+                                    ),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        _labels[i],
+                                        maxLines: 1,
+                                        style: t.text.label.copyWith(
+                                          color: i == index
+                                              ? t.color.accentOnSubtle
+                                              : t.color.textSecondary,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],

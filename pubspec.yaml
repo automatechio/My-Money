@@ -73,6 +73,7 @@ flutter:
   assets:
     - assets/fonts/Phosphor-LICENSE.txt
     - assets/fonts/Tajawal-OFL.txt
+    - assets/fonts/IBM-OFL.txt
   fonts:
     - family: PhosphorDuotone
       fonts:
@@ -84,6 +85,9 @@ flutter:
           weight: 500
         - asset: assets/fonts/Tajawal-Bold.ttf
           weight: 700
+    - family: ArabicSeparators
+      fonts:
+        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
