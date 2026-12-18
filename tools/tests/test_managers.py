@@ -55,6 +55,29 @@ class ManagersTest(unittest.TestCase):
             editor.send(0x102, 1, 0)  # Ctrl+A
             self.assertEqual(editor.send(0xB0, 0, 0), len(editor.get()) << 16)
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows keyboard focus")
+    def test_click_english_after_native_arabic(self):
+        import arabic_editor as native
+        root = managers.tk.Tk()
+        self.addCleanup(root.destroy)
+        root.geometry("840x560+3000+3000")
+        _, editor, _ = managers.translations(root)
+        root.update()
+        fields = [w for w in root.winfo_children() if isinstance(w, managers.ttk.Entry)]
+        fields[-1].focus_force()
+        root.update()
+        for field in reversed(fields):
+            native.focus(editor.handle)
+            root.update()
+            field.event_generate("<ButtonPress-1>", x=10, y=8)
+            field.event_generate("<ButtonRelease-1>", x=10, y=8)
+            root.update()
+            self.assertEqual(root.focus_get(), field)
+            self.assertEqual(native.current_focus(), root.winfo_id())
+            native.send(native.current_focus(), 0x102, ord("x"), 1)  # WM_CHAR
+            root.update()
+            self.assertEqual(field.get(), "x")
+
     def test_labels(self):
         self.assertIn("Plan", managers.catalog())
         labels = [{"Plan": "It's $5"}, {"Plan": "خطة ٢"}]

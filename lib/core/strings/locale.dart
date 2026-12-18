@@ -41,6 +41,11 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'Income not saved.': 'لم يُحفظ الدخل.',
+  'Branch targets exceed the available income by':
+      'أهداف الفروع أكبر من الدخل المتاح بمقدار',
+  'Reduce targets or use + → Income → Wallet only.':
+      'قلّل أهداف الفروع أو اختار «المحفظة فقط» عند إضافة دخل من زر +.',
   'New allocation': 'توزيع الدخل بعد الإضافة',
   'Wallet only': 'المحفظة فقط',
   'This period is closed': 'الفترة مقفلة، اختار فترة تانية',

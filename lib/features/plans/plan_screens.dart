@@ -82,6 +82,20 @@ final _today = Provider.autoDispose(
   (ref) => ref.watch(appDatabaseProvider).clock.nowLocal(),
 );
 
+String _incomeFailure(
+  BuildContext context,
+  AppFailure failure, {
+  bool preview = false,
+}) {
+  if (failure is! PlanOverAllocatedFailure) return _failure(failure);
+  final gap = MoneyFormatter().format(
+    failure.overage,
+    obscured: PrivacyScope.hidden(context),
+  );
+  final prefix = preview ? '' : '${'Income not saved.'.tr} ';
+  return '$prefix${'Branch targets exceed the available income by'.tr} $gap. ${'Reduce targets or use + → Income → Wallet only.'.tr}';
+}
+
 String _failure(AppFailure failure) => switch (failure) {
   ConflictFailure() => S.duplicate.tr,
   ValidationFailure() => S.invalid.tr,
@@ -93,11 +107,18 @@ String _failure(AppFailure failure) => switch (failure) {
   InsufficientFundsFailure() => S.insufficient.tr,
   _ => S.failed.tr,
 };
-bool _ok<T>(BuildContext context, Result<T> result) {
+bool _ok<T>(BuildContext context, Result<T> result, {bool income = false}) {
   if (!context.mounted) return false;
   if (result is FailureResult<T>) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(_failure(result.failure))));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          income
+              ? _incomeFailure(context, result.failure)
+              : _failure(result.failure),
+        ),
+      ),
+    );
     return false;
   }
   return true;

@@ -19,6 +19,7 @@ send = api(user.SendMessageW, ct.c_ssize_t, w.HWND, w.UINT, w.WPARAM, w.LPARAM)
 move = api(user.MoveWindow, w.BOOL, w.HWND, ct.c_int, ct.c_int, ct.c_int, ct.c_int, w.BOOL)
 create_font = api(gdi.CreateFontW, w.HANDLE, *([ct.c_int] * 5), *([w.DWORD] * 8), w.LPCWSTR)
 delete = api(gdi.DeleteObject, w.BOOL, w.HANDLE)
+current_focus = api(user.GetFocus, w.HWND)
 focus = api(user.SetFocus, w.HWND, w.HWND)
 
 
@@ -37,6 +38,11 @@ class ArabicEditor(tk.Frame):
         self.bind("<Configure>", lambda e: move(self.handle, 0, 0, e.width, e.height, True))
         self.bind("<FocusIn>", lambda _: focus(self.handle))
         self.bind("<Destroy>", lambda _: delete(self.font))
+
+    def return_keyboard(self, event):
+        # Tk focus_set alone cannot reclaim the keyboard from a foreign HWND.
+        if current_focus() == self.handle:
+            event.widget.focus_force()
 
     def send(self, message, first, second):
         return send(self.handle, message, first, second)

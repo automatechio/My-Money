@@ -65,6 +65,9 @@ def translations(root):
         from arabic_editor import ArabicEditor
         fields[1] = ArabicEditor(root)
         fields[1].pack(fill="x", pady=3)
+        for widget in [table, *root.winfo_children()]:
+            if isinstance(widget, (ttk.Entry, ttk.Treeview)):
+                widget.bind("<ButtonPress-1>", fields[1].return_keyboard, add="+")
     else:
         ttk.Entry(root, textvariable=fields[1], justify="right").pack(fill="x", pady=3)
 

@@ -17,6 +17,14 @@ class IncomePlannerState extends ConsumerState<IncomePlanner> {
   int? choice;
   List<TemplateRule>? rules;
   String? issue;
+  @override
+  void didUpdateWidget(IncomePlanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.amount != widget.amount || oldWidget.date != widget.date) {
+      issue = null;
+    }
+  }
+
   ({DateTime anchor, String? id, List<TemplateRule>? rules})? selection;
   bool ready = false, closed = false;
   String defaultTitle = S.payday.tr;
@@ -50,7 +58,9 @@ class IncomePlannerState extends ConsumerState<IncomePlanner> {
           requestId: entry.requestId,
         );
     if (response is FailureResult<String>) {
-      if (mounted) setState(() => issue = _failure(response.failure));
+      if (mounted) {
+        setState(() => issue = _incomeFailure(context, response.failure));
+      }
       return FailureResult(response.failure);
     }
     if (!mounted) return const Success(null);
@@ -143,7 +153,8 @@ class IncomePlannerState extends ConsumerState<IncomePlanner> {
                 )
               else
                 Text(S.invalid.tr),
-              if (!widget.amount.isZero &&
+              if (issue == null &&
+                  !widget.amount.isZero &&
                   widget.amount.value <= 0x7fffffffffffffff - plan.totalIncome)
                 _IncomePreview(plan.id, widget.amount),
             ] else ...[
@@ -307,7 +318,7 @@ class _IncomePreview extends ConsumerWidget {
     try {
       final result = previewPlan(limits, income, additional: additional);
       if (result is FailureResult<DistributionResult>) {
-        return Text(_failure(result.failure));
+        return Text(_incomeFailure(context, result.failure, preview: true));
       }
       final preview = (result as Success<DistributionResult>).value;
       return ExpansionTile(

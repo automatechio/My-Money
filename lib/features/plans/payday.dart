@@ -164,7 +164,7 @@ class _Payday extends ConsumerState<PaydayScreen> {
                 );
             if (!context.mounted) return;
             setState(() => busy = false);
-            if (_ok(context, response)) {
+            if (_ok(context, response, income: true)) {
               ref.read(selectedPlanProvider.notifier).choose(plan.id);
               context.pop();
             }

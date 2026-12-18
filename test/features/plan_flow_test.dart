@@ -59,6 +59,67 @@ void main() {
   );
 
   testWidgets(
+    '500 deposit against 2650 targets explains one shortfall and rolls back',
+    (tester) async {
+      final scope = testContainer();
+      addTearDown(scope.dispose);
+      final db = scope.read(appDatabaseProvider);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: scope, child: const RasidApp()),
+      );
+      await tester.pumpAndSettle();
+      await DriftContainerRepository(db).create(
+        const ContainerDetails(
+          name: 'Cash',
+          icon: 'wallet',
+          color: '#123456',
+          type: ContainerType.cash,
+        ),
+        Money.zero,
+      );
+      await PlanRepository(db).create(
+        db.clock.nowLocal(),
+        rules: const [
+          TemplateRule('Book', BranchKind.spend, LimitMode.fixed, 265000),
+        ],
+      );
+      final router = scope.read(appRouterProvider);
+      router.go('/plan');
+      await tester.pumpAndSettle();
+      final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+      final route = nav.push<bool>(
+        MaterialPageRoute(
+          builder: (_) => const EntryForm(
+            income: true,
+            initialAmount: Money.piastres(50000),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2,150'), findsOneWidget);
+      expect(find.textContaining('Wallet only'), findsWidgets);
+      expect(find.textContaining('Income not saved'), findsOneWidget);
+      nav.pop();
+      await tester.pumpAndSettle();
+      await route;
+      await tester.tap(find.text(S.paid).first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '500');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(S.save).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(S.save).last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2,150'), findsOneWidget);
+      expect(find.textContaining('Income not saved'), findsOneWidget);
+      expect((await db.select(db.containers).getSingle()).cachedBalance, 0);
+      expect(await db.select(db.planIncomes).get(), isEmpty);
+    },
+  );
+  testWidgets(
     'choose a previous month and review an independent next-period copy',
     (tester) async {
       final container = testContainer();
