@@ -5,11 +5,27 @@ const englishLabels = <String, String>{
   "Allow installation for Rasidy and return here.": "Allow installation for Rasidy and return here.",
   "Rasidy": "Rasidy",
   "Rasidy is locked": "Rasidy is locked",
-  "Recordings can expose private data. Only enable this on a trusted device.": "Recordings can expose private data."
+  "Recordings can expose private data. Only enable this on a trusted device.": "Recordings can expose private data.",
+  "Your containers": "My containers"
 };
 const arabicLabels = <String, String>{
+  "A container with this name already exists.": "يوجد وعاء بهذا الاسم.",
   "Allow installation for Rasidy and return here.": "اسمح بالتثبيت من تطبيق رصيدي ثم ارجع هنا",
+  "Archive this container?": "أرشفة هذا الوعاء؟",
+  "Choose a container": "اختر وعاء",
+  "Container": "الوعاء",
+  "Could not load this container.": "تعذّر تحميل الوعاء.",
+  "Could not save the container. Try again.": "تعذّر حفظ الوعاء. حاول مرة أخرى.",
+  "Create a container before adding an entry.": "أنشئ وعاء قبل إضافة حركة.",
+  "Create container": "إنشاء وعاء",
+  "Create your first container": "أنشئ أول وعاء",
+  "Edit container": "تعديل الوعاء",
   "Rasidy": "رصيدي",
   "Rasidy is locked": "التطبيق مقفل",
-  "Recordings can expose private data. Only enable this on a trusted device.": "تسجيل الشاشة قد يكشف بياناتك الخاصة."
+  "Recordings can expose private data. Only enable this on a trusted device.": "تسجيل الشاشة قد يكشف بياناتك الخاصة.",
+  "Reorder container": "إعادة ترتيب الوعاء",
+  "This container could not be found.": "الوعاء غير موجود.",
+  "This container is archived.": "هذا الوعاء مؤرشف.",
+  "This container still has a balance. Archiving removes it from your net worth.": "بالوعاء رصيد. ستستبعده الأرشفة من إجمالي الأرصدة.",
+  "Your containers": "أوعيتي المالية"
 };
