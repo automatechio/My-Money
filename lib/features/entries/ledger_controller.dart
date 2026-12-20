@@ -12,6 +12,12 @@ final ledgerProvider = StreamProvider.autoDispose
     .family<List<ActivityItem>, ActivityQuery>(
       (ref, q) => ActivityRepository(ref.watch(appDatabaseProvider)).watch(q),
     );
+final unclassifiedProvider = StreamProvider.autoDispose
+    .family<List<ActivityItem>, ActivityQuery>(
+      (ref, q) =>
+          ActivityRepository(ref.watch(appDatabaseProvider))
+              .watch(q, unclassified: true),
+    );
 final detailProvider = StreamProvider.autoDispose.family<ActivityItem?, String>(
   (ref, id) =>
       ActivityRepository(ref.watch(appDatabaseProvider))

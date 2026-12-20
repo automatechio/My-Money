@@ -26,5 +26,7 @@ abstract interface class ReconciliationRepository {
     ReconciliationReason reason, {
     String? note,
     EntryDraft? purchase,
+    String? incomePlan,
+    Money? expectedBalance,
   });
 }

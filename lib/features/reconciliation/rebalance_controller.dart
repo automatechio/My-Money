@@ -42,13 +42,23 @@ class RebalanceController extends AsyncNotifier<void> {
     ReconciliationReason reason, {
     String? note,
     EntryDraft? purchase,
+    String? incomePlan,
+    Money? expectedBalance,
   }) async {
     if (state.isLoading) return const FailureResult(ConflictFailure());
     state = const AsyncLoading();
     try {
       return await ref
           .read(checkRepositoryProvider)
-          .reconcile(id, actual, reason, note: note, purchase: purchase);
+          .reconcile(
+            id,
+            actual,
+            reason,
+            incomePlan: incomePlan,
+            expectedBalance: expectedBalance,
+            note: note,
+            purchase: purchase,
+          );
     } finally {
       if (ref.mounted) state = const AsyncData(null);
     }

@@ -41,6 +41,41 @@ extension Translation on String {
 }
 
 const _ar = <String, String>{
+  'Use as income without another deposit':
+      'احتساب الزيادة كدخل من غير إيداع جديد',
+  'No eligible open plan for this date.': 'مفيش خطة مفتوحة تناسب التاريخ ده.',
+  'Changes saved': 'تم حفظ التغييرات',
+  'Nothing changed. Check the period, branches and balances.':
+      'لم نحفظ أي تغييرات. راجع الفترة والفروع والأرصدة.',
+  'Financial impact': 'التأثير المالي',
+  'Outside the plan': 'خارج الخطة',
+  'Unclassified': 'بدون فرع',
+  'Restore the wallet before editing.':
+      'استرجع الحاوية من الأرشيف الأول عشان تقدر تعدّل.',
+  'Closed period. This history is read-only.':
+      'الفترة مقفولة. المعاملة متاحة للعرض فقط.',
+  'The checked balance stays on record. Correct it with a new balance check.': 'الرصيد وقت التسوية محفوظ في السجل. لو الرصيد محتاج تصحيح، اعمل تسوية جديدة.',
+  'Edit both sides and fees together.':
+      'تعديل التحويل يشمل الطرفين والرسوم معًا.',
+  'Edit opening balance': 'تعديل الرصيد الافتتاحي',
+  'New balance check': 'تسوية جديدة',
+  'Link to a plan': 'ربط بخطة',
+  'Change or unlink period': 'تغيير الشهر أو إلغاء الربط',
+  'Edit purchase and branch': 'تعديل المصروف والفرع',
+  'Count as a purchase': 'احتساب الفرق كمصروف في الخطة',
+  'Exclude from plan': 'استبعاد من الخطة',
+  'This clears the branch, item and coverage. The wallet balance stays the same.':
+      'هنلغي ربط الفرع والبند والتغطية من غير تغيير رصيد الحاوية.',
+  'Edit title and note': 'تعديل الاسم والملاحظة',
+  'Assign branch': 'تعيين فرع',
+  'No common branch. Select one period.':
+      'مفيش فرع مشترك. اختار معاملات من فترة واحدة.',
+  'Wallet balances stay the same.': 'أرصدة الحاويات مش هتتغير.',
+  'Select expenses in open plans to assign a branch.':
+      'حدد المصروفات من الخطط النشطة لتعيين فرع.',
+  'Choose the branch on the next screen.': 'اختار الفرع في الشاشة التالية.',
+  'Balance only. No plan expense.': 'تعديل الرصيد فقط من غير خصم من الخطة.',
+  'Reason (optional)': 'السبب (اختياري)',
   'Manage plan': 'إدارة الخطة',
   'Account breakdown': 'تفاصيل الحساب',
   'Branch breakdown': 'تفاصيل الفرع',

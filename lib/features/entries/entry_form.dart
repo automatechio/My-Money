@@ -27,6 +27,7 @@ import 'package:rasid/shared/presentation/widgets/amount_keypad.dart';
 import 'package:rasid/shared/presentation/widgets/app_controls.dart';
 import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
+import 'package:rasid/shared/presentation/widgets/money_text.dart';
 
 const _pending = PendingPurchases();
 final _unposted = FutureProvider.autoDispose((ref) => _pending.load());
@@ -399,16 +400,29 @@ class _EntryFormState extends ConsumerState<EntryForm> {
             ),
         KeyedSubtree(
           key: amountKey,
-          child: AmountKeypad(
-            key: ValueKey(reset),
-            initial: amount,
-            error: error,
-            currencyCode: selected?.details.currency ?? '',
-            onChanged: (v) => setState(() {
-              amount = v;
-              error = null;
-            }),
-          ),
+          child:
+              widget.entry?.reconciliationId != null ||
+                  widget.initialAmount != null && widget.onSave != null
+              ? Column(
+                  children: [
+                    MoneyText(
+                      money: amount,
+                      currencyCode: selected?.details.currency ?? 'EGP',
+                    ),
+                    Text(selected?.details.name ?? ''),
+                    if (error != null) Text(error!),
+                  ],
+                )
+              : AmountKeypad(
+                  key: ValueKey(reset),
+                  initial: amount,
+                  error: error,
+                  currencyCode: selected?.details.currency ?? '',
+                  onChanged: (v) => setState(() {
+                    amount = v;
+                    error = null;
+                  }),
+                ),
         ),
         if (widget.entry == null && widget.onSave == null)
           SegmentedToggle<bool>(
@@ -429,16 +443,18 @@ class _EntryFormState extends ConsumerState<EntryForm> {
               error = null;
             }),
           ),
-        choice(
-          LedgerStrings.container.tr,
-          {for (final w in items) w.id: w.details.name},
-          selected?.id,
-          (id) => setState(() {
-            wallet = id;
-            error = null;
-          }),
-          optional: false,
-        ),
+        if (widget.entry?.reconciliationId == null &&
+            !(widget.initialAmount != null && widget.onSave != null))
+          choice(
+            LedgerStrings.container.tr,
+            {for (final w in items) w.id: w.details.name},
+            selected?.id,
+            (id) => setState(() {
+              wallet = id;
+              error = null;
+            }),
+            optional: false,
+          ),
         TextField(
           key: titleKey,
           controller: title,
@@ -454,22 +470,23 @@ class _EntryFormState extends ConsumerState<EntryForm> {
             widget.onSave == null)
           IncomePlanner(key: planner, date: when, amount: amount),
         ...options(),
-        Wrap(
-          children: [
-            TextButton.icon(
-              icon: const Icon(Icons.today_outlined),
-              onPressed: date,
-              label: Text(
-                MaterialLocalizations.of(context).formatMediumDate(when),
+        if (widget.entry?.reconciliationId == null)
+          Wrap(
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.today_outlined),
+                onPressed: date,
+                label: Text(
+                  MaterialLocalizations.of(context).formatMediumDate(when),
+                ),
               ),
-            ),
-            TextButton.icon(
-              icon: const Icon(Icons.schedule),
-              onPressed: time,
-              label: Text(TimeOfDay.fromDateTime(when).format(context)),
-            ),
-          ],
-        ),
+              TextButton.icon(
+                icon: const Icon(Icons.schedule),
+                onPressed: time,
+                label: Text(TimeOfDay.fromDateTime(when).format(context)),
+              ),
+            ],
+          ),
         TextField(
           controller: note,
           maxLength: 500,

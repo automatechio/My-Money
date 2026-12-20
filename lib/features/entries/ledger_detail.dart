@@ -9,6 +9,7 @@ import 'package:rasid/data/repositories/activity_repository.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
 import 'package:rasid/features/entries/entry_form.dart';
+import 'package:rasid/features/entries/ledger_changes.dart';
 import 'package:rasid/features/entries/ledger_controller.dart';
 import 'package:rasid/shared/presentation/widgets/app_overlays.dart';
 import 'package:rasid/shared/presentation/widgets/app_states.dart';
@@ -97,13 +98,16 @@ class EntryDetail extends ConsumerWidget {
           '${MaterialLocalizations.of(context).formatFullDate(date)} · ${TimeOfDay.fromDateTime(date).format(context)}',
         ),
         if (e.note != null) Text(e.note!),
-        if (!row.archived && e.transferGroupId != null)
+        LedgerImpact(row),
+        if (!row.archived &&
+            row.status != 'closed' &&
+            e.transferGroupId != null)
           TextButton(
             onPressed: () =>
                 context.push('/transfer?groupId=${e.transferGroupId}'),
             child: Text(AppStrings.transfer.tr),
           ),
-        if (!row.archived && canEdit) ...[
+        if (!row.archived && row.status != 'closed' && canEdit) ...[
           TextButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<bool>(builder: (_) => EntryForm(entry: e)),

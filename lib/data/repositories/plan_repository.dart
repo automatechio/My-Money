@@ -14,7 +14,9 @@ import 'package:rasid/domain/engine/distribution_engine.dart';
 import 'package:rasid/domain/engine/installment.dart';
 import 'package:rasid/domain/engine/plan_template.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
+import 'package:rasid/domain/repositories/entry_repository.dart';
 
+part 'entry_changes.dart';
 part 'budget_book.dart';
 part 'carry_forward.dart';
 part 'plan_customization.dart';

@@ -13,6 +13,7 @@ import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/data/repositories/activity_repository.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
+import 'package:rasid/features/entries/ledger_changes.dart';
 import 'package:rasid/features/entries/ledger_controller.dart';
 import 'package:rasid/features/entries/ledger_detail.dart';
 import 'package:rasid/features/home/presentation/home_controller.dart';
@@ -36,6 +37,8 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
   final search = LedgerSearch();
   final input = TextEditingController();
   late final scroll = widget.controller ?? ScrollController();
+  bool unclassified = false;
+  final selected = <String, ActivityItem>{};
   String? wallet, branchFilter;
   EntryKind? kind;
   bool? incoming;
@@ -69,6 +72,7 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
   void change(VoidCallback update) {
     if (scroll.hasClients) scroll.jumpTo(0);
     setState(() {
+      selected.clear();
       update();
       limit = AppConstants.defaultPageSize;
       previous = const [];
@@ -90,7 +94,10 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
       end: last == null ? null : DateTime(last.year, last.month, last.day + 1),
       limit: limit,
     );
-    final stream = ref.watch(ledgerProvider(query));
+    final provider = unclassified
+        ? unclassifiedProvider(query)
+        : ledgerProvider(query);
+    final stream = ref.watch(provider);
     if (stream.hasValue) previous = stream.requireValue;
     final t = Theme.of(context).extension<AppTokens>()!;
     final broken = account?.hasError == true || stream.hasError;
@@ -100,8 +107,31 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
         slivers: [
           SliverAppBar(
             pinned: true,
+            actions: selected.isEmpty
+                ? null
+                : [
+                    IconButton(
+                      tooltip: LedgerStrings.cancel.tr,
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(selected.clear),
+                    ),
+                    IconButton(
+                      tooltip: 'Assign branch'.tr,
+                      icon: const Icon(Icons.check),
+                      onPressed: () async {
+                        final ok = await assignSelection(
+                          context,
+                          ref,
+                          selected.values.toList(),
+                        );
+                        if (mounted && ok) setState(selected.clear);
+                      },
+                    ),
+                  ],
             title: Text(
-              id == null
+              selected.isNotEmpty
+                  ? '${'Assign branch'.tr} (${Language.digits(selected.length.toString())})'
+                  : id == null
                   ? AppStrings.activity.tr
                   : account?.value?.details.name ?? AppStrings.home.tr,
             ),
@@ -134,6 +164,10 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
                       ),
                     ),
                   filters(),
+                  if (unclassified)
+                    Text(
+                      'Select expenses in open plans to assign a branch.'.tr,
+                    ),
                 ],
               ),
             ),
@@ -144,7 +178,7 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
                 message: LedgerStrings.loadError.tr,
                 retryLabel: AppStrings.retry.tr,
                 onRetry: () {
-                  ref.invalidate(ledgerProvider(query));
+                  ref.invalidate(provider);
                   if (id != null) ref.invalidate(walletProvider(id));
                 },
               ),
@@ -167,7 +201,18 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
                   ),
                 ),
               ),
-            ...groups(previous, context),
+            ...groups(
+              previous,
+              context,
+              selected: selected,
+              select: unclassified
+                  ? (row) => setState(() {
+                      if (selected.remove(row.entry.id) == null) {
+                        selected[row.entry.id] = row;
+                      }
+                    })
+                  : null,
+            ),
             if (previous.length == limit)
               SliverToBoxAdapter(
                 child: TextButton(
@@ -184,6 +229,7 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
   }
 
   bool get filtered =>
+      unclassified ||
       term.isNotEmpty ||
       kind != null ||
       branchFilter != null ||
@@ -193,6 +239,7 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
   void clearFilters() => change(() {
     search.dispose();
     input.clear();
+    unclassified = false;
     term = '';
     kind = null;
     branchFilter = null;
@@ -207,11 +254,26 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
+          FilterChip(
+            label: Text('Unclassified'.tr),
+            selected: unclassified,
+            onSelected: (v) => change(() {
+              unclassified = v;
+              branchFilter = null;
+              kind = null;
+              incoming = null;
+            }),
+          ),
           pick(
             LedgerStrings.kind.tr,
             {for (final k in EntryKind.values) k: entryLabel(k)},
             kind,
-            (v) => kind = v,
+            (v) {
+              kind = v;
+              if (v != EntryKind.purchase && v != EntryKind.fee) {
+                unclassified = false;
+              }
+            },
           ),
           if (widget.containerId == null) ...[
             pick(
@@ -230,15 +292,16 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
                 false: LedgerStrings.outgoing.tr,
               },
               incoming,
-              (v) => incoming = v,
+              (v) {
+                incoming = v;
+                if (v == true) unclassified = false;
+              },
             ),
           ],
-          pick(
-            LedgerStrings.branch.tr,
-            branches,
-            branchFilter,
-            (v) => branchFilter = v,
-          ),
+          pick(LedgerStrings.branch.tr, branches, branchFilter, (v) {
+            branchFilter = v;
+            unclassified = false;
+          }),
           FilterChip(
             label: Text(
               range == null
@@ -304,7 +367,12 @@ class _LedgerState extends ConsumerState<LedgerScreen> {
   }
 }
 
-Iterable<Widget> groups(List<ActivityItem> rows, BuildContext context) sync* {
+Iterable<Widget> groups(
+  List<ActivityItem> rows,
+  BuildContext context, {
+  Map<String, ActivityItem> selected = const {},
+  ValueChanged<ActivityItem>? select,
+}) sync* {
   final t = Theme.of(context).extension<AppTokens>()!;
   final days = <String, List<ActivityItem>>{};
   for (final row in rows) {
@@ -347,24 +415,30 @@ Iterable<Widget> groups(List<ActivityItem> rows, BuildContext context) sync* {
             return ListTile(
               key: ValueKey(entry.id),
               onTap: () => context.push('/activity/entry/${entry.id}'),
-              leading: CircleAvatar(
-                backgroundColor: t.color.surfaceRaised,
-                foregroundColor: entry.transferGroupId != null
-                    ? t.color.accent
-                    : entry.amount.isNegative
-                    ? t.color.error
-                    : t.color.success,
-                child: Icon(switch (entry.kind) {
-                  EntryKind.transferIn ||
-                  EntryKind.transferOut => Icons.swap_horiz,
-                  EntryKind.adjustment => Icons.tune,
-                  EntryKind.opening => Icons.account_balance_wallet_outlined,
-                  _ =>
-                    entry.amount.isNegative
-                        ? Icons.north_east
-                        : Icons.south_west,
-                }),
-              ),
+              leading: select != null && row.status == 'active' && !row.archived
+                  ? Checkbox(
+                      value: selected.containsKey(entry.id),
+                      onChanged: (_) => select(row),
+                    )
+                  : CircleAvatar(
+                      backgroundColor: t.color.surfaceRaised,
+                      foregroundColor: entry.transferGroupId != null
+                          ? t.color.accent
+                          : entry.amount.isNegative
+                          ? t.color.error
+                          : t.color.success,
+                      child: Icon(switch (entry.kind) {
+                        EntryKind.transferIn ||
+                        EntryKind.transferOut => Icons.swap_horiz,
+                        EntryKind.adjustment => Icons.tune,
+                        EntryKind.opening =>
+                          Icons.account_balance_wallet_outlined,
+                        _ =>
+                          entry.amount.isNegative
+                              ? Icons.north_east
+                              : Icons.south_west,
+                      }),
+                    ),
               title: Text(
                 ledgerTitle(entry.kind, entry.title),
                 style: t.text.headingS,

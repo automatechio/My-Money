@@ -11,7 +11,9 @@ import 'package:rasid/core/strings/rebalance_strings.dart';
 import 'package:rasid/core/theme/app_tokens.dart';
 import 'package:rasid/domain/enums/database_enums.dart';
 import 'package:rasid/domain/repositories/container_repository.dart';
+import 'package:rasid/features/entries/entry_controller.dart';
 import 'package:rasid/features/entries/entry_form.dart';
+import 'package:rasid/features/entries/ledger_changes.dart';
 import 'package:rasid/features/plans/plan_screens.dart';
 import 'package:rasid/features/reconciliation/rebalance_controller.dart';
 import 'package:rasid/shared/presentation/widgets/amount_keypad.dart';
@@ -28,6 +30,8 @@ class RebalanceScreen extends ConsumerStatefulWidget {
 class _RebalanceState extends ConsumerState<RebalanceScreen> {
   Money? magnitude;
   bool negative = false;
+  bool expense = false;
+  String? incomePlan;
   ReconciliationReason? reason;
   String? error;
   final note = TextEditingController();
@@ -37,14 +41,12 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
     super.dispose();
   }
 
-  Future<void> record(Money actual, Money difference) async {
-    final choice = difference.isZero ? ReconciliationReason.checkedOk : reason;
-    if (choice == null) {
-      setState(() => error = RebalanceStrings.missing.tr);
-      return;
-    }
+  Future<void> record(Money actual, Money difference, Money expected) async {
+    final choice = difference.isZero
+        ? ReconciliationReason.checkedOk
+        : reason ?? ReconciliationReason.unknown;
     final controller = ref.read(rebalanceProvider.notifier);
-    if (choice == ReconciliationReason.forgottenExpense) {
+    if (expense && difference.isNegative) {
       final saved = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => EntryForm(
@@ -54,6 +56,7 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
               widget.containerId,
               actual,
               choice,
+              expectedBalance: expected,
               purchase: purchase,
               note: note.text.isEmpty ? null : note.text,
             ),
@@ -66,6 +69,8 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
         widget.containerId,
         actual,
         choice,
+        expectedBalance: expected,
+        incomePlan: difference.value > 0 ? incomePlan : null,
         note: note.text.trim(),
       );
       if (!mounted) return;
@@ -74,7 +79,8 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
         return;
       }
     }
-    if (difference.value > 0 &&
+    if (incomePlan == null &&
+        difference.value > 0 &&
         ref
                 .read(checkWalletProvider(widget.containerId))
                 .value
@@ -160,6 +166,9 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
               onChanged: (value) => setState(() {
                 magnitude = value;
                 reason = null;
+                expense = false;
+                incomePlan = null;
+                error = null;
               }),
             ),
             if (wallet.details.allowNegative)
@@ -169,6 +178,9 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
                 onChanged: (value) => setState(() {
                   negative = value;
                   reason = null;
+                  expense = false;
+                  incomePlan = null;
+                  error = null;
                 }),
               ),
             if (magnitude != null && delta != null) ...[
@@ -180,23 +192,53 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
                 colorBySign: true,
                 style: t.text.headingL,
               ),
-              if (!delta.isZero)
-                for (final option in ReconciliationReason.values)
-                  if (option != ReconciliationReason.checkedOk &&
-                      (option != ReconciliationReason.forgottenExpense ||
-                          (delta.isNegative &&
-                              delta.value != -9223372036854775808)))
-                    ListTile(
-                      title: Text(RebalanceStrings.reasons[option]!.tr),
-                      selected: reason == option,
-                      trailing: reason == option
-                          ? const Icon(Icons.check)
-                          : null,
-                      onTap: () => setState(() {
-                        reason = option;
-                        error = null;
-                      }),
+              if (!delta.isZero) ...[
+                if (code == 'EGP' &&
+                    delta.isNegative &&
+                    delta.value != -9223372036854775808)
+                  SwitchListTile(
+                    title: Text('Count as a purchase'.tr),
+                    subtitle: Text(
+                      (expense
+                              ? 'Choose the branch on the next screen.'
+                              : 'Balance only. No plan expense.')
+                          .tr,
                     ),
+                    value: expense,
+                    onChanged: (v) => setState(() {
+                      expense = v;
+                      if (!v &&
+                          reason == ReconciliationReason.forgottenExpense) {
+                        reason = null;
+                      }
+                    }),
+                  ),
+                if (code == 'EGP' && delta.value > 0)
+                  IncomePeriodPicker(
+                    date: ref.read(entryClockProvider).nowLocal(),
+                    value: incomePlan,
+                    onChanged: (v) => setState(() => incomePlan = v),
+                  ),
+                ExpansionTile(
+                  title: Text('Reason (optional)'.tr),
+                  subtitle: Text(
+                    RebalanceStrings
+                        .reasons[reason ?? ReconciliationReason.unknown]!
+                        .tr,
+                  ),
+                  children: [
+                    for (final option in ReconciliationReason.values)
+                      if (option != ReconciliationReason.checkedOk &&
+                          (option != ReconciliationReason.forgottenExpense ||
+                              expense))
+                        ListTile(
+                          title: Text(RebalanceStrings.reasons[option]!.tr),
+                          selected: reason == option,
+                          onTap: () => setState(() => reason = option),
+                        ),
+                  ],
+                ),
+              ],
             ],
             AppTextField(label: RebalanceStrings.note.tr, controller: note),
             if (error != null || delta == null)
@@ -210,7 +252,7 @@ class _RebalanceState extends ConsumerState<RebalanceScreen> {
               isLoading: busy,
               onPressed: magnitude == null || delta == null
                   ? null
-                  : () => record(actual, delta),
+                  : () => record(actual, delta, wallet.balance),
             ),
             SizedBox(height: t.space.xxl),
           ],

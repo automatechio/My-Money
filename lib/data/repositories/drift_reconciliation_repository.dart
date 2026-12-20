@@ -53,6 +53,8 @@ final class DriftReconciliationRepository implements ReconciliationRepository {
     ReconciliationReason reason, {
     String? note,
     EntryDraft? purchase,
+    String? incomePlan,
+    Money? expectedBalance,
   }) => ledgerTransaction<void>(db, () async {
     final wallet = await activeContainer(dao, id);
     if ((actual.isNegative && wallet.allowNegative == 0) ||
@@ -60,16 +62,22 @@ final class DriftReconciliationRepository implements ReconciliationRepository {
       reject(const ValidationFailure());
     }
     final expected = Money.piastres(await dao.balance(id));
+    if (expectedBalance != null && expectedBalance != expected) {
+      reject(const ConflictFailure());
+    }
     final delta = actual - expected;
+    if (incomePlan != null && delta.value <= 0) {
+      reject(const ValidationFailure());
+    }
     final choice = delta.isZero ? ReconciliationReason.checkedOk : reason;
     if (!delta.isZero && choice == ReconciliationReason.checkedOk) {
       reject(const ConflictFailure());
     }
-    final forgotten = choice == ReconciliationReason.forgottenExpense;
+    final forgotten =
+        purchase != null || choice == ReconciliationReason.forgottenExpense;
     if (forgotten && !delta.isNegative) reject(const ValidationFailure());
     if (purchase != null &&
-        (!forgotten ||
-            purchase.containerId != id ||
+        (purchase.containerId != id ||
             purchase.amount != -delta ||
             purchase.title.trim().isEmpty ||
             purchase.title.trim().length > 100 ||
@@ -104,11 +112,12 @@ final class DriftReconciliationRepository implements ReconciliationRepository {
       );
     }
     if (!delta.isZero) {
+      final entryId = ids.next();
       await db
           .into(db.entries)
           .insert(
             EntriesCompanion.insert(
-              id: ids.next(),
+              id: entryId,
               containerId: id,
               kind: forgotten ? 'purchase' : 'adjustment',
               amount: delta.value,
@@ -126,6 +135,13 @@ final class DriftReconciliationRepository implements ReconciliationRepository {
               updatedAt: now,
             ),
           );
+      if (incomePlan != null) {
+        final source = await (db.select(
+          db.entries,
+        )..where((e) => e.id.equals(entryId))).getSingle();
+        final link = await PlanRepository(db).linkExisting(incomePlan, source);
+        if (link is FailureResult<String>) reject(link.failure);
+      }
       await BalanceCache(dao).recompute(id, now);
     }
     await dao.updateContainer(
